@@ -15,93 +15,7 @@
         <div class="row g-3">
           <div class="col-md-4">
             <label class="form-label">Patient</label>
-            <input
-              type="text"
-              class="form-control"
-              placeholder="Search by name or MRN"
-              [(ngModel)]="patientSearch"
-              (ngModelChange)="onPatientSearchChange($event)"
-              [ngModelOptions]="{ standalone: true }"
-            />
-            <div
-              class="small text-muted mt-1"
-              *ngIf="patientSearchLoading"
-            >
-              Searching...
-            </div>
-
-            <div class="mt-2" *ngIf="patientSearchResults.length > 0">
-              <div class="list-group">
-                <button
-                  type="button"
-                  class="list-group-item list-group-item-action"
-                  *ngFor="let p of patientSearchResults"
-                  (click)="selectPatient(p)"
-                >
-                  {{ p.fullName }} ({{ p.medicalRecordNumber }})
-                </button>
-              </div>
-            </div>
-
-            <div class="mt-2" *ngIf="showPatientCreate">
-              <div class="text-muted small mb-1">
-                No patient found. Create new patient.
-              </div>
-              <div class="row g-2">
-                <div class="col-md-6">
-                  <label class="form-label form-label-sm">MRN</label>
-                  <input
-                    type="text"
-                    class="form-control form-control-sm"
-                    [(ngModel)]="patientNewMedicalRecordNumber"
-                    [ngModelOptions]="{ standalone: true }"
-                  />
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label form-label-sm">Full name</label>
-                  <input
-                    type="text"
-                    class="form-control form-control-sm"
-                    [(ngModel)]="patientNewFullName"
-                    [ngModelOptions]="{ standalone: true }"
-                  />
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label form-label-sm">Gender</label>
-                  <select
-                    class="form-select form-select-sm"
-                    [(ngModel)]="patientNewGender"
-                    [ngModelOptions]="{ standalone: true }"
-                  >
-                    <option
-                      *ngFor="let g of patientGenders"
-                      [ngValue]="g.value"
-                    >
-                      {{ g.label }}
-                    </option>
-                  </select>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label form-label-sm">Phone</label>
-                  <input
-                    type="text"
-                    class="form-control form-control-sm"
-                    [(ngModel)]="patientNewPhone"
-                    placeholder="Optional"
-                    [ngModelOptions]="{ standalone: true }"
-                  />
-                </div>
-                <div class="col-12 d-flex justify-content-end">
-                  <button
-                    type="button"
-                    class="btn btn-primary btn-sm"
-                    (click)="createPatientFromPicker()"
-                  >
-                    Add patient
-                  </button>
-                </div>
-              </div>
-            </div>
+            <app-patient-picker [(text)]="patientPickerText" (picked)="selectPatient($event)" (cleared)="onPatientCleared()" />
 
             <div
               class="invalid-feedback d-block"
@@ -550,114 +464,19 @@
           <div class="form-control-plaintext fw-semibold">{{ currentDoctor?.fullName ?? '—' }}</div>
         </div>
       </div>
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <div class="btn-group btn-group-sm">
-          <button type="button" class="btn btn-soft-secondary" (click)="prevMonth()">
-            <i class="ri-arrow-left-s-line"></i>
-          </button>
-          <button type="button" class="btn btn-soft-secondary" (click)="todayMonth()">
-            Today
-          </button>
-          <button type="button" class="btn btn-soft-secondary" (click)="nextMonth()">
-            <i class="ri-arrow-right-s-line"></i>
-          </button>
-        </div>
-        <h5 class="mb-0">
-          {{
-            calendarCurrent | date: 'MMMM yyyy'
-          }}
-        </h5>
-        <span></span>
-      </div>
-
-      <div *ngIf="calendarLoading" class="text-center py-4">
-        <div class="spinner-border text-primary" role="status">
-          <span class="visually-hidden">Loading...</span>
-        </div>
-      </div>
-
-      <div class="table-responsive" *ngIf="!calendarLoading">
-        <table class="table table-bordered mb-0 calendar-table">
-          <thead class="table-light">
-            <tr>
-              <th class="text-center">Mon</th>
-              <th class="text-center">Tue</th>
-              <th class="text-center">Wed</th>
-              <th class="text-center">Thu</th>
-              <th class="text-center">Fri</th>
-              <th class="text-center">Sat</th>
-              <th class="text-center">Sun</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let week of calendarWeeks">
-              <td *ngFor="let day of week" class="align-top p-1">
-                <div
-                  class="small fw-semibold mb-1 cursor-pointer"
-                  [class.text-muted]="!day.inMonth"
-                  (click)="openCalendarCreate(day.date)"
-                  title="Create appointment on this day"
-                >
-                  {{ day.date.getDate() }}
-                </div>
-                <ng-container *ngIf="isDoctorView">
-                  <div
-                    class="calendar-event badge rounded-pill text-start w-100 mb-1"
-                    *ngFor="let ap of getAppointmentsForDate(day.date)"
-                    [ngClass]="{
-                      'bg-warning-subtle text-warning':
-                        ap.status === 'Pending' || ap.status === 1,
-                      'bg-info-subtle text-info':
-                        ap.status === 'Confirmed' || ap.status === 2,
-                      'bg-success-subtle text-success':
-                        ap.status === 'Completed' || ap.status === 3,
-                      'bg-danger-subtle text-danger':
-                        ap.status === 'Cancelled' || ap.status === 4,
-                      'bg-secondary-subtle text-secondary':
-                        ap.status === 'NoShow' || ap.status === 5
-                    }"
-                  >
-                    <div class="d-flex align-items-center justify-content-between gap-1">
-                      <div class="d-block text-truncate">
-                        {{ ap.scheduledStart | date: 'HH:mm' }} ·
-                        {{ getPatientName(ap.patientId) }}
-                      </div>
-                      <button
-                        type="button"
-                        class="btn btn-link btn-sm p-0 text-danger"
-                        title="Cancel appointment"
-                        [disabled]="ap.status === 'Cancelled' || ap.status === 4"
-                        (click)="cancelAppointment(ap); $event.stopPropagation()"
-                      >
-                        <i class="ri-close-circle-line"></i>
-                      </button>
-                    </div>
-                  </div>
-                </ng-container>
-
-                <ng-container *ngIf="!isDoctorView">
-                  <div class="calendar-slot-list">
-                    <button
-                      type="button"
-                      class="btn btn-sm calendar-slot-btn me-1 mb-1"
-                      *ngFor="let s of getSlotsForDate(day.date)"
-                      [ngClass]="{
-                        'btn-soft-success': s.isAvailable,
-                        'btn-soft-secondary': !s.isAvailable
-                      }"
-                      [disabled]="!s.isAvailable"
-                      [title]="s.isAvailable ? 'Available' : 'Booked'"
-                      (click)="openCalendarCreate(day.date, s)"
-                    >
-                      {{ s.slotStart | date: 'HH:mm' }}
-                    </button>
-                  </div>
-                </ng-container>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <app-appointments-calendar
+        [month]="calendarCurrent"
+        [loading]="calendarLoading"
+        [doctorView]="isDoctorView"
+        [appointments]="calendarAppointments"
+        [slotsByDate]="calendarSlotsByDate"
+        [patientName]="patientNameFn"
+        (previous)="prevMonth()"
+        (next)="nextMonth()"
+        (today)="todayMonth()"
+        (dayClick)="openCalendarCreate($event.date, $event.slot)"
+        (cancel)="cancelAppointment($event)"
+      />
     </div>
   </div>
 </ng-template>
@@ -684,94 +503,7 @@
             </div>
             <div class="col-md-6">
               <label class="form-label">Patient</label>
-              <input
-                type="text"
-                class="form-control"
-                placeholder="Search by name or MRN"
-                [(ngModel)]="patientSearch"
-                (ngModelChange)="onPatientSearchChange($event)"
-                [ngModelOptions]="{ standalone: true }"
-              />
-
-              <div
-                class="small text-muted mt-1"
-                *ngIf="patientSearchLoading"
-              >
-                Searching...
-              </div>
-
-              <div class="mt-2" *ngIf="patientSearchResults.length > 0">
-                <div class="list-group">
-                  <button
-                    type="button"
-                    class="list-group-item list-group-item-action"
-                    *ngFor="let p of patientSearchResults"
-                    (click)="selectPatient(p)"
-                  >
-                    {{ p.fullName }} ({{ p.medicalRecordNumber }})
-                  </button>
-                </div>
-              </div>
-
-              <div class="mt-2" *ngIf="showPatientCreate">
-                <div class="text-muted small mb-1">
-                  No patient found. Create new patient.
-                </div>
-                <div class="row g-2">
-                  <div class="col-md-6">
-                    <label class="form-label form-label-sm">MRN</label>
-                    <input
-                      type="text"
-                      class="form-control form-control-sm"
-                      [(ngModel)]="patientNewMedicalRecordNumber"
-                      [ngModelOptions]="{ standalone: true }"
-                    />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="form-label form-label-sm">Full name</label>
-                    <input
-                      type="text"
-                      class="form-control form-control-sm"
-                      [(ngModel)]="patientNewFullName"
-                      [ngModelOptions]="{ standalone: true }"
-                    />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="form-label form-label-sm">Gender</label>
-                    <select
-                      class="form-select form-select-sm"
-                      [(ngModel)]="patientNewGender"
-                      [ngModelOptions]="{ standalone: true }"
-                    >
-                      <option
-                        *ngFor="let g of patientGenders"
-                        [ngValue]="g.value"
-                      >
-                        {{ g.label }}
-                      </option>
-                    </select>
-                  </div>
-                  <div class="col-md-6">
-                    <label class="form-label form-label-sm">Phone</label>
-                    <input
-                      type="text"
-                      class="form-control form-control-sm"
-                      [(ngModel)]="patientNewPhone"
-                      placeholder="Optional"
-                      [ngModelOptions]="{ standalone: true }"
-                    />
-                  </div>
-                  <div class="col-12 d-flex justify-content-end">
-                    <button
-                      type="button"
-                      class="btn btn-primary btn-sm"
-                      (click)="createPatientFromPicker()"
-                    >
-                      Add patient
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <app-patient-picker [(text)]="patientPickerText" (picked)="selectPatient($event)" (cleared)="onPatientCleared()" />
             </div>
             <div class="col-md-6">
               <label class="form-label">Start</label>

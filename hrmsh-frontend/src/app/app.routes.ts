@@ -154,11 +154,12 @@ export const routes: Routes = [
       },
       {
         path: 'admin/service-catalog',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Finance'] },
         loadComponent: () =>
-          import('./features/billing/billing.page').then(
-            (m) => m.BillingPage,
+          import('./features/billing/service-catalog.page').then(
+            (m) => m.ServiceCatalogPage,
           ),
-        data: { view: 'services' },
       },
       {
         path: 'diagnostics',

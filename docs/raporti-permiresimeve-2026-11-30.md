@@ -624,3 +624,44 @@ Deri tani malli hynte në stok vetëm përmes faturës së blerjes. Kjo nuk lidh
   - ndryshimi i recetës pas dhënies dhe dhënia e dytë u refuzuan.
 - Build-i i frontend-it për production kaloi pa gabime. **Faqet nuk u kontrolluan vizualisht në browser.**
 - **Nuk ka migrim të ri** në këtë fazë. Skripti `migrate-2026-11-30.sql` që u përgatit për serverin mbetet i vlefshëm.
+
+## 19. Faza 12: ndarja e faqeve të mëdha në komponentë
+
+Edhe kjo pikë ishte e hapur që nga seksioni 8. Tri faqet më të mëdha u ndanë në komponentë të vegjël, secili me një përgjegjësi të vetme. Gjatë ndarjes u gjetën dhe u rregulluan edhe një gabim dhe një problem sigurie.
+
+| Faqja | Para | Pas | Çfarë u nxor |
+|---|---|---|---|
+| Vizitat (HTML) | 1021 | 592 | Formularët sipas specialitetit |
+| Terminet (TS / HTML) | 903 / 830 | 720 / 562 | Zgjedhësi i pacientit, kalendari mujor |
+| Faturimi (TS / HTML) | 766 / 476 | 627 / 373 | Katalogu i shërbimeve (faqe më vete) |
+
+### 19.1 Komponentët e rinj
+- **Vizitat** (`features/visits/clinical-forms/`):
+  - `VisitPediatricsFormComponent` përmban vitalet, BMI-në që llogaritet ndërsa shkruhet dhe raportin pediatrik;
+  - `VisitGynecologyFormComponent` ka tri skeda (raporti, kolposkopia, spermiogrami) dhe e mban vetë skedën aktive; kthehet te "Raporti" kur hapet një vizitë tjetër;
+  - `VisitSummaryFieldsComponent` përmban ankesën, shënimet dhe diagnozën; më parë këto ishin të kopjuara tri herë (General, Dentistry, default).
+- **`shared/PatientPickerComponent`**: kërkimi i pacientit me pritje 300 ms, rezultatet dhe regjistrimi i shpejtë i pacientit të ri.
+  - Te faqja e termineve ky bllok ishte **i kopjuar dy herë**, një herë te formulari dhe një herë te modali i kalendarit, me rreth 120 rreshta logjikë në faqe. Tani është një komponent i vetëm që mund të ripërdoret edhe në faqe të tjera.
+  - Pas zgjedhjes, fusha tregon "Emri (MRN)".
+  - Gabimet e regjistrimit shfaqen poshtë formularit, në vend të `alert()`.
+- **`AppointmentsCalendarComponent`**: rrjeti mujor, që shfaq terminet e mjekut ose oraret e lira për recepsionin. Komponenti vetëm shfaq; të dhënat i ngarkon faqja.
+- **`ServiceCatalogPage`**: katalogu i shërbimeve, që më parë ishte një "mënyrë" brenda faqes së faturimit, tani është faqe më vete.
+  - Faqja e faturave nuk e ngarkon më listën e katalogut, gjë që kursen një kërkesë sa herë hapet.
+  - Kërkimi ka pritje 300 ms.
+  - Gabimet e serverit shfaqen në faqe.
+
+### 19.2 Gabimi i rregulluar: terminet dilnin një ditë më herët në kalendar
+Kalendari i mjekut i krahasonte datat me `toISOString()`, që përdor kohën UTC. Mesnata lokale (UTC+1) në UTC bie në ditën e mëparshme, prandaj terminet e 5 dhjetorit shfaqeshin te 4 dhjetori. Tani të gjitha çelësat e ditëve llogariten sipas datës lokale (`localDateKey`). Kjo vlen edhe për oraret e lira të recepsionit. Dita e sotme theksohet në kalendar.
+
+### 19.3 Siguria: çmimet e shërbimeve
+Te `ServicesController`, krijimi, ndryshimi dhe fshirja e shërbimeve (pra **çmimet**) lejoheshin edhe për rolet **Reception dhe Doctor**, sepse trashëgonin rolet e klasës. Tani i lejohen vetëm SuperAdmin, HospitalAdmin, Manager dhe Finance. Caktimi i shërbimeve për departamente dhe mjekë lejohet vetëm për SuperAdmin, HospitalAdmin dhe Manager, njësoj si faqja `admin/services-config`. Rruga `admin/service-catalog` në frontend nuk kishte fare `roleGuard`; tani e ka.
+
+### 19.4 Verifikimi
+- Build-i i frontend-it për production kaloi pa gabime. Paralajmërimi i madhësisë së bundle-it ishte aty edhe më parë.
+- Të 85 testet e backend-it kalojnë.
+- **Faqet nuk u kontrolluan vizualisht në browser.** Hyrja automatike në preview u bllokua nga politika e lejeve, dhe nuk u anashkalua. Rekomandohet një provë e shpejtë me dorë:
+  - vizita pediatrike (BMI) dhe gjinekologjike (skedat);
+  - termini i ri me kërkim dhe regjistrim pacienti;
+  - kalendari i mjekut (terminet në ditën e duhur);
+  - katalogu i shërbimeve.
+- Nuk ka migrim të ri.

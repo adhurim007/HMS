@@ -55,6 +55,7 @@ public sealed class ServicesController : ControllerBase
         return Ok(ApiResponse<ServiceItemDto>.Ok(dto));
     }
 
+    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Finance")] // prices: not reception or doctors
     [HttpPost]
     public async Task<ActionResult<ApiResponse<ServiceItemDto>>> Create([FromBody] CreateServiceItemCommand command)
     {
@@ -62,6 +63,7 @@ public sealed class ServicesController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = dto.Id }, ApiResponse<ServiceItemDto>.Ok(dto));
     }
 
+    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Finance")] // prices: not reception or doctors
     [HttpPut("{id:int}")]
     public async Task<ActionResult<ApiResponse<ServiceItemDto>>> Update([FromRoute] int id, [FromBody] UpdateServiceItemCommand command)
     {
@@ -71,6 +73,7 @@ public sealed class ServicesController : ControllerBase
         return Ok(ApiResponse<ServiceItemDto>.Ok(dto));
     }
 
+    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Finance")] // prices: not reception or doctors
     [HttpDelete("{id:int}")]
     public async Task<ActionResult<ApiResponse<object>>> Delete([FromRoute] int id)
     {
@@ -95,6 +98,7 @@ public sealed class ServicesController : ControllerBase
         return Ok(ApiResponse<IReadOnlyList<int>>.Ok(ids));
     }
 
+    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager")]
     [HttpPut("department/{departmentId:int}")]
     public async Task<ActionResult<ApiResponse<object>>> UpdateForDepartment(
         int departmentId,
@@ -132,6 +136,7 @@ public sealed class ServicesController : ControllerBase
         return Ok(ApiResponse<IReadOnlyList<int>>.Ok(ids));
     }
 
+    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager")]
     [HttpPut("doctor/{staffMemberId:int}")]
     public async Task<ActionResult<ApiResponse<object>>> UpdateForDoctor(
         int staffMemberId,

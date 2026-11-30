@@ -14,11 +14,13 @@ import { DepartmentDto } from '../admin/departments/departments.api';
 import { FacilitiesService } from '../admin/facilities/facilities.service';
 import { FacilityDto } from '../admin/facilities/facilities.api';
 import { AuthService } from '../../core/services/auth.service';
+import { PatientPickerComponent } from '../../shared/patient-picker.component';
+import { AppointmentsCalendarComponent, localDateKey } from './appointments-calendar.component';
 
 @Component({
   selector: 'app-appointments-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, PatientPickerComponent, AppointmentsCalendarComponent],
   templateUrl: './appointments.page.html',
   styleUrl: './appointments.page.scss',
 })
@@ -41,25 +43,8 @@ export class AppointmentsPage implements OnInit {
   facilityFilter: number | null = null;
 
   patients: PatientDto[] = [];
-  // Patient picker (search + optional create)
-  patientSearch = '';
-  patientSearchLoading = false;
-  patientSearchResults: PatientDto[] = [];
-  showPatientCreate = false;
-
-  patientNewMedicalRecordNumber = '';
-  patientNewFullName = '';
-  patientNewDateOfBirth = '';
-  patientNewGender: number = 0; // 0=Unknown, 1=Male, 2=Female
-  patientNewPhone = '';
-  patientNewEmail = '';
-
-  private patientSearchTimer: ReturnType<typeof setTimeout> | null = null;
-  readonly patientGenders = [
-    { value: 0, label: 'Unknown' },
-    { value: 1, label: 'Male' },
-    { value: 2, label: 'Female' },
-  ];
+  /** Text shown in the patient picker ("Name (MRN)" once chosen). */
+  patientPickerText = '';
   doctors: DoctorDto[] = [];
   departments: DepartmentDto[] = [];
   facilities: FacilityDto[] = [];
@@ -98,6 +83,9 @@ export class AppointmentsPage implements OnInit {
 
   readonly math = Math;
 
+  /** Used by the calendar grid to label appointments. */
+  readonly patientNameFn = (id: number): string => this.getPatientName(id);
+
   get isDoctorView(): boolean {
     // Treat users who ALSO have Reception (or SuperAdmin) as non-doctor for this screen.
     // Only pure doctors (no SuperAdmin, no Reception) get the locked doctor view.
@@ -111,7 +99,6 @@ export class AppointmentsPage implements OnInit {
   // Calendar view state
   viewMode: 'list' | 'calendar' = 'list';
   calendarCurrent: Date = new Date();
-  calendarWeeks: { date: Date; inMonth: boolean }[][] = [];
   calendarAppointments: AppointmentDto[] = [];
   calendarSlotsByDate: Record<string, DoctorCalendarSlotDto[]> = {};
   calendarLoading = false;
@@ -222,144 +209,22 @@ export class AppointmentsPage implements OnInit {
   }
 
   resetPatientPicker(): void {
-    this.patientSearch = '';
-    this.patientSearchLoading = false;
-    this.patientSearchResults = [];
-    this.showPatientCreate = false;
-
-    this.patientNewMedicalRecordNumber = '';
-    this.patientNewFullName = '';
-    this.patientNewDateOfBirth = '';
-    this.patientNewGender = 0;
-    this.patientNewPhone = '';
-    this.patientNewEmail = '';
-
+    this.patientPickerText = '';
     this.form.patchValue({ patientId: null });
   }
 
-  onPatientSearchChange(value: string): void {
-    const term = (value ?? '').trim();
-    this.patientSearch = value;
-
-    // If user changes the search term, clear previously selected patient.
+  /** The user edited the picker text: the previously chosen patient no longer applies. */
+  onPatientCleared(): void {
     this.form.patchValue({ patientId: null });
     this.form.controls.patientId.markAsTouched();
-
-    this.showPatientCreate = false;
-    this.patientSearchResults = [];
-
-    if (this.patientSearchTimer) {
-      clearTimeout(this.patientSearchTimer);
-      this.patientSearchTimer = null;
-    }
-
-    if (term.length < 2) return;
-
-    this.patientSearchLoading = true;
-    this.patientSearchTimer = setTimeout(() => {
-      const searchForApi = this.normalizePatientSearchForApi(term);
-      this.patientsService
-        .getPatients({
-          pageNumber: 1,
-          pageSize: 10,
-          sortBy: 'mrn',
-          sortDesc: false,
-          search: searchForApi,
-        })
-        .subscribe({
-          next: (res) => {
-            this.patientSearchLoading = false;
-            this.patientSearchResults = res.items ?? [];
-
-            if (this.patientSearchResults.length === 0) {
-              this.showPatientCreate = true;
-              this.patientNewMedicalRecordNumber = term;
-              this.patientNewFullName = '';
-              this.patientNewDateOfBirth = '';
-              this.patientNewGender = 0;
-              this.patientNewPhone = '';
-              this.patientNewEmail = '';
-            }
-          },
-          error: () => {
-            this.patientSearchLoading = false;
-            this.patientSearchResults = [];
-            this.showPatientCreate = true;
-            this.patientNewMedicalRecordNumber = term;
-            this.patientNewFullName = '';
-            this.patientNewDateOfBirth = '';
-            this.patientNewGender = 0;
-            this.patientNewPhone = '';
-            this.patientNewEmail = '';
-          },
-        });
-    }, 300);
-  }
-
-  private normalizePatientSearchForApi(term: string): string {
-    // If the user is searching by "personal number" (digits), normalize common formatting characters.
-    // If the term contains letters, keep it as-is (so name searches work).
-    const hasLetters = /[a-zA-Z]/.test(term);
-    if (hasLetters) return term;
-
-    return term
-      .replace(/\s/g, '')
-      .replace(/-/g, '')
-      .replace(/\(/g, '')
-      .replace(/\)/g, '')
-      .replace(/\./g, '')
-      .replace(/\//g, '');
   }
 
   selectPatient(p: PatientDto): void {
     this.form.patchValue({ patientId: p.id });
-    this.showPatientCreate = false;
-    this.patientSearchResults = [];
 
     // Keep local list for display in appointment list.
     const exists = this.patients.some((x) => x.id === p.id);
     if (!exists) this.patients = [...this.patients, p];
-  }
-
-  createPatientFromPicker(): void {
-    const mrn = this.patientNewMedicalRecordNumber.trim();
-    const fullName = this.patientNewFullName.trim();
-
-    if (!mrn || !fullName) {
-      alert('Medical record number and full name are required to create a patient.');
-      return;
-    }
-
-    this.patientsService
-      .createPatient({
-        medicalRecordNumber: mrn,
-        fullName,
-        dateOfBirth: this.patientNewDateOfBirth || null,
-        gender: Number(this.patientNewGender),
-        phone: this.patientNewPhone || null,
-        email: this.patientNewEmail || null,
-        address: null,
-        bloodGroup: null,
-        chronicConditions: null,
-        allergies: null,
-        parentGuardianName: null,
-        pediatricMtl: null,
-        pediatricGjtl: null,
-        pediatricPkl: null,
-        priorLiveBirth: null,
-        priorAbortion: null,
-      })
-      .subscribe({
-        next: (p) => {
-          this.selectPatient(p);
-          this.patientSearch = `${p.fullName} (${p.medicalRecordNumber})`;
-          this.showPatientCreate = false;
-        },
-        error: (err) => {
-          const msg = err?.error?.message ?? err?.message ?? 'Failed to create patient.';
-          alert(msg);
-        },
-      });
   }
 
   load(): void {
@@ -488,10 +353,7 @@ export class AppointmentsPage implements OnInit {
 
     // Show selected patient in picker input (no search).
     const p = this.patients.find((x) => x.id === a.patientId);
-    this.patientSearch = p ? `${p.fullName} (${p.medicalRecordNumber})` : String(a.patientId);
-    this.patientSearchResults = [];
-    this.showPatientCreate = false;
-    this.patientSearchLoading = false;
+    this.patientPickerText = p ? `${p.fullName} (${p.medicalRecordNumber})` : String(a.patientId);
     this.showForm = true;
   }
 
@@ -610,7 +472,6 @@ export class AppointmentsPage implements OnInit {
     if (this.viewMode === mode) return;
     this.viewMode = mode;
     if (mode === 'calendar') {
-      this.buildCalendar(this.calendarCurrent);
       this.loadCalendar();
     }
   }
@@ -627,7 +488,6 @@ export class AppointmentsPage implements OnInit {
       this.calendarCurrent.getMonth() - 1,
       1,
     );
-    this.buildCalendar(this.calendarCurrent);
     this.loadCalendar();
   }
 
@@ -637,45 +497,12 @@ export class AppointmentsPage implements OnInit {
       this.calendarCurrent.getMonth() + 1,
       1,
     );
-    this.buildCalendar(this.calendarCurrent);
     this.loadCalendar();
   }
 
   todayMonth(): void {
     this.calendarCurrent = new Date();
-    this.buildCalendar(this.calendarCurrent);
     this.loadCalendar();
-  }
-
-  private buildCalendar(center: Date): void {
-    const year = center.getFullYear();
-    const month = center.getMonth();
-    const firstOfMonth = new Date(year, month, 1);
-    const lastOfMonth = new Date(year, month + 1, 0);
-
-    // Start on Monday
-    const startDay = (firstOfMonth.getDay() + 6) % 7;
-    const startDate = new Date(firstOfMonth);
-    startDate.setDate(firstOfMonth.getDate() - startDay);
-
-    const endDay = (lastOfMonth.getDay() + 6) % 7;
-    const endDate = new Date(lastOfMonth);
-    endDate.setDate(lastOfMonth.getDate() + (6 - endDay));
-
-    const weeks: { date: Date; inMonth: boolean }[][] = [];
-    let cursor = new Date(startDate);
-    while (cursor <= endDate) {
-      const week: { date: Date; inMonth: boolean }[] = [];
-      for (let i = 0; i < 7; i++) {
-        week.push({
-          date: new Date(cursor),
-          inMonth: cursor.getMonth() === month,
-        });
-        cursor.setDate(cursor.getDate() + 1);
-      }
-      weeks.push(week);
-    }
-    this.calendarWeeks = weeks;
   }
 
   private loadCalendar(): void {
@@ -707,7 +534,7 @@ export class AppointmentsPage implements OnInit {
               const key =
                 typeof (day.date as any) === 'string'
                   ? (day.date as any).substring(0, 10)
-                  : new Date(day.date as any).toISOString().substring(0, 10);
+                  : localDateKey(new Date(day.date as any));
               this.calendarSlotsByDate[key] = day.slots;
             }
           },
@@ -744,15 +571,6 @@ export class AppointmentsPage implements OnInit {
           this.calendarAppointments = [];
         },
       });
-  }
-
-  getAppointmentsForDate(date: Date): AppointmentDto[] {
-    const target = date.toISOString().substring(0, 10);
-    return this.calendarAppointments.filter(
-      (a) =>
-        a.scheduledStart &&
-        a.scheduledStart.substring(0, 10) === target,
-    );
   }
 
   openCalendarCreate(date: Date, slot?: DoctorCalendarSlotDto): void {
@@ -808,8 +626,7 @@ export class AppointmentsPage implements OnInit {
   }
 
   getSlotsForDate(date: Date): DoctorCalendarSlotDto[] {
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-    return this.calendarSlotsByDate[key] ?? [];
+    return this.calendarSlotsByDate[localDateKey(date)] ?? [];
   }
 
   closeCalendarCreate(): void {

@@ -31,7 +31,6 @@ import { PatientDto } from '../patients/patients.api';
   styleUrl: './billing.page.scss',
 })
 export class BillingPage implements OnInit {
-  viewMode: 'invoices' | 'services' = 'invoices';
 
   // Invoices
   invoices: InvoiceListDto[] = [];
@@ -81,21 +80,6 @@ export class BillingPage implements OnInit {
   readonly paymentMethodOptions: string[] = ['Cash', 'Card', 'Bank Transfer', 'Insurance', 'POS'];
 
   // Services
-  services: ServiceItemListDto[] = [];
-  servicesTotal = 0;
-  servicesPage = 1;
-  servicesPageSize = 10;
-  servicesLoading = false;
-  servicesSearch = '';
-  servicesActiveFilter: boolean | null = null;
-  editingServiceId: number | null = null;
-  serviceForm = this.fb.group({
-    code: ['', [Validators.required]],
-    name: ['', [Validators.required]],
-    price: [0, [Validators.required, Validators.min(0)]],
-    isActive: [true],
-  });
-
   readonly statuses = [
     { value: '', label: 'All' },
     { value: 'Draft', label: 'Draft' },
@@ -149,21 +133,9 @@ export class BillingPage implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    const initialView = String(this.route.snapshot.data['view'] ?? 'invoices');
-    this.viewMode = initialView === 'services' ? 'services' : 'invoices';
-    this.route.data.subscribe((data) => {
-      const view = String(data['view'] ?? 'invoices');
-      this.viewMode = view === 'services' ? 'services' : 'invoices';
-    });
-
     this.loadPatients();
     this.loadServiceItemsForSelect();
-    if (this.viewMode === 'services') {
-      this.loadServices();
-    } else {
-      this.loadInvoices();
-      this.loadServices();
-    }
+    this.loadInvoices();
     this.route.queryParamMap.subscribe((params) => {
       if (this.handledRouteIntent) return;
       const source = (params.get('source') ?? '').toLowerCase();
@@ -171,7 +143,6 @@ export class BillingPage implements OnInit {
       if (source !== 'laboratory' || Number.isNaN(patientIdRaw) || patientIdRaw <= 0) return;
 
       this.handledRouteIntent = true;
-      this.viewMode = 'invoices';
       this.openNewInvoice();
       this.invoiceSource = 'laboratory';
       this.patientsService.getPatient(patientIdRaw).subscribe({
@@ -645,107 +616,6 @@ export class BillingPage implements OnInit {
     return p ? p.fullName : String(id);
   }
 
-  // --- Services ---
-  loadServices(): void {
-    this.servicesLoading = true;
-    this.billing
-      .getServiceItems({
-        page: this.servicesPage,
-        pageSize: this.servicesPageSize,
-        search: this.servicesSearch || null,
-        isActive: this.servicesActiveFilter,
-        sortBy: 'Name',
-        sortDescending: false,
-      })
-      .subscribe({
-        next: (res) => {
-          this.servicesLoading = false;
-          this.services = res.items;
-          this.servicesTotal = res.totalCount;
-        },
-        error: () => (this.servicesLoading = false),
-      });
-  }
-
-  onServicesSearch(): void {
-    if (this.viewMode !== 'services') return;
-    this.servicesPage = 1;
-    this.loadServices();
-  }
-
-  applyServiceFilters(): void {
-    if (this.viewMode !== 'services') return;
-    this.servicesPage = 1;
-    this.loadServices();
-  }
-
-  openNewService(): void {
-    this.editingServiceId = null;
-    this.serviceForm.reset({ code: '', name: '', price: 0, isActive: true });
-  }
-
-  openEditService(s: ServiceItemListDto): void {
-    this.editingServiceId = s.id;
-    this.serviceForm.reset({
-      code: s.code,
-      name: s.name,
-      price: s.price,
-      isActive: s.isActive,
-    });
-  }
-
-  cancelServiceEdit(): void {
-    this.editingServiceId = null;
-    this.serviceForm.reset({ code: '', name: '', price: 0, isActive: true });
-  }
-
-  submitService(): void {
-    if (this.serviceForm.invalid) {
-      this.serviceForm.markAllAsTouched();
-      return;
-    }
-    const v = this.serviceForm.value;
-    if (this.editingServiceId == null) {
-      this.billing
-        .createServiceItem({
-          code: v.code!,
-          name: v.name!,
-          price: Number(v.price),
-        })
-        .subscribe({
-          next: () => {
-            this.cancelServiceEdit();
-            this.loadServices();
-            this.loadServiceItemsForSelect();
-          },
-        });
-    } else {
-      this.billing
-        .updateServiceItem(this.editingServiceId, {
-          name: v.name!,
-          price: Number(v.price),
-          isActive: !!v.isActive,
-        })
-        .subscribe({
-          next: () => {
-            this.cancelServiceEdit();
-            this.loadServices();
-            this.loadServiceItemsForSelect();
-          },
-        });
-    }
-  }
-
-  deleteService(s: ServiceItemListDto): void {
-    if (!confirm(`Delete service "${s.name}"?`)) return;
-    this.billing.deleteServiceItem(s.id).subscribe({
-      next: () => {
-        this.loadServices();
-        this.loadServiceItemsForSelect();
-      },
-    });
-  }
-
   changeInvoicesPage(delta: number): void {
     const next = this.invoicesPage + delta;
     if (next < 1) return;
@@ -753,14 +623,5 @@ export class BillingPage implements OnInit {
     if (next > max) return;
     this.invoicesPage = next;
     this.loadInvoices();
-  }
-
-  changeServicesPage(delta: number): void {
-    const next = this.servicesPage + delta;
-    if (next < 1) return;
-    const max = Math.max(1, Math.ceil(this.servicesTotal / this.servicesPageSize));
-    if (next > max) return;
-    this.servicesPage = next;
-    this.loadServices();
   }
 }

@@ -1,4 +1,7 @@
 import { Component, OnInit } from '@angular/core';
+import { VisitSummaryFieldsComponent } from './clinical-forms/visit-summary-fields.component';
+import { VisitPediatricsFormComponent } from './clinical-forms/visit-pediatrics-form.component';
+import { VisitGynecologyFormComponent } from './clinical-forms/visit-gynecology-form.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -19,20 +22,15 @@ import { ServiceItemListDto } from '../billing/billing.api';
 import { AuthService } from '../../core/services/auth.service';
 import { DepartmentsService } from '../admin/departments/departments.service';
 import { DepartmentDto } from '../admin/departments/departments.api';
-import {
-  VisitFormTemplate,
-  VisitClinicalV1,
-  VisitFormTemplateId,
-  defaultClinicalDraft,
-  parseClinicalJson,
-  resolveTemplateFromDepartmentCode,
-  computeBmiKgM,
-} from './visit-clinical.models';
+import { VisitFormTemplate, VisitClinicalV1, VisitFormTemplateId, defaultClinicalDraft, parseClinicalJson, resolveTemplateFromDepartmentCode } from './visit-clinical.models';
 
 @Component({
   selector: 'app-visits-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    CommonModule, FormsModule, ReactiveFormsModule, RouterLink,
+    VisitSummaryFieldsComponent, VisitPediatricsFormComponent, VisitGynecologyFormComponent,
+  ],
   templateUrl: './visits.page.html',
   styleUrl: './visits.page.scss',
 })
@@ -77,7 +75,6 @@ export class VisitsPage implements OnInit {
 
   /** Form layout: fixed when editing (server snapshot); derived from doctor when creating. */
   activeVisitTemplate: VisitFormTemplateId = VisitFormTemplate.General;
-  gynTab: 'report' | 'colposcopy' | 'spermiogram' = 'report';
   clinicalDraft: VisitClinicalV1 = defaultClinicalDraft();
 
   readonly VisitFormTemplate = VisitFormTemplate;
@@ -104,16 +101,6 @@ export class VisitsPage implements OnInit {
     return this.auth.hasRole('Doctor') && !this.auth.hasRole('SuperAdmin');
   }
 
-  get pediatricBmi(): number | null {
-    const w = this.clinicalDraft.vitals?.weightValue;
-    const hCm = this.clinicalDraft.vitals?.heightCm;
-    const unit = (this.clinicalDraft.vitals?.weightUnit || 'kg').toLowerCase();
-    if (w == null || hCm == null || hCm <= 0) return null;
-    let kg = Number(w);
-    if (unit === 'g') kg = kg / 1000;
-    if (!Number.isFinite(kg) || kg <= 0) return null;
-    return computeBmiKgM(kg, hCm / 100);
-  }
 
   constructor(
     private readonly visitsService: VisitsService,
@@ -317,7 +304,6 @@ export class VisitsPage implements OnInit {
     if (this.editingId != null) return;
     this.activeVisitTemplate = this.computeTemplateForSelectedDoctor();
     this.clinicalDraft = defaultClinicalDraft();
-    this.gynTab = 'report';
   }
 
   onDoctorSelectionChanged(): void {
@@ -365,8 +351,7 @@ export class VisitsPage implements OnInit {
           (dto.visitFormTemplate as VisitFormTemplateId) ||
           VisitFormTemplate.General;
         this.clinicalDraft = parseClinicalJson(dto.clinicalDataJson);
-        this.gynTab = 'report';
-        this.form.reset({
+            this.form.reset({
           patientId: dto.patientId,
           doctorId,
           visitDate: dto.visitDate ? dto.visitDate.substring(0, 10) : '',
