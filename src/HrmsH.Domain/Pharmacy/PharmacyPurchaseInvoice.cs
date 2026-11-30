@@ -12,6 +12,9 @@ public class PharmacyPurchaseInvoice : BaseEntity
 
     public string? SupplierName { get; set; }
     public string? SupplierReference { get; set; }
+    /// <summary>Supplier and purchase order this delivery belongs to (null for direct purchases).</summary>
+    public int? SupplierId { get; set; }
+    public int? PurchaseOrderId { get; set; }
 
     public decimal TotalAmount { get; set; }
     public decimal PaidAmount { get; set; }

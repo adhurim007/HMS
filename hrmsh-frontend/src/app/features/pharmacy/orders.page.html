@@ -1,0 +1,227 @@
+<div class="page-title-box d-sm-flex align-items-center justify-content-between">
+  <h4 class="mb-sm-0">Purchase orders</h4>
+  <ul class="nav nav-pills" role="tablist">
+    <li class="nav-item"><button type="button" class="nav-link py-1" [class.active]="tab() === 'reorder'" (click)="tab.set('reorder')">
+      <i class="ri-arrow-down-circle-line"></i> Reorder <span class="badge bg-danger ms-1">{{ suggestions().length }}</span></button></li>
+    <li class="nav-item"><button type="button" class="nav-link py-1" [class.active]="tab() === 'orders'" (click)="tab.set('orders')"><i class="ri-file-list-3-line"></i> Orders</button></li>
+    <li class="nav-item"><button type="button" class="nav-link py-1" [class.active]="tab() === 'suppliers'" (click)="tab.set('suppliers')"><i class="ri-building-line"></i> Suppliers</button></li>
+  </ul>
+</div>
+
+@if (error() && !receiving() && !supplierDialog()) {
+  <div class="alert alert-danger alert-dismissible py-2">{{ error() }} <button type="button" class="btn-close" aria-label="Close" (click)="error.set(null)"></button></div>
+}
+@if (success()) {
+  <div class="alert alert-success alert-dismissible py-2">{{ success() }} <button type="button" class="btn-close" aria-label="Close" (click)="success.set(null)"></button></div>
+}
+
+@switch (tab()) {
+  <!-- ============ Reorder suggestions ============ -->
+  @case ('reorder') {
+    <div class="card">
+      <div class="card-header">
+        <h5 class="card-title mb-1">Products at or below their reorder level</h5>
+        <small class="text-muted">Suggested quantity brings stock back to twice the reorder level, minus what is already on order. Adjust and create a draft order.</small>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr><th></th><th>Product</th><th class="text-end">In stock</th><th class="text-end">Reorder at</th><th class="text-end">On order</th><th class="text-end">Order qty</th><th class="text-end">Unit price €</th><th class="text-end">Line €</th></tr>
+            </thead>
+            <tbody>
+              @for (s of suggestions(); track s.productId) {
+                <tr>
+                  <td><input type="checkbox" class="form-check-input" [(ngModel)]="s.selected" (ngModelChange)="touch()" [attr.aria-label]="'Order ' + s.productName" /></td>
+                  <td><span class="fw-medium">{{ s.productName }}</span> <small class="text-muted">{{ s.productCode }}</small></td>
+                  <td class="text-end" [class.text-danger]="s.onHand === 0" [class.fw-semibold]="s.onHand === 0">{{ s.onHand }}</td>
+                  <td class="text-end">{{ s.reorderLevel }}</td>
+                  <td class="text-end">{{ s.onOrder || '—' }}</td>
+                  <td class="text-end"><input type="number" min="0" class="form-control form-control-sm num ms-auto" [(ngModel)]="s.quantity" (ngModelChange)="touch()" aria-label="Quantity" /></td>
+                  <td class="text-end"><input type="number" min="0" step="0.01" class="form-control form-control-sm num ms-auto" [(ngModel)]="s.price" (ngModelChange)="touch()" aria-label="Unit price" /></td>
+                  <td class="text-end">{{ (s.quantity * s.price) | number: '1.2-2' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8" class="text-center text-muted py-5"><i class="ri-checkbox-circle-line me-1"></i>Every product with a reorder level is sufficiently stocked.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      @if (suggestions().length) {
+        <div class="card-footer">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-4"><label class="form-label small" for="poSup">Supplier</label>
+              <select id="poSup" class="form-select form-select-sm" [(ngModel)]="orderSupplierId">
+                <option [ngValue]="null">Choose…</option>
+                @for (s of suppliers(); track s.id) { @if (s.isActive) { <option [ngValue]="s.id">{{ s.name }}</option> } }
+              </select></div>
+            <div class="col-md-2"><label class="form-label small" for="poExp">Wanted by</label>
+              <input id="poExp" type="date" class="form-control form-control-sm" [(ngModel)]="orderExpected" /></div>
+            <div class="col-md-3"><label class="form-label small" for="poNotes">Notes</label>
+              <input id="poNotes" class="form-control form-control-sm" [(ngModel)]="orderNotes" maxlength="1000" /></div>
+            <div class="col-md-3 text-end">
+              <div class="small text-muted mb-1">{{ selectedRows().length }} products · {{ orderTotal() | number: '1.2-2' }} €</div>
+              <button type="button" class="btn btn-sm btn-primary" (click)="createOrder()" [disabled]="busy() || !orderSupplierId || !selectedRows().length">
+                <i class="ri-file-add-line"></i> Create draft order
+              </button>
+            </div>
+          </div>
+          @if (!suppliers().length) { <small class="text-danger">Add a supplier first (Suppliers tab).</small> }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ============ Orders ============ -->
+  @case ('orders') {
+    <div class="d-flex flex-wrap gap-1 mb-2">
+      @for (f of filters; track $index) {
+        <button type="button" class="btn btn-sm" [class]="status === f ? 'btn-primary' : 'btn-light'" (click)="status = f; loadOrders()">{{ f === null ? 'All' : meta[f].label }}</button>
+      }
+    </div>
+    <div class="card">
+      <div class="card-body p-0">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light"><tr><th>Order</th><th>Supplier</th><th>Status</th><th>Expected</th><th class="text-end">Total €</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            @for (po of orders(); track po.id) {
+              <tr (click)="expanded.set(expanded() === po.id ? null : po.id)" style="cursor: pointer">
+                <td><i [class]="expanded() === po.id ? 'ri-arrow-down-s-line' : 'ri-arrow-right-s-line'"></i> <span class="fw-semibold">{{ po.orderNumber }}</span>
+                  <div class="small text-muted">{{ po.createdAt | date: 'dd.MM.yyyy' }} · {{ po.createdByName }}</div></td>
+                <td>{{ po.supplierName }}</td>
+                <td><span class="badge" [ngClass]="meta[po.status].css">{{ meta[po.status].label }}</span>
+                  @if (po.isLate) { <span class="badge bg-danger ms-1">Late</span> }</td>
+                <td>{{ po.expectedAt ? (po.expectedAt | date: 'dd.MM.yyyy') : '—' }}</td>
+                <td class="text-end">{{ po.totalAmount | number: '1.2-2' }}</td>
+                <td class="text-end text-nowrap" (click)="$event.stopPropagation()">
+                  <button type="button" class="btn btn-sm btn-ghost-secondary" title="Print / PDF" (click)="print(po)"><i class="ri-printer-line"></i></button>
+                  @if (po.status === Status.Draft) {
+                    <button type="button" class="btn btn-sm btn-primary ms-1" (click)="act(po, Action.Send)" [disabled]="busy()"><i class="ri-send-plane-line"></i> Send</button>
+                  }
+                  @if (po.status === Status.Ordered || po.status === Status.PartiallyReceived) {
+                    <button type="button" class="btn btn-sm btn-success ms-1" (click)="openReceive(po)"><i class="ri-inbox-archive-line"></i> Receive</button>
+                  }
+                  @if (po.status === Status.PartiallyReceived) {
+                    <button type="button" class="btn btn-sm btn-soft-secondary ms-1" (click)="act(po, Action.Close)" title="Nothing more will be delivered">Close</button>
+                  }
+                  @if (po.status === Status.Draft || po.status === Status.Ordered) {
+                    <button type="button" class="btn btn-sm btn-ghost-danger ms-1" (click)="act(po, Action.Cancel)" title="Cancel order"><i class="ri-close-line"></i></button>
+                  }
+                </td>
+              </tr>
+              @if (expanded() === po.id) {
+                <tr class="table-light"><td colspan="6" class="p-2">
+                  <table class="table table-sm mb-0 bg-transparent">
+                    <thead><tr><th>Product</th><th class="text-end">Ordered</th><th class="text-end">Received</th><th class="text-end">Outstanding</th><th class="text-end">Unit €</th><th class="text-end">Line €</th></tr></thead>
+                    <tbody>
+                      @for (l of po.lines; track l.id) {
+                        <tr><td>{{ l.productName }}</td><td class="text-end">{{ l.quantityOrdered }}</td><td class="text-end">{{ l.quantityReceived }}</td>
+                          <td class="text-end" [class.fw-semibold]="l.quantityOutstanding > 0">{{ l.quantityOutstanding }}</td>
+                          <td class="text-end">{{ l.unitPrice | number: '1.2-2' }}</td><td class="text-end">{{ l.lineTotal | number: '1.2-2' }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                  @if (po.notes) { <div class="small text-muted mt-1">Notes: {{ po.notes }}</div> }
+                </td></tr>
+              }
+            } @empty {
+              <tr><td colspan="6" class="text-center text-muted py-5">No purchase orders.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- ============ Suppliers ============ -->
+  @case ('suppliers') {
+    <div class="mb-2"><button type="button" class="btn btn-sm btn-primary" (click)="openSupplier(null)"><i class="ri-add-line"></i> New supplier</button></div>
+    <div class="card"><div class="card-body p-0">
+      <table class="table table-hover mb-0">
+        <thead class="table-light"><tr><th>Supplier</th><th>Contact</th><th>Phone / email</th><th class="text-end">Lead time</th><th></th></tr></thead>
+        <tbody>
+          @for (s of suppliers(); track s.id) {
+            <tr [class.text-muted]="!s.isActive">
+              <td class="fw-medium">{{ s.name }} @if (s.code) { <small class="text-muted">({{ s.code }})</small> } @if (!s.isActive) { <span class="badge bg-light text-muted">inactive</span> }</td>
+              <td>{{ s.contactPerson || '—' }}</td>
+              <td>{{ s.phone }} {{ s.email ? '· ' + s.email : '' }}</td>
+              <td class="text-end">{{ s.leadTimeDays }} days</td>
+              <td class="text-end"><button type="button" class="btn btn-sm btn-ghost-secondary" (click)="openSupplier(s)" title="Edit supplier"><i class="ri-pencil-line"></i></button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="text-center text-muted py-5">No suppliers yet.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div></div>
+  }
+}
+
+<!-- Receive goods -->
+@if (receiving(); as po) {
+  <div class="modal-backdrop fade show"></div>
+  <div class="modal fade show d-block" tabindex="-1" role="dialog" (click)="receiving.set(null)">
+    <div class="modal-dialog modal-xl modal-dialog-centered" role="document" (click)="$event.stopPropagation()">
+      <form class="modal-content" (ngSubmit)="confirmReceive()">
+        <div class="modal-header"><h5 class="modal-title">Receive goods · {{ po.orderNumber }} · {{ po.supplierName }}</h5></div>
+        <div class="modal-body">
+          <p class="small text-muted">Enter what actually arrived, with the batch number and expiry date from the delivery note. Lines with quantity 0 stay outstanding.</p>
+          <table class="table table-sm align-middle">
+            <thead class="table-light"><tr><th>Product</th><th class="text-end">Outstanding</th><th>Received</th><th>Batch no.</th><th>Expiry</th><th>Unit €</th></tr></thead>
+            <tbody>
+              @for (r of receiveRows; track r.lineId; let i = $index) {
+                <tr>
+                  <td>{{ r.productName }}</td>
+                  <td class="text-end">{{ r.outstanding }}</td>
+                  <td><input type="number" min="0" [max]="r.outstanding" class="form-control form-control-sm num" [name]="'q' + i" [(ngModel)]="r.quantity" aria-label="Received quantity" /></td>
+                  <td><input class="form-control form-control-sm" [name]="'b' + i" [(ngModel)]="r.batchNumber" maxlength="100" aria-label="Batch number" /></td>
+                  <td><input type="date" class="form-control form-control-sm" [name]="'e' + i" [(ngModel)]="r.expiryDate" required aria-label="Expiry date" /></td>
+                  <td><input type="number" min="0" step="0.01" class="form-control form-control-sm num" [name]="'p' + i" [(ngModel)]="r.unitPrice" aria-label="Unit price" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <div class="row g-2">
+            <div class="col-md-6"><label class="form-label small" for="rcvRef">Supplier invoice / delivery note no.</label>
+              <input id="rcvRef" class="form-control form-control-sm" name="ref" [(ngModel)]="receiveRef" maxlength="100" /></div>
+            <div class="col-md-3"><label class="form-label small" for="rcvPaid">Paid now (€)</label>
+              <input id="rcvPaid" type="number" min="0" step="0.01" class="form-control form-control-sm" name="paid" [(ngModel)]="receivePaid" /></div>
+          </div>
+          @if (error()) { <div class="text-danger small mt-2" role="alert">{{ error() }}</div> }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" (click)="receiving.set(null)">Cancel</button>
+          <button type="submit" class="btn btn-success" [disabled]="busy()"><i class="ri-inbox-archive-line"></i> Receive into stock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Supplier -->
+@if (supplierDialog(); as d) {
+  <div class="modal-backdrop fade show"></div>
+  <div class="modal fade show d-block" tabindex="-1" role="dialog" (click)="supplierDialog.set(null)">
+    <div class="modal-dialog modal-dialog-centered" role="document" (click)="$event.stopPropagation()">
+      <form class="modal-content" (ngSubmit)="saveSupplier()">
+        <div class="modal-header"><h5 class="modal-title">{{ d.id ? 'Edit supplier' : 'New supplier' }}</h5></div>
+        <div class="modal-body row g-2">
+          <div class="col-8"><label class="form-label" for="sName">Name</label><input id="sName" class="form-control" name="n" [(ngModel)]="supplierForm.name" required maxlength="200" /></div>
+          <div class="col-4"><label class="form-label" for="sCode">Code</label><input id="sCode" class="form-control" name="c" [(ngModel)]="supplierForm.code" maxlength="30" /></div>
+          <div class="col-6"><label class="form-label" for="sCon">Contact person</label><input id="sCon" class="form-control" name="cp" [(ngModel)]="supplierForm.contactPerson" maxlength="150" /></div>
+          <div class="col-6"><label class="form-label" for="sPh">Phone</label><input id="sPh" class="form-control" name="ph" [(ngModel)]="supplierForm.phone" maxlength="50" /></div>
+          <div class="col-6"><label class="form-label" for="sEm">Email</label><input id="sEm" type="email" class="form-control" name="em" [(ngModel)]="supplierForm.email" maxlength="200" /></div>
+          <div class="col-6"><label class="form-label" for="sLead">Lead time (days)</label><input id="sLead" type="number" min="0" max="120" class="form-control" name="lt" [(ngModel)]="supplierForm.leadTimeDays" /></div>
+          <div class="col-12"><label class="form-label" for="sAddr">Address</label><input id="sAddr" class="form-control" name="ad" [(ngModel)]="supplierForm.address" maxlength="300" /></div>
+          <div class="col-12"><div class="form-check"><input id="sAct" type="checkbox" class="form-check-input" name="ac" [(ngModel)]="supplierForm.isActive" /><label class="form-check-label" for="sAct">Active</label></div></div>
+          @if (error()) { <div class="col-12 text-danger small" role="alert">{{ error() }}</div> }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" (click)="supplierDialog.set(null)">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="busy() || !supplierForm.name">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

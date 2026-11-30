@@ -65,7 +65,7 @@ export const ROLE_SHORTCUTS: Record<RoleDashboardKey, Shortcut[]> = {
     { label: 'Sell', hint: 'Pharmacy sale', icon: 'ri-shopping-cart-2-line', route: '/pharmacy/sales', accent: 'primary' },
     { label: 'Prescriptions', hint: 'Dispense', icon: 'ri-capsule-line', route: '/prescriptions', accent: 'success' },
     { label: 'Stock', hint: 'Batches & expiry', icon: 'ri-archive-line', route: '/pharmacy/stock', accent: 'warning' },
-    { label: 'Purchases', hint: 'Receive goods', icon: 'ri-truck-line', route: '/pharmacy/purchases', accent: 'info' },
+    { label: 'Purchase orders', hint: 'Reorder & receive', icon: 'ri-truck-line', route: '/pharmacy/orders', accent: 'info' },
     { label: 'Products', hint: 'Prices & reorder', icon: 'ri-medicine-bottle-line', route: '/pharmacy/products', accent: 'secondary' },
   ],
   laboratory: [

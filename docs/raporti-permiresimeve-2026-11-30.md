@@ -528,3 +528,49 @@ Kandidatët e vlerësuar, sipas vlerës dhe kompleksitetit:
   - **67 teste**, të gjitha kalojnë (të reja: këstet, pagesa e grupuar me renditjen nga më e vjetra, PDF-ja me ndarjen);
   - me SQL Server, një transfertë 75 € u shpërnda mbi 2 kërkesa (70 €) dhe 5 € u raportuan si të pashpërndara;
   - PDF-ja e faturës me sigurim u gjenerua pa gabime (80 KB). **Faqja e PDF-së nuk u pa vizualisht**, sepse mungojnë mjetet për ta kthyer në imazh.
+
+## 17. Faza 10: prokurimi i farmacisë (furnitorët, porositë e blerjes, pranimi i mallit)
+
+Deri tani malli hynte në stok vetëm përmes faturës së blerjes. Kjo nuk lidhej me ndonjë furnitor të regjistruar ose me ndonjë porosi. Tani farmacia e ka gjithë ciklin.
+
+- **Furnitorët:**
+  - për secilin furnitor ruhen emri, kodi, personi kontaktues, telefoni, email-i, adresa dhe **koha e dorëzimit** (në ditë);
+  - një furnitor mund të jetë i përbashkët ose i një spitali të caktuar.
+- **Sugjerimet për porosi:**
+  - për çdo produkt nën nivelin e ripërmbushjes, sasia e sugjeruar është `2 × niveli i ripërmbushjes − stoku − sasia e porositur`;
+  - si çmim sugjerohet kostoja e fundit e blerjes;
+  - sasitë që janë në porosi të hapura zbriten, që i njëjti produkt të mos porositet dy herë.
+- **Porositë e blerjes (PO-VVVV-NNNNN):**
+  - një porosi kalon nëpër këto gjendje: Draft → Ordered → Partially received → Received, ose Cancelled;
+  - kur porosia dërgohet, data e pritjes llogaritet nga koha e dorëzimit e furnitorit;
+  - porositë që e kanë kaluar datën e pritjes shënohen si **me vonesë**.
+- **Pranimi i mallit:**
+  - malli mund të pranohet i plotë ose pjesërisht, me numër serie, datë skadence dhe çmim për çdo rresht;
+  - pranimi krijon automatikisht faturën e blerjes dhe seritë në stok;
+  - fatura e blerjes lidhet tani me furnitorin, me porosinë dhe me objektin;
+  - sistemi refuzon:
+    - pranimin e më shumë mallit se sa ka mbetur pa ardhur;
+    - **mallin me afat të skaduar**;
+    - pagesën më të madhe se totali i faturës.
+  - nëse furnitori nuk e dorëzon pjesën e mbetur, porosia mund të mbyllet.
+- **PDF-ja e porosisë** përmban:
+  - kokën e spitalit, të dhënat e furnitorit, rreshtat dhe totalin;
+  - hapësirë për nënshkrime, që porosia t'i dërgohet furnitorit.
+- **Siguria:** porositë dhe furnitorët filtrohen sipas spitalit, njësoj si pjesa tjetër e sistemit.
+- **Ndërfaqja:**
+  - faqja e re **Farmacia → Porositë e blerjes** (`/pharmacy/orders`) ka tre skeda:
+    - Sugjerimet: zgjidhen produktet dhe porosia krijohet me një klik;
+    - Porositë: filtrim sipas statusit, veprimet, PDF-ja dhe pranimi;
+    - Furnitorët;
+  - dashboard-i i farmacisë ka KPI-në e re "Porositë në pritje" (me numrin e atyre me vonesë), si dhe një shkurtore te porositë.
+- **Verifikimi:**
+  - **71 teste**, të gjitha kalojnë; 4 janë të reja: sugjerimet, cikli i plotë i dërgimit, pranimit dhe mbylljes, validimet dhe PDF-ja;
+  - me SQL Server:
+    - sugjerimet dolën saktë (p.sh. Amoxicillin me stok 12 dhe nivel 30 → 48 copë);
+    - porosia e parë kishte vlerë 373.14 € dhe data e pritjes u vendos 3 ditë pas dërgimit;
+    - pranimi i tepërt u refuzua me 409, ndërsa malli i skaduar me 400;
+    - pranimi i pjesshëm e futi mallin në stok dhe e hoqi produktin nga sugjerimet;
+    - PDF-ja e porosisë doli 77 KB;
+  - build-i i frontend-it për production kaloi pa gabime.
+  - **Faqja nuk u kontrollua vizualisht në browser**, sepse paneli i browser-it nuk ishte i disponueshëm në këtë fazë.
+- **Migrimi i ri:** `PharmacyProcurement`. Ai shton tabelat `Suppliers`, `PurchaseOrders` dhe `PurchaseOrderLines`, si dhe kolonat `SupplierId` dhe `PurchaseOrderId` te faturat e blerjes.

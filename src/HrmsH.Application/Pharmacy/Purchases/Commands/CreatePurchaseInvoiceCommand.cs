@@ -15,5 +15,7 @@ public sealed record CreatePurchaseInvoiceCommand(
     string? SupplierName,
     string? SupplierReference,
     decimal PaidAmount,
-    IReadOnlyList<PharmacyPurchaseInvoiceItemInput> Items) : IRequest<PharmacyPurchaseInvoiceDto>;
+    IReadOnlyList<PharmacyPurchaseInvoiceItemInput> Items,
+    int? SupplierId = null,
+    int? PurchaseOrderId = null) : IRequest<PharmacyPurchaseInvoiceDto>;
 

@@ -121,6 +121,15 @@ public static class IdentitySeeder
         }
 
         await EnsureMenuAsync(context, roleManager,
+            name: "Purchase orders",
+            menuKey: "menu.purchaseOrders",
+            url: "/pharmacy/orders",
+            icon: "ri-truck-line",
+            displayOrder: 5,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Pharmacist, SystemRoles.Finance],
+            parentKey: "menu.pharmacy");
+
+        await EnsureMenuAsync(context, roleManager,
             name: "Insurance",
             menuKey: "menu.insurance",
             url: "/insurance",
@@ -150,7 +159,8 @@ public static class IdentitySeeder
         string url,
         string icon,
         int displayOrder,
-        IReadOnlyList<string> roles)
+        IReadOnlyList<string> roles,
+        string? parentKey = null)
     {
         if (await context.Menus.IgnoreQueryFilters().AnyAsync(m => m.MenuKey == menuKey))
             return;
@@ -163,6 +173,8 @@ public static class IdentitySeeder
             Icon = icon,
             DisplayOrder = displayOrder,
             IsActive = true,
+            ParentId = parentKey is null ? null
+                : await context.Menus.Where(m => m.MenuKey == parentKey).Select(m => (int?)m.Id).FirstOrDefaultAsync(),
         };
         context.Menus.Add(menu);
         await context.SaveChangesAsync();

@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddSingleton<HrmsH.Application.Messaging.IMessageSender, HrmsH.Infrastructure.Messaging.SmtpEmailSender>();
 
         services.AddSingleton<HrmsH.Application.Inpatient.IDischargeLetterRenderer, HrmsH.Infrastructure.Documents.QuestPdfDischargeLetterRenderer>();
+        services.AddSingleton<HrmsH.Application.Pharmacy.Procurement.IPurchaseOrderRenderer, HrmsH.Infrastructure.Documents.QuestPdfPurchaseOrderRenderer>();
         services.AddSingleton<HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>();
         services.AddSingleton<HrmsH.Application.Billing.Documents.IBillingDocumentRenderer>(sp =>
             sp.GetRequiredService<HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>());

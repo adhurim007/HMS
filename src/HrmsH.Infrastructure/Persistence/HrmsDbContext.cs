@@ -77,6 +77,9 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<HrmsH.Domain.Insurance.InsurancePlan> InsurancePlans => Set<HrmsH.Domain.Insurance.InsurancePlan>();
     public DbSet<HrmsH.Domain.Insurance.PatientInsurance> PatientInsurances => Set<HrmsH.Domain.Insurance.PatientInsurance>();
     public DbSet<HrmsH.Domain.Insurance.InsuranceClaim> InsuranceClaims => Set<HrmsH.Domain.Insurance.InsuranceClaim>();
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
     public DbSet<InstallmentPlan> InstallmentPlans => Set<InstallmentPlan>();
     public DbSet<InstallmentItem> InstallmentItems => Set<InstallmentItem>();
     public DbSet<Product> Products => Set<Product>();
@@ -108,7 +111,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             typeof(HrmsH.Domain.Inpatient.MedicationOrder), typeof(HrmsH.Domain.Inpatient.MedicationAdministration),
             typeof(HrmsH.Domain.Inpatient.NursingNote),
             typeof(HrmsH.Domain.Insurance.Insurer), typeof(HrmsH.Domain.Insurance.PatientInsurance),
-            typeof(HrmsH.Domain.Insurance.InsuranceClaim)
+            typeof(HrmsH.Domain.Insurance.InsuranceClaim),
+            typeof(Supplier), typeof(PurchaseOrder)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -198,6 +202,14 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
         builder.Entity<HrmsH.Domain.Insurance.InsuranceClaim>().HasQueryFilter(x =>
             !x.IsDeleted && (HospitalScope == null ||
                 Set<Patient>().Any(p => p.Id == x.PatientId && p.HospitalId == HospitalScope)));
+
+        // Suppliers: shared or per hospital. Purchase orders: by the hospital of their facility.
+        builder.Entity<Supplier>().HasQueryFilter(s =>
+            !s.IsDeleted && (HospitalScope == null || s.HospitalId == null || s.HospitalId == HospitalScope));
+
+        builder.Entity<PurchaseOrder>().HasQueryFilter(o =>
+            !o.IsDeleted && (HospitalScope == null ||
+                Set<Facility>().Any(f => f.Id == o.FacilityId && f.HospitalId == HospitalScope)));
 
         builder.Entity<Prescription>().HasQueryFilter(r =>
             !r.IsDeleted && (HospitalScope == null ||

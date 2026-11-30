@@ -771,6 +771,16 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
             Icon = "ri-capsule-line", Route = "/prescriptions" });
         d.Kpis.Add(new KpiDto { Key = "lowStock", Label = "Below reorder level", Value = lowStock.Count, Tone = lowStock.Count > 0 ? "critical" : "good",
             Icon = "ri-arrow-down-circle-line", Route = "/pharmacy/products" });
+        var openOrders = await _db.PurchaseOrders.AsNoTracking()
+            .Where(o => (c.FacilityId == null || o.FacilityId == c.FacilityId) &&
+                        (o.Status == Domain.Pharmacy.PurchaseOrderStatus.Ordered || o.Status == Domain.Pharmacy.PurchaseOrderStatus.PartiallyReceived))
+            .Select(o => new { o.ExpectedAt })
+            .ToListAsync(ct);
+        var lateOrders = openOrders.Count(o => o.ExpectedAt is DateTime e && e.Date < c.Today);
+        d.Kpis.Add(new KpiDto { Key = "orders", Label = "Orders awaiting delivery", Value = openOrders.Count,
+            Hint = lateOrders > 0 ? $"{lateOrders} late" : null, Tone = lateOrders > 0 ? "warning" : "neutral",
+            Icon = "ri-truck-line", Route = "/pharmacy/orders" });
+
         d.Kpis.Add(new KpiDto { Key = "expired", Label = "Expired batches in stock",
             Value = expiring.Count(e => e.ExpiryDate < today), Tone = expiring.Any(e => e.ExpiryDate < today) ? "critical" : "good",
             Icon = "ri-error-warning-line", Route = "/pharmacy/stock" });
@@ -790,7 +800,7 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
             Rows = lowStock.Take(8).Select(p => new ListRowDto
             {
                 Primary = p.Name, Meta = $"min {p.ReorderLevel}",
-                Badge = $"{p.OnHand} left", BadgeTone = p.OnHand == 0 ? "critical" : "warning", Route = "/pharmacy/purchases"
+                Badge = $"{p.OnHand} left", BadgeTone = p.OnHand == 0 ? "critical" : "warning", Route = "/pharmacy/orders"
             }).ToList()
         });
         d.Lists.Add(new ListDto

@@ -12,8 +12,13 @@ public sealed class CreatePurchaseInvoiceCommandHandler
     : IRequestHandler<CreatePurchaseInvoiceCommand, PharmacyPurchaseInvoiceDto>
 {
     private readonly IHrmsDbContext _db;
+    private readonly HrmsH.Application.Common.Interfaces.IFacilityContextService _facility;
 
-    public CreatePurchaseInvoiceCommandHandler(IHrmsDbContext db) => _db = db;
+    public CreatePurchaseInvoiceCommandHandler(IHrmsDbContext db, HrmsH.Application.Common.Interfaces.IFacilityContextService facility)
+    {
+        _db = db;
+        _facility = facility;
+    }
 
     public async Task<PharmacyPurchaseInvoiceDto> Handle(
         CreatePurchaseInvoiceCommand request,
@@ -51,6 +56,9 @@ public sealed class CreatePurchaseInvoiceCommandHandler
             InvoiceDate = invoiceDate,
             SupplierName = request.SupplierName,
             SupplierReference = request.SupplierReference,
+            SupplierId = request.SupplierId,
+            PurchaseOrderId = request.PurchaseOrderId,
+            FacilityId = _facility.ActiveFacilityId,
             TotalAmount = totalAmount,
             PaidAmount = paidAmount,
             Status = status
@@ -109,7 +117,8 @@ public sealed class CreatePurchaseInvoiceCommandHandler
                 Type = StockMovementType.Purchase,
                 Quantity = input.Quantity,
                 Reason = purchaseReason,
-                MovementDate = DateTime.UtcNow
+                MovementDate = DateTime.UtcNow,
+                FacilityId = invoice.FacilityId
             });
 
             // Increase batch quantity on hand (StockMovement handler also does this,

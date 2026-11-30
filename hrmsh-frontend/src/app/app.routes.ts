@@ -97,6 +97,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'pharmacy/orders',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Finance', 'Pharmacist', 'Manager'] },
+        loadComponent: () =>
+          import('./features/pharmacy/orders.page').then((m) => m.PurchaseOrdersPage),
+      },
+      {
         path: 'pharmacy/sales',
         canActivate: [roleGuard],
         data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Finance', 'Pharmacist', 'Manager'] },
