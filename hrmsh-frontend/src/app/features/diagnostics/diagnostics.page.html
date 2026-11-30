@@ -100,6 +100,10 @@
     </div>
   </div>
 
+  <div class="alert alert-danger alert-dismissible d-flex align-items-center" role="alert" *ngIf="labError">
+    <i class="ri-error-warning-line me-2 fs-16"></i>{{ labError }}
+    <button type="button" class="btn-close" aria-label="Close" (click)="labError = ''"></button>
+  </div>
   <div *ngIf="selectedLabOrder as lab" class="card mb-3">
     <div class="card-header"><h6 class="mb-0">Workflow for order #{{ lab.id }}</h6></div>
     <div class="card-body">

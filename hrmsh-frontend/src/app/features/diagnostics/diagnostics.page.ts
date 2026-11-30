@@ -1,4 +1,5 @@
 import { PdfService } from '../../core/services/pdf.service';
+import { apiErrorMessage } from '../../core/utils/api-error';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
@@ -490,11 +491,23 @@ export class DiagnosticsPage implements OnInit {
     if (order) this.selectLabOrder(order);
   }
 
+  /** Last error from a laboratory workflow step (shown above the order panel). */
+  labError = '';
+
+  private labDone(): void {
+    this.labError = '';
+    this.loadLabOrders();
+  }
+
+  private labFailed(err: unknown): void {
+    this.labError = apiErrorMessage(err);
+  }
+
   markLabPaid(): void {
     if (!this.selectedLabOrder) return;
     if (!this.canMarkPaidStep) return;
     const method = (this.markPaidForm.value.paymentMethod || '').toString();
-    this.diagnostics.markLaboratoryOrderPaid(this.selectedLabOrder.id, { paymentMethod: method || null }).subscribe({ next: () => this.loadLabOrders() });
+    this.diagnostics.markLaboratoryOrderPaid(this.selectedLabOrder.id, { paymentMethod: method || null }).subscribe({ next: () => this.labDone(), error: (e) => this.labFailed(e) });
   }
 
   collectSample(): void {
@@ -513,15 +526,16 @@ export class DiagnosticsPage implements OnInit {
     }).subscribe({
       next: () => {
         this.sampleForm.reset({ sampleType: 'Blood', collectedAt: '', collectedById: null, sampleBarcode: '' });
-        this.loadLabOrders();
+        this.labDone();
       },
+      error: (e) => this.labFailed(e),
     });
   }
 
   startLabProcessing(): void {
     if (!this.selectedLabOrder) return;
     if (!this.canStartProcessingStep) return;
-    this.diagnostics.startLaboratoryProcessing(this.selectedLabOrder.id).subscribe({ next: () => this.loadLabOrders() });
+    this.diagnostics.startLaboratoryProcessing(this.selectedLabOrder.id).subscribe({ next: () => this.labDone(), error: (e) => this.labFailed(e) });
   }
 
   addLabResult(): void {
@@ -540,7 +554,7 @@ export class DiagnosticsPage implements OnInit {
       referenceRange: (v.referenceRange as string) || null,
       flag: Number(v.flag ?? 1),
       enteredById: Number(v.enteredById),
-    }).subscribe({ next: () => this.loadLabOrders() });
+    }).subscribe({ next: () => this.labDone(), error: (e) => this.labFailed(e) });
   }
 
   validateLab(): void {
@@ -555,24 +569,24 @@ export class DiagnosticsPage implements OnInit {
       return;
     }
     this.diagnostics.validateLaboratoryResults(this.selectedLabOrder.id, { validatedById: Number(this.validateLabForm.value.validatedById) })
-      .subscribe({ next: () => this.loadLabOrders() });
+      .subscribe({ next: () => this.labDone(), error: (e) => this.labFailed(e) });
   }
 
   deliverLab(): void {
     if (!this.selectedLabOrder) return;
     if (!this.canDeliverStep) return;
-    this.diagnostics.deliverLaboratoryOrder(this.selectedLabOrder.id).subscribe({ next: () => this.loadLabOrders() });
+    this.diagnostics.deliverLaboratoryOrder(this.selectedLabOrder.id).subscribe({ next: () => this.labDone(), error: (e) => this.labFailed(e) });
   }
 
   cancelLab(): void {
     if (!this.selectedLabOrder) return;
-    this.diagnostics.cancelLaboratoryOrder(this.selectedLabOrder.id).subscribe({ next: () => this.loadLabOrders() });
+    this.diagnostics.cancelLaboratoryOrder(this.selectedLabOrder.id).subscribe({ next: () => this.labDone(), error: (e) => this.labFailed(e) });
   }
 
   retestLab(): void {
     if (!this.selectedLabOrder) return;
     if (!this.canRetestCurrentOrder) return;
-    this.diagnostics.retestLaboratoryOrder(this.selectedLabOrder.id).subscribe({ next: () => this.loadLabOrders() });
+    this.diagnostics.retestLaboratoryOrder(this.selectedLabOrder.id).subscribe({ next: () => this.labDone(), error: (e) => this.labFailed(e) });
   }
 
   canRetestOrder(order: LaboratoryOrderDto): boolean {

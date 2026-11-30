@@ -574,3 +574,53 @@ Deri tani malli hynte në stok vetëm përmes faturës së blerjes. Kjo nuk lidh
   - build-i i frontend-it për production kaloi pa gabime.
   - **Faqja nuk u kontrollua vizualisht në browser**, sepse paneli i browser-it nuk ishte i disponueshëm në këtë fazë.
 - **Migrimi i ri:** `PharmacyProcurement`. Ai shton tabelat `Suppliers`, `PurchaseOrders` dhe `PurchaseOrderLines`, si dhe kolonat `SupplierId` dhe `PurchaseOrderId` te faturat e blerjes.
+
+## 18. Faza 11: laboratori dhe recetat kalojnë në arkitekturën MediatR (me rregullime gabimesh)
+
+`LaboratoryController` (534 rreshta) dhe `PrescriptionsController` (424 rreshta) ishin dy controller-at e fundit të mëdhenj që e mbanin logjikën brenda vetes. Kjo pikë ishte e hapur që nga seksioni 8. Tani të dy janë vetëm "përkthyes" HTTP → MediatR. Rregullat janë te `Application/Diagnostics/Laboratory` dhe `Application/Clinical/Prescriptions`. Kështu fitojnë transaksionin automatik, validimin (FluentValidation), orën e testueshme (`IDateTime`) dhe testet. Rrugët dhe forma e JSON-it nuk ndryshuan, ndaj frontend-i vazhdon të punojë pa ndryshime në API.
+
+### 18.1 Gabime reale që u gjetën dhe u rregulluan
+- **Laboratori:**
+  - porosia shënohej "Completed" **pas rezultatit të parë**, edhe pse testet e tjera s'kishin rezultat; tani bëhet "Completed" vetëm kur çdo test ka rezultat, deri atëherë mbetet "In process";
+  - rezultatet mund të ndryshoheshin **edhe pas validimit**; tani bllokohen dhe ndryshimi bëhet vetëm përmes "Re-test";
+  - re-test-i tani e fshin validimin dhe datën e dorëzimit të mëparshme, që raporti të mos dalë "i validuar" me rezultate të reja;
+  - kampioni i dytë e kthente porosinë nga "In process" prapa te "Sample collected"; kjo nuk ndodh më;
+  - **barkodi i kampionit** tani duhet të jetë unik;
+  - ora e marrjes së kampionit nuk lejohet në të ardhmen ose para porosisë;
+  - stafi i zgjedhur (marrësi i kampionit, ai që fut rezultatin, validuesi) duhet të ekzistojë dhe të jetë aktiv;
+  - porosia nuk mund të shënohet "e paguar" dy herë;
+  - porosia mund të krijohet vetëm për pacientë të spitalit të përdoruesit, me vizitë që i përket atij pacienti, dhe ruan objektin (`FacilityId`), që më parë mbetej bosh.
+- **Recetat:**
+  - **Dhënia e barnave nuk funksiononte fare.** Te faza e sigurisë, faturimi i barnave u lejua vetëm përmes shitjes së farmacisë, ndërsa endpoint-i i recetave vazhdonte ta krijonte faturën drejtpërdrejt dhe merrte gabim. Tani dhënia kalon përmes `CreatePharmacySaleCommand`, pra me FEFO, lëvizje stoku dhe COGS në një vend të vetëm.
+  - Dhënia është **atomike**: stoku kontrollohet për çdo bar para se të shkruhet diçka, dhe e gjithë komanda ekzekutohet në një transaksion. Nëse mungon stoku për ilaçin e tretë, asgjë nuk ndryshon.
+  - Nuk lejohet të jepet **më shumë se sa është përshkruar**. Lejohet dhënia e pjesshme (p.sh. 10 nga 21), dhe rreshtat shënohen si të faturuar (`IsBilled`).
+  - Receta **nuk mund të ndryshohet pasi është dhënë** ose anuluar; më parë mund të ndryshohej.
+  - Ilaçet e panjohura refuzohen me mesazh; më parë hidheshin pa zë. Edhe sasitë 0 ose negative refuzohen.
+
+### 18.2 Të reja
+- **Flamurimi automatik i rezultateve:** vlera numerike krahasohet me intervalin e referencës dhe del automatikisht "High" ose "Low". Pranohen formatet `3.9-5.5`, `3,5 – 5,1`, `<200` dhe `>40`. Flamuri që zgjedh tekniku vetë (High/Low/Critical) ka gjithmonë përparësi.
+- **PDF-ja e recetës (A5):**
+  - përmban kokën e spitalit, pacientin, diagnozën e vizitës, listën "Rp." me dozimin dhe udhëzimet, si dhe vendin për nënshkrimin e mjekut;
+  - receta e dhënë del si "COPY – already dispensed", ndërsa e anuluara si "CANCELLED";
+  - endpoint-i: `GET /api/prescriptions/{id}/pdf`.
+- **Faqja e recetave:**
+  - "Print (PDF)" zëvendëson `window.print()`;
+  - sasia për t'u dhënë mund të ndryshohet për çdo rresht;
+  - para dhënies kërkohet konfirmim, dhe pas saj del numri i faturës së krijuar;
+  - butoni "Dispense" fshihet për recetat e dhëna ose të anuluara;
+  - statuset kanë ngjyra;
+  - kërkimi pret 300 ms pasi ndalon shkrimi, në vend që të dërgojë një kërkesë për çdo shkronjë.
+- **Faqja e laboratorit:** gabimet e serverit (barkod i përsëritur, rezultate që mungojnë etj.) më parë **injoroheshin pa zë**; tani shfaqen në një mesazh mbi panelin e porosisë.
+
+### 18.3 Verifikimi
+- **85 teste**, të gjitha kalojnë; 14 janë të reja:
+  - cikli i laboratorit, kampionët, izolimi mes spitaleve dhe flamurimi (7 raste);
+  - receta: mjeku tjetër, ilaçi i panjohur, FEFO, kufiri i sasisë, mungesa e stokut pa ndryshime në DB dhe PDF-ja.
+- Me SQL Server (LocalDB), nga fillimi deri në fund:
+  - pas rezultatit të parë statusi mbeti "In process", dhe glukoza 7.9 me intervalin 3.9–5.5 u flamurua automatikisht "High";
+  - barkodi i përsëritur, stafi joaktiv dhe ndryshimi pas validimit u refuzuan me 409;
+  - receta me 2 barna u krijua; PDF-ja e recetës doli 64 KB dhe raporti i laboratorit 69 KB;
+  - dhënia e 15 + 10 copëve krijoi faturën INV-000334 (105.50 €), dhe stoku ra saktë (Paracetamol 150 → 135, Amoxicillin 60 → 50);
+  - ndryshimi i recetës pas dhënies dhe dhënia e dytë u refuzuan.
+- Build-i i frontend-it për production kaloi pa gabime. **Faqet nuk u kontrolluan vizualisht në browser.**
+- **Nuk ka migrim të ri** në këtë fazë. Skripti `migrate-2026-11-30.sql` që u përgatit për serverin mbetet i vlefshëm.

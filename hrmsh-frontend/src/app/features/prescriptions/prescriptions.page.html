@@ -16,7 +16,7 @@
               class="form-control"
               placeholder="Patient, MRN, doctor..."
               [(ngModel)]="search"
-              (ngModelChange)="applyFilters()"
+              (ngModelChange)="onSearch()"
             />
           </div>
           <div class="col-md-2">
@@ -67,6 +67,11 @@
   </div>
 </div>
 
+<div class="alert alert-success alert-dismissible d-flex align-items-center" *ngIf="notice">
+  <i class="ri-checkbox-circle-line me-2 fs-16"></i>{{ notice }}
+  <button type="button" class="btn-close" (click)="notice = ''"></button>
+</div>
+
 <div class="row">
   <div class="col-12">
     <div class="card">
@@ -102,19 +107,7 @@
                 <td>{{ p.doctorName || '-' }}</td>
                 <td>{{ p.createdAt | date: 'medium' }}</td>
                 <td>
-                  <span class="badge bg-secondary-subtle text-secondary">
-                    {{
-                      p.status === 1
-                        ? 'Draft'
-                        : p.status === 2
-                        ? 'Issued'
-                        : p.status === 3
-                        ? 'Dispensed'
-                        : p.status === 4
-                        ? 'Cancelled'
-                        : p.status
-                    }}
-                  </span>
+                  <span class="badge" [ngClass]="statusClass(p.status)">{{ statusLabel(p.status) }}</span>
                 </td>
                 <td class="text-end">
                   <button
@@ -122,8 +115,8 @@
                     class="btn btn-soft-primary btn-sm"
                     (click)="openForPrint(p)"
                   >
-                    <i class="ri-printer-line me-1"></i>
-                    View / Print
+                    <i class="me-1" [ngClass]="p.status === 3 || p.status === 4 ? 'ri-eye-line' : 'ri-capsule-line'"></i>
+                    {{ p.status === 3 || p.status === 4 ? 'View / Print' : 'View / Dispense' }}
                   </button>
                 </td>
               </tr>
@@ -239,6 +232,7 @@
                   <th>Duration</th>
                   <th>Qty</th>
                   <th>Instructions</th>
+                  <th *ngIf="canDispense()" style="width: 110px">Dispense</th>
                 </tr>
               </thead>
               <tbody>
@@ -249,10 +243,20 @@
                   <td>{{ i.duration || '-' }}</td>
                   <td>{{ i.quantity }}</td>
                   <td>{{ i.instructions || '-' }}</td>
+                  <td *ngIf="canDispense()">
+                    <input type="number" class="form-control form-control-sm" min="0" [max]="i.quantity"
+                           [(ngModel)]="dispenseQty[i.id]" [attr.aria-label]="'Quantity to dispense of ' + i.productName" />
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
+          <p class="text-muted small mb-0" *ngIf="canDispense()">
+            Set a lower quantity (or 0) when only part of the prescription is handed out. Stock is taken from the batch that expires first.
+          </p>
+          <p class="text-muted small mb-0" *ngIf="!canDispense() && selected.status === 3">
+            <i class="ri-lock-line me-1"></i>This prescription has been dispensed and billed; it can no longer be changed.
+          </p>
           <div
             *ngIf="dispenseError"
             class="alert alert-danger mt-3"
@@ -275,14 +279,15 @@
           (click)="print()"
           [disabled]="printLoading || !selectedDetails"
         >
-          <i class="ri-printer-line me-1"></i>
-          Print
+          <i class="ri-file-pdf-2-line me-1"></i>
+          Print (PDF)
         </button>
         <button
+          *ngIf="canDispense()"
           type="button"
           class="btn btn-success"
           (click)="dispense()"
-          [disabled]="dispensing || printLoading || !selectedDetails"
+          [disabled]="dispensing || printLoading || !selectedDetails || dispenseTotal() <= 0"
         >
           <span *ngIf="!dispensing">
             <i class="ri-check-line me-1"></i>

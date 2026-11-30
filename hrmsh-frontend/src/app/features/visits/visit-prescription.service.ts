@@ -72,13 +72,13 @@ export class VisitPrescriptionService {
     payload: {
       items: { prescriptionItemId: number; quantity: number }[];
     },
-  ): Observable<void> {
+  ): Observable<number | null> {
     return this.api
-      .post<{ success: boolean; message?: string }>(
+      .post<{ success: boolean; message?: string; data?: { invoiceId?: number } }>(
         `Prescriptions/${prescriptionId}/dispense`,
         payload,
       )
-      .pipe(map(() => void 0));
+      .pipe(map((x) => x.data?.invoiceId ?? null));
   }
 }
 

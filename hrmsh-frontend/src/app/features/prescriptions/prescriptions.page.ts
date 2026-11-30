@@ -1,7 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Subject, debounceTime } from 'rxjs';
+import { PdfService } from '../../core/services/pdf.service';
+import { apiErrorMessage } from '../../core/utils/api-error';
 import {
   PrescriptionDto,
   PrescriptionListItemDto,
@@ -43,10 +47,24 @@ export class PrescriptionsPage implements OnInit {
     { value: 4, label: 'Cancelled' },
   ];
 
+  /** Quantity to hand out per prescription line (defaults to the prescribed quantity). */
+  dispenseQty: Record<number, number> = {};
+  notice = '';
+
+  private readonly search$ = new Subject<void>();
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly pdf = inject(PdfService);
+
   constructor(private readonly service: VisitPrescriptionService) {}
 
   ngOnInit(): void {
+    // Typing in the search box reloads once the user pauses, not on every keystroke.
+    this.search$.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.applyFilters());
     this.load();
+  }
+
+  onSearch(): void {
+    this.search$.next();
   }
 
   load(): void {
@@ -112,6 +130,7 @@ export class PrescriptionsPage implements OnInit {
       next: (dto) => {
         this.printLoading = false;
         this.selectedDetails = dto;
+        this.dispenseQty = Object.fromEntries((dto?.items ?? []).map((i) => [i.id, i.quantity]));
       },
       error: () => {
         this.printLoading = false;
@@ -127,28 +146,54 @@ export class PrescriptionsPage implements OnInit {
     this.dispenseError = '';
   }
 
+  /** Opens the printable A5 prescription (PDF) in a new tab. */
   print(): void {
-    window.print();
+    if (!this.selected) return;
+    this.pdf.open(`Prescriptions/${this.selected.id}/pdf`).subscribe({
+      error: (err) => (this.dispenseError = apiErrorMessage(err)),
+    });
+  }
+
+  canDispense(): boolean {
+    const s = this.selected?.status;
+    return !!this.selectedDetails && s !== 3 && s !== 4;
+  }
+
+  dispenseTotal(): number {
+    return Object.values(this.dispenseQty).reduce((t, q) => t + (Number(q) || 0), 0);
+  }
+
+  statusLabel(s: number): string {
+    return this.statuses.find((x) => x.value === s)?.label ?? String(s);
+  }
+
+  statusClass(s: number): string {
+    return s === 3 ? 'bg-success-subtle text-success' : s === 4 ? 'bg-danger-subtle text-danger' : s === 2 ? 'bg-info-subtle text-info' : 'bg-warning-subtle text-warning';
   }
 
   dispense(): void {
     if (!this.selected || !this.selectedDetails) return;
-    this.dispensing = true;
-    this.dispenseError = '';
-
     const items = this.selectedDetails.items.map((i) => ({
       prescriptionItemId: i.id,
-      quantity: i.quantity,
+      quantity: Math.max(0, Math.min(i.quantity, Number(this.dispenseQty[i.id]) || 0)),
     }));
+    if (!items.some((i) => i.quantity > 0)) {
+      this.dispenseError = 'Enter a quantity for at least one medicine.';
+      return;
+    }
+    if (!confirm(`Dispense ${items.reduce((t, i) => t + i.quantity, 0)} unit(s) and create the pharmacy invoice?`)) return;
+    this.dispensing = true;
+    this.dispenseError = '';
 
     this.service
       .dispense(this.selected.id, {
         items,
       })
       .subscribe({
-        next: () => {
+        next: (invoiceId) => {
           this.dispensing = false;
           this.closePrint();
+          this.notice = invoiceId ? `Dispensed. Pharmacy invoice #${invoiceId} was created.` : 'Dispensed.';
           this.load();
         },
         error: (err) => {
@@ -163,15 +208,9 @@ export class PrescriptionsPage implements OnInit {
             // Backend 409 is used for business conflicts like insufficient stock.
             this.dispenseError = backendMessage;
           } else {
-            this.dispenseError =
-              backendMessage ||
-              err?.message ||
-              'Failed to dispense prescription.';
+            this.dispenseError = backendMessage || apiErrorMessage(err) || 'Failed to dispense prescription.';
           }
 
-          if (this.dispenseError) {
-            window.alert(this.dispenseError);
-          }
         },
       });
   }
