@@ -46,17 +46,22 @@ public sealed class TestDb : IDisposable
     public FakeFacilityContext Facility { get; } = new();
     public HrmsDbContext Db { get; }
 
+    private readonly DbContextOptions<HrmsDbContext> _options;
+
     public TestDb()
     {
-        var options = new DbContextOptionsBuilder<HrmsDbContext>()
+        _options = new DbContextOptionsBuilder<HrmsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
-        Db = new HrmsDbContext(options, User, Clock);
+        Db = new HrmsDbContext(_options, User, Clock);
     }
+
+    /// <summary>A second context on the same database, acting as another user.</summary>
+    public HrmsDbContext ContextFor(FakeCurrentUser user) => new(_options, user, Clock);
 
     public async Task<Patient> AddPatientAsync(string name = "Test Patient")
     {
-        var p = new Patient { FullName = name, MedicalRecordNumber = Guid.NewGuid().ToString("N")[..10] };
+        var p = new Patient { HospitalId = User.HospitalId, FullName = name, MedicalRecordNumber = Guid.NewGuid().ToString("N")[..10] };
         Db.Patients.Add(p);
         await Db.SaveChangesAsync();
         return p;

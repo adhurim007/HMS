@@ -18,7 +18,14 @@ public sealed class PatientConfiguration : IEntityTypeConfiguration<Patient>
         builder.Property(x => x.PediatricGjtl).HasColumnType("decimal(9,2)");
         builder.Property(x => x.PediatricPkl).HasColumnType("decimal(9,2)");
 
-        builder.HasIndex(x => x.MedicalRecordNumber).IsUnique();
+        // MRN is unique within a hospital (different hospitals may reuse numbers).
+        builder.HasIndex(x => new { x.HospitalId, x.MedicalRecordNumber }).IsUnique();
+        builder.HasIndex(x => x.MedicalRecordNumber);
+
+        builder.HasOne<HrmsH.Domain.Organization.Hospital>()
+            .WithMany()
+            .HasForeignKey(x => x.HospitalId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.FullName);
         builder.HasIndex(x => x.Phone);
     }

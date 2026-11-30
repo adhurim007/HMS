@@ -1,4 +1,5 @@
 using HrmsH.Application.Abstractions;
+using HrmsH.Application.Common.Interfaces;
 using HrmsH.Application.Patients.Dtos;
 using HrmsH.Domain.Patients;
 using MediatR;
@@ -9,16 +10,22 @@ namespace HrmsH.Application.Patients.Commands;
 public sealed class CreatePatientCommandHandler : IRequestHandler<CreatePatientCommand, PatientDto>
 {
     private readonly IHrmsDbContext _db;
+    private readonly ICurrentUserService _currentUser;
+    private readonly IFacilityContextService _facility;
 
-    public CreatePatientCommandHandler(IHrmsDbContext db)
+    public CreatePatientCommandHandler(IHrmsDbContext db, ICurrentUserService currentUser, IFacilityContextService facility)
     {
         _db = db;
+        _currentUser = currentUser;
+        _facility = facility;
     }
 
     public async Task<PatientDto> Handle(CreatePatientCommand request, CancellationToken cancellationToken)
     {
+        var hospitalId = await ResolveHospitalIdAsync(cancellationToken);
+
         var exists = await _db.Patients.AnyAsync(
-            x => x.MedicalRecordNumber == request.MedicalRecordNumber,
+            x => x.HospitalId == hospitalId && x.MedicalRecordNumber == request.MedicalRecordNumber,
             cancellationToken);
 
         if (exists)
@@ -26,6 +33,7 @@ public sealed class CreatePatientCommandHandler : IRequestHandler<CreatePatientC
 
         var patient = new Patient
         {
+            HospitalId = hospitalId,
             MedicalRecordNumber = request.MedicalRecordNumber,
             FullName = request.FullName,
             DateOfBirth = request.DateOfBirth,
@@ -48,5 +56,32 @@ public sealed class CreatePatientCommandHandler : IRequestHandler<CreatePatientC
         await _db.SaveChangesAsync(cancellationToken);
 
         return PatientDto.FromEntity(patient);
+    }
+
+    /// <summary>
+    /// The hospital a new patient belongs to: the user's own hospital; for super admins the hospital of
+    /// the selected facility, or the only hospital when there is just one.
+    /// </summary>
+    private async Task<int> ResolveHospitalIdAsync(CancellationToken ct)
+    {
+        if (_currentUser.HospitalId is int own)
+            return own;
+
+        if (_facility.ActiveFacilityId is int facilityId)
+        {
+            var fromFacility = await _db.Facilities
+                .Where(f => f.Id == facilityId)
+                .Select(f => (int?)f.HospitalId)
+                .FirstOrDefaultAsync(ct);
+            if (fromFacility is int hid)
+                return hid;
+        }
+
+        var hospitals = await _db.Hospitals.Select(h => h.Id).Take(2).ToListAsync(ct);
+        if (hospitals.Count == 1)
+            return hospitals[0];
+
+        throw new InvalidOperationException(
+            "Select a facility first so the patient is registered in the correct hospital.");
     }
 }

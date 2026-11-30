@@ -4,6 +4,12 @@ namespace HrmsH.Domain.Patients;
 
 public class Patient : BaseEntity
 {
+    /// <summary>
+    /// Hospital (tenant) the patient record belongs to. Every query is filtered to the signed-in
+    /// user's hospital by a global query filter; only SuperAdmin sees all hospitals.
+    /// </summary>
+    public int? HospitalId { get; set; }
+
     public string MedicalRecordNumber { get; set; } = default!;
     public string FullName { get; set; } = default!;
 

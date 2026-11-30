@@ -84,9 +84,16 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
 
         builder.ApplyConfigurationsFromAssembly(typeof(HrmsDbContext).Assembly);
 
+        // Entities with a hospital (tenant) filter get one combined filter below.
+        var tenantScoped = new HashSet<Type>
+        {
+            typeof(Patient), typeof(Visit), typeof(Appointment), typeof(Invoice),
+            typeof(LaboratoryOrder), typeof(Prescription)
+        };
+
         foreach (var entityType in builder.Model.GetEntityTypes())
         {
-            if (typeof(BaseEntity).IsAssignableFrom(entityType.ClrType))
+            if (typeof(BaseEntity).IsAssignableFrom(entityType.ClrType) && !tenantScoped.Contains(entityType.ClrType))
             {
                 var method = typeof(HrmsDbContext)
                     .GetMethod(nameof(SetSoftDeleteFilter), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
@@ -95,6 +102,45 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
                 method.Invoke(null, new object[] { builder });
             }
         }
+
+        ConfigureHospitalScope(builder);
+    }
+
+    /// <summary>
+    /// Hospital the current request is restricted to:
+    /// null = no restriction (SuperAdmin, or no signed-in user such as startup seeding / migrations);
+    /// -1   = a signed-in user without a hospital, who therefore sees no patient data.
+    /// Evaluated per query, so one model serves every tenant.
+    /// </summary>
+    public int? HospitalScope =>
+        _currentUser is null || _currentUser.UserId is null || _currentUser.IsSuperAdmin
+            ? null
+            : _currentUser.HospitalId ?? -1;
+
+    private void ConfigureHospitalScope(ModelBuilder builder)
+    {
+        builder.Entity<Patient>().HasQueryFilter(p =>
+            !p.IsDeleted && (HospitalScope == null || p.HospitalId == HospitalScope));
+
+        builder.Entity<Visit>().HasQueryFilter(v =>
+            !v.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(p => p.Id == v.PatientId && p.HospitalId == HospitalScope)));
+
+        builder.Entity<Appointment>().HasQueryFilter(a =>
+            !a.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(p => p.Id == a.PatientId && p.HospitalId == HospitalScope)));
+
+        builder.Entity<Invoice>().HasQueryFilter(i =>
+            !i.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(p => p.Id == i.PatientId && p.HospitalId == HospitalScope)));
+
+        builder.Entity<LaboratoryOrder>().HasQueryFilter(o =>
+            !o.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(p => p.Id == o.PatientId && p.HospitalId == HospitalScope)));
+
+        builder.Entity<Prescription>().HasQueryFilter(r =>
+            !r.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(p => p.Id == r.PatientId && p.HospitalId == HospitalScope)));
     }
 
     private static void SetSoftDeleteFilter<TEntity>(ModelBuilder builder)

@@ -1501,6 +1501,9 @@ namespace HrmsH.Infrastructure.Migrations
                     b.Property<int>("Gender")
                         .HasColumnType("int");
 
+                    b.Property<int?>("HospitalId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -1542,10 +1545,13 @@ namespace HrmsH.Infrastructure.Migrations
 
                     b.HasIndex("FullName");
 
-                    b.HasIndex("MedicalRecordNumber")
-                        .IsUnique();
+                    b.HasIndex("MedicalRecordNumber");
 
                     b.HasIndex("Phone");
+
+                    b.HasIndex("HospitalId", "MedicalRecordNumber")
+                        .IsUnique()
+                        .HasFilter("[HospitalId] IS NOT NULL");
 
                     b.ToTable("Patients");
                 });
@@ -2752,6 +2758,14 @@ namespace HrmsH.Infrastructure.Migrations
                     b.Navigation("Hospital");
 
                     b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("HrmsH.Domain.Patients.Patient", b =>
+                {
+                    b.HasOne("HrmsH.Domain.Organization.Hospital", null)
+                        .WithMany()
+                        .HasForeignKey("HospitalId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("HrmsH.Domain.Patients.Prescription", b =>

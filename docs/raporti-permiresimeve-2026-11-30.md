@@ -106,7 +106,6 @@ Branch-i: `feature/platform-improvements`. Ndërtohet mbi `fix/security-hardenin
 
 ## 8. Çfarë mbetet për fazën tjetër
 
-- **Pacientët nuk kanë ende `HospitalId`.** Duhet migrim me plotësim të të dhënave ekzistuese, pastaj filtër global për spitalin.
 - **`LaboratoryController` dhe `PrescriptionsController`** kanë ende logjikë brenda controller-it. Duhen zhvendosur te MediatR.
 - **Faqet e mëdha** (appointments, visits, billing) duhen ndarë në komponentë më të vegjël.
 - **PDF** për faturat, recetat dhe raportet e laboratorit (QuestPDF).
@@ -119,3 +118,20 @@ Branch-i: `feature/platform-improvements`. Ndërtohet mbi `fix/security-hardenin
   - shtretërit dhe shtrimi (IPD),
   - kodet ICD-10.
 - **Budget-i i bundle-it** në frontend tejkalohet me 58 kB (858 kB nga 800 kB); është vetëm paralajmërim. Mund të ulet duke hequr asset-et e Velzon që s'përdoren.
+
+## 9. Faza 2: pacientët sipas spitalit (multi-tenant)
+
+- **`Patient.HospitalId`** është e lidhur me `Hospitals` përmes FK-së.
+- **Filtër global në `HrmsDbContext`:** `Patients`, `Visits`, `Appointments`, `Invoices`, `LaboratoryOrders` dhe `Prescriptions` filtrohen automatikisht sipas spitalit të përdoruesit. Visits, Appointments etj. filtrohen përmes spitalit të pacientit, kështu që vlen për çdo query, edhe për ato në controller.
+  - **SuperAdmin** sheh të gjitha spitalet.
+  - **Përdoruesi pa spital** nuk sheh asnjë të dhënë pacienti (mbyllje e sigurt).
+  - Kur s'ka përdorues të loguar (startup, seeding, migrime), filtri nuk aplikohet.
+- **Krijimi i pacientit:** pacienti merr spitalin e përdoruesit. Për SuperAdmin merret spitali i njësisë së zgjedhur, ose spitali i vetëm kur ka vetëm një. Përndryshe kërkohet të zgjidhet një njësi.
+- **MRN** është tani unik **brenda spitalit**: `(HospitalId, MedicalRecordNumber)`. Dy spitale mund të kenë të njëjtin numër.
+- **Migrimi `PatientHospitalScope` plotëson të dhënat ekzistuese:**
+  1. Pacientët marrin spitalin e njësisë ku janë parë së fundmi (vizitë, termin, faturë ose porosi laboratori).
+  2. Pacientët që s'janë parë asnjëherë marrin spitalin e vetëm, kur ka vetëm një.
+  3. Përdoruesit pa spital marrin spitalin e njësisë së tyre, ose spitalin e vetëm. SuperAdmin-ët mbeten pa spital.
+- **Teste:** u shtuan 3 teste për izolimin. Gjithsej **13 teste, të gjitha kalojnë**.
+
+**Para nisjes:** nëse instalimi ka **më shumë se një spital**, kontrollo pacientët dhe përdoruesit që mbeten me `HospitalId IS NULL` pas migrimit dhe caktoju spitalin me dorë. Pacientët pa spital nuk i shohin përdoruesit e spitaleve, por vetëm SuperAdmin-i.
