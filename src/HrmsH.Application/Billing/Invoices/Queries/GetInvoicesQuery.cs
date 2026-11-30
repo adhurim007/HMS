@@ -1,3 +1,4 @@
+using HrmsH.Application.Common.Security;
 using HrmsH.Application.Common.Models;
 using HrmsH.Domain.Billing;
 using MediatR;
@@ -13,7 +14,7 @@ public sealed record GetInvoicesQuery(
     int Page = 1,
     int PageSize = 20,
     string? SortBy = "InvoiceDate",
-    bool SortDescending = true) : IRequest<PagedResult<InvoiceListDto>>;
+    bool SortDescending = true) : IFacilityScopedRequest, IRequest<PagedResult<InvoiceListDto>>;
 
 public sealed class InvoiceListDto
 {

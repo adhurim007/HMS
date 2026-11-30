@@ -1,7 +1,12 @@
+using HrmsH.Api.Middlewares;
 using HrmsH.Application.Common.Interfaces;
 
 namespace HrmsH.Api.Services;
 
+/// <summary>
+/// Exposes the active facility that FacilityContextMiddleware has already validated
+/// against the current user's access. Never reads raw headers directly.
+/// </summary>
 public sealed class FacilityContextService : IFacilityContextService
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -11,29 +16,8 @@ public sealed class FacilityContextService : IFacilityContextService
         _httpContextAccessor = httpContextAccessor;
     }
 
-    public int? ActiveFacilityId
-    {
-        get
-        {
-            var http = _httpContextAccessor.HttpContext;
-            if (http is null)
-            {
-                return null;
-            }
-
-            if (http.Request.Headers.TryGetValue("X-Facility-Id", out var values) &&
-                int.TryParse(values.FirstOrDefault(), out var headerId))
-            {
-                return headerId;
-            }
-
-            if (http.Request.Query.TryGetValue("facilityId", out var queryValues) &&
-                int.TryParse(queryValues.FirstOrDefault(), out var queryId))
-            {
-                return queryId;
-            }
-
-            return null;
-        }
-    }
+    public int? ActiveFacilityId =>
+        _httpContextAccessor.HttpContext?.Items.TryGetValue(FacilityContextMiddleware.ItemKey, out var value) == true
+            ? value as int?
+            : null;
 }

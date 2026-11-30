@@ -39,21 +39,7 @@ export class AuthService {
           if (!res.success || !res.data?.token) {
             throw new Error(res.message || 'Login failed');
           }
-          localStorage.setItem(this.STORAGE_KEY, res.data.token);
-          localStorage.setItem(this.EMAIL_KEY, email);
-        }),
-        map(() => void 0),
-      );
-  }
-
-  register(email: string, password: string): Observable<void> {
-    return this.api
-      .post<ApiResponse<LoginResponse>>('Auth/register', { email, password })
-      .pipe(
-        tap((res) => {
-          if (!res.success || !res.data?.token) {
-            throw new Error(res.message || 'Registration failed');
-          }
+          this.decodedTokenCache = null;
           localStorage.setItem(this.STORAGE_KEY, res.data.token);
           localStorage.setItem(this.EMAIL_KEY, email);
         }),
@@ -87,6 +73,7 @@ export class AuthService {
   }
 
   logout(): void {
+    this.decodedTokenCache = null;
     localStorage.removeItem(this.STORAGE_KEY);
     localStorage.removeItem(this.EMAIL_KEY);
     this.router.navigate(['/auth/login']);
@@ -97,7 +84,31 @@ export class AuthService {
   }
 
   isAuthenticated(): boolean {
-    return !!this.getToken();
+    if (!this.getToken()) {
+      return false;
+    }
+    if (this.isTokenExpired()) {
+      this.clearSession();
+      return false;
+    }
+    return true;
+  }
+
+  /** True when the stored JWT is missing, unreadable, or past its `exp` claim. */
+  isTokenExpired(): boolean {
+    const payload = this.getDecodedTokenPayload();
+    const exp = typeof payload?.exp === 'number' ? payload.exp : null;
+    if (exp === null) {
+      return true;
+    }
+    return Date.now() >= exp * 1000;
+  }
+
+  /** Removes the stored session without navigating (used by guards/interceptors). */
+  clearSession(): void {
+    this.decodedTokenCache = null;
+    localStorage.removeItem(this.STORAGE_KEY);
+    localStorage.removeItem(this.EMAIL_KEY);
   }
 
   getEmail(): string | null {

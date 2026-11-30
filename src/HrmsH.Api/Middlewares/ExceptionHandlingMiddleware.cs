@@ -35,6 +35,10 @@ public sealed class ExceptionHandlingMiddleware
         {
             await WriteError(context, HttpStatusCode.NotFound, ex.Message);
         }
+        catch (ForbiddenAccessException ex)
+        {
+            await WriteError(context, HttpStatusCode.Forbidden, ex.Message);
+        }
         catch (InvalidOperationException ex)
         {
             await WriteError(context, HttpStatusCode.Conflict, ex.Message);

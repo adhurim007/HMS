@@ -1,3 +1,4 @@
+using HrmsH.Domain.Identity;
 using HrmsH.Api.Models;
 using HrmsH.Application.Abstractions;
 using HrmsH.Application.Common.Interfaces;
@@ -14,7 +15,7 @@ namespace HrmsH.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[Authorize(Roles = SystemRoles.AnyStaff)]
     public sealed class PatientsController : ControllerBase
     {
         private readonly IMediator _mediator;
@@ -206,6 +207,7 @@ namespace HrmsH.Api.Controllers;
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = SystemRoles.SuperAdmin + "," + SystemRoles.HospitalAdmin + "," + SystemRoles.Manager)]
     public async Task<ActionResult<ApiResponse<object>>> Delete([FromRoute] int id)
     {
         await _mediator.Send(new DeletePatientCommand(id));

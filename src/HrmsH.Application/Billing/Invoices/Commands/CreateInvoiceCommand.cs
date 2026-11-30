@@ -1,3 +1,4 @@
+using HrmsH.Application.Common.Security;
 using HrmsH.Application.Billing.Invoices.Dtos;
 using MediatR;
 
@@ -18,4 +19,4 @@ public sealed record CreateInvoiceCommand(
     int? FacilityId,
     int PatientId,
     DateTime? InvoiceDate,
-    IReadOnlyList<InvoiceLineInput> Items) : IRequest<InvoiceDto>;
+    IReadOnlyList<InvoiceLineInput> Items) : IFacilityScopedRequest, IRequest<InvoiceDto>;

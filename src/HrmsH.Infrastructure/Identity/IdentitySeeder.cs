@@ -5,7 +5,9 @@ using HrmsH.Domain.Menus;
 using HrmsH.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace HrmsH.Infrastructure.Identity;
 
@@ -30,22 +32,35 @@ public static class IdentitySeeder
             }
         }
 
-        const string adminEmail = "admin@hrmsh.local";
-        var adminUser = await userManager.FindByEmailAsync(adminEmail);
-        if (adminUser is null)
+        // Bootstrap super admin. Credentials come from configuration (user-secrets / environment
+        // variables Seed__AdminEmail and Seed__AdminPassword); nothing is hard-coded.
+        var configuration = services.GetRequiredService<IConfiguration>();
+        var adminEmail = configuration["Seed:AdminEmail"];
+        var adminPassword = configuration["Seed:AdminPassword"];
+
+        if (!string.IsNullOrWhiteSpace(adminEmail) && await userManager.FindByEmailAsync(adminEmail) is null)
         {
-            adminUser = new ApplicationUser
+            if (string.IsNullOrWhiteSpace(adminPassword))
             {
-                UserName = adminEmail,
-                Email = adminEmail,
-                EmailConfirmed = true
-            };
+                services.GetService<ILoggerFactory>()?
+                    .CreateLogger(typeof(IdentitySeeder))
+                    .LogWarning("Super admin {Email} does not exist and Seed:AdminPassword is not set; skipping admin creation.", adminEmail);
+            }
+            else
+            {
+                var adminUser = new ApplicationUser
+                {
+                    UserName = adminEmail,
+                    Email = adminEmail,
+                    EmailConfirmed = true
+                };
 
-            var create = await userManager.CreateAsync(adminUser, "Admin123!");
-            if (!create.Succeeded)
-                throw new InvalidOperationException(string.Join("; ", create.Errors.Select(e => e.Description)));
+                var create = await userManager.CreateAsync(adminUser, adminPassword);
+                if (!create.Succeeded)
+                    throw new InvalidOperationException(string.Join("; ", create.Errors.Select(e => e.Description)));
 
-            await userManager.AddToRoleAsync(adminUser, SystemRoles.SuperAdmin);
+                await userManager.AddToRoleAsync(adminUser, SystemRoles.SuperAdmin);
+            }
         }
 
         if (!await context.Hospitals.AnyAsync())

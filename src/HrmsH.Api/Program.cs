@@ -31,11 +31,18 @@ builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddScoped<HrmsH.Application.Common.Interfaces.ICurrentUserService, HrmsH.Api.Services.CurrentUserService>();
 builder.Services.AddScoped<HrmsH.Application.Common.Interfaces.IFacilityContextService, HrmsH.Api.Services.FacilityContextService>();
+builder.Services.AddScoped<HrmsH.Application.Common.Interfaces.IFacilityAccessService, HrmsH.Api.Services.FacilityAccessService>();
 
 builder.Services
     .AddIdentity<HrmsH.Infrastructure.Persistence.ApplicationUser, HrmsH.Infrastructure.Persistence.ApplicationRole>(options =>
     {
         options.User.RequireUniqueEmail = true;
+
+        options.Password.RequiredLength = 8;
+
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
     })
     .AddEntityFrameworkStores<HrmsH.Infrastructure.Persistence.HrmsDbContext>();
 
@@ -56,19 +63,35 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddScoped<HrmsH.Api.Auth.JwtTokenService>();
 
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? ["http://localhost:4200"];
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
         policy
-            .WithOrigins("http://localhost:4200")
+            .WithOrigins(allowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
 });
 
 var jwtSection = builder.Configuration.GetSection("Jwt");
-var jwtKey = jwtSection["Key"] ?? throw new InvalidOperationException("Jwt:Key missing.");
+var jwtKey = jwtSection["Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) ||
+    jwtKey.StartsWith("CHANGE_ME", StringComparison.OrdinalIgnoreCase) ||
+    System.Text.Encoding.UTF8.GetByteCount(jwtKey) < 32)
+{
+    throw new InvalidOperationException(
+        "Jwt:Key must be configured (user-secrets or environment variable Jwt__Key) and be at least 32 bytes long.");
+}
+
+if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("DefaultConnection")))
+{
+    throw new InvalidOperationException(
+        "ConnectionStrings:DefaultConnection must be configured (user-secrets or environment variable ConnectionStrings__DefaultConnection).");
+}
 var jwtIssuer = jwtSection["Issuer"];
 var jwtAudience = jwtSection["Audience"];
 
@@ -89,7 +112,8 @@ builder.Services
             ValidIssuer = jwtIssuer,
             ValidAudience = jwtAudience,
             IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(
-                System.Text.Encoding.UTF8.GetBytes(jwtKey))
+                System.Text.Encoding.UTF8.GetBytes(jwtKey)),
+            ClockSkew = TimeSpan.FromMinutes(1)
         };
     });
 
@@ -110,6 +134,8 @@ app.UseCors("AllowFrontend");
 app.UseMiddleware<HrmsH.Api.Middlewares.ExceptionHandlingMiddleware>();
 
 app.UseAuthentication();
+app.UseMiddleware<HrmsH.Api.Middlewares.FacilityContextMiddleware>();
+
 app.UseAuthorization();
 
 app.MapControllers();

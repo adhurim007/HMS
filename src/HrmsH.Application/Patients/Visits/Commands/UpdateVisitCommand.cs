@@ -1,3 +1,4 @@
+using HrmsH.Application.Common.Security;
 using HrmsH.Application.Patients.Visits.Dtos;
 using MediatR;
 
@@ -12,4 +13,4 @@ public sealed record UpdateVisitCommand(
     string? Notes,
     string? Diagnosis,
     string? ClinicalDataJson,
-    IReadOnlyList<VisitServiceInput>? Services) : IRequest<VisitDto>;
+    IReadOnlyList<VisitServiceInput>? Services) : IFacilityScopedRequest, IRequest<VisitDto>;

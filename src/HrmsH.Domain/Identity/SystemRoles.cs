@@ -10,6 +10,12 @@ public static class SystemRoles
     public const string Pharmacist = "Pharmacist";
     public const string Finance = "Finance";
     public const string Manager = "Manager";
+    public const string Laboratory = "Laboratory";
+
+    /// <summary>Comma-separated list of every staff role, for use in [Authorize(Roles = ...)].</summary>
+    public const string AnyStaff =
+        SuperAdmin + "," + HospitalAdmin + "," + Reception + "," + Doctor + "," + Nurse + "," +
+        Pharmacist + "," + Finance + "," + Manager + "," + Laboratory;
 
     public static readonly IReadOnlyList<string> All = new[]
     {
@@ -20,7 +26,8 @@ public static class SystemRoles
         Nurse,
         Pharmacist,
         Finance,
-        Manager
+        Manager,
+        Laboratory
     };
 }
 

@@ -271,11 +271,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/auth/login.page').then((m) => m.LoginPage),
   },
-  {
-    path: 'auth/signup',
-    loadComponent: () =>
-      import('./features/auth/signup.page').then((m) => m.SignupPage),
-  },
   { path: '**', redirectTo: '' },
 ];
 

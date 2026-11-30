@@ -1,3 +1,4 @@
+using HrmsH.Application.Common.Security;
 using HrmsH.Application.Billing.Installments.Dtos;
 using MediatR;
 
@@ -9,4 +10,4 @@ public sealed record CreateInstallmentPlanCommand(
     int? FacilityId,
     int InvoiceId,
     DateTime? StartDate,
-    IReadOnlyList<CreateInstallmentPlanItemInput> Items) : IRequest<InstallmentPlanDto>;
+    IReadOnlyList<CreateInstallmentPlanItemInput> Items) : IFacilityScopedRequest, IRequest<InstallmentPlanDto>;

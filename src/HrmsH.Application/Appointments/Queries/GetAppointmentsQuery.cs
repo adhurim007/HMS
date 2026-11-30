@@ -1,3 +1,4 @@
+using HrmsH.Application.Common.Security;
 using HrmsH.Application.Appointments.Dtos;
 using HrmsH.Application.Common.Models;
 using HrmsH.Domain.Appointments;
@@ -13,5 +14,5 @@ public sealed record GetAppointmentsQuery(
     int? DepartmentId,
     DateTime? From,
     DateTime? To,
-    AppointmentStatus? Status) : IRequest<PagedResult<AppointmentDto>>;
+    AppointmentStatus? Status) : IFacilityScopedRequest, IRequest<PagedResult<AppointmentDto>>;
 

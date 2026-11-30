@@ -39,7 +39,6 @@ public sealed class AuthController : ControllerBase
 
     public sealed record LoginRequest(string Email, string Password);
     public sealed record LoginResponse(string Token);
-    public sealed record RegisterRequest(string Email, string Password);
     public sealed record CreateUserRequest(string Email, string Password, string Role, int? HospitalId, int? FacilityId);
     public sealed record CreateUserResponse(int Id, string Email);
 
@@ -50,30 +49,11 @@ public sealed class AuthController : ControllerBase
         if (user is null)
             return Unauthorized(ApiResponse<LoginResponse>.Fail("Invalid credentials."));
 
-        var result = await _signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: false);
+        var result = await _signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+        if (result.IsLockedOut)
+            return Unauthorized(ApiResponse<LoginResponse>.Fail("Account is temporarily locked. Try again later."));
         if (!result.Succeeded)
             return Unauthorized(ApiResponse<LoginResponse>.Fail("Invalid credentials."));
-
-        var token = await _tokenService.CreateTokenAsync(user);
-        return Ok(ApiResponse<LoginResponse>.Ok(new LoginResponse(token)));
-    }
-
-    [HttpPost("register")]
-    public async Task<ActionResult<ApiResponse<LoginResponse>>> Register([FromBody] RegisterRequest request)
-    {
-        var existing = await _userManager.FindByEmailAsync(request.Email);
-        if (existing is not null)
-            return BadRequest(ApiResponse<LoginResponse>.Fail("Email is already registered."));
-
-        var user = new ApplicationUser
-        {
-            UserName = request.Email,
-            Email = request.Email
-        };
-
-        var result = await _userManager.CreateAsync(user, request.Password);
-        if (!result.Succeeded)
-            return BadRequest(ApiResponse<LoginResponse>.Fail("Registration failed.", result.Errors));
 
         var token = await _tokenService.CreateTokenAsync(user);
         return Ok(ApiResponse<LoginResponse>.Ok(new LoginResponse(token)));

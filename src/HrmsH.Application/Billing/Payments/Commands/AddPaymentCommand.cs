@@ -1,3 +1,4 @@
+using HrmsH.Application.Common.Security;
 using HrmsH.Application.Billing.Invoices.Dtos;
 using MediatR;
 
@@ -9,4 +10,4 @@ public sealed record AddPaymentCommand(
     decimal Amount,
     string? Method,
     string? Reference,
-    DateTime? PaymentDate) : IRequest<PaymentDto>;
+    DateTime? PaymentDate) : IFacilityScopedRequest, IRequest<PaymentDto>;
