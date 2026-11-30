@@ -13,6 +13,14 @@ public class Invoice : BaseEntity
     public decimal PaidAmount { get; set; }
     public InvoiceStatus Status { get; set; } = InvoiceStatus.Unpaid;
 
+    /// <summary>Policy applied to this invoice (null = the patient pays everything).</summary>
+    public int? PatientInsuranceId { get; set; }
+    /// <summary>Part of <see cref="TotalAmount"/> claimed from the insurer.</summary>
+    public decimal InsurerAmount { get; set; }
+
+    /// <summary>What the patient owes: total minus the insurer's share.</summary>
+    public decimal PatientAmount => TotalAmount - InsurerAmount;
+
     /// <summary>Optimistic concurrency token (SQL Server rowversion).</summary>
     public byte[]? RowVersion { get; set; }
 

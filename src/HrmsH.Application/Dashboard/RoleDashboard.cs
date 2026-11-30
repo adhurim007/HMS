@@ -648,6 +648,42 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
             Hint = "Collected ÷ invoiced", Icon = "ri-percent-line" });
         d.Kpis.Add(new KpiDto { Key = "shifts", Label = "Open cash shifts", Value = openShifts, Icon = "ri-safe-2-line", Route = "/cash-register" });
 
+        // Insurance receivables: submitted (claimed) + approved but unpaid.
+        var claims = await _db.InsuranceClaims.AsNoTracking()
+            .Where(x => x.Status != Domain.Insurance.ClaimStatus.Cancelled && (c.FacilityId == null || x.Invoice.FacilityId == c.FacilityId))
+            .Select(x => new
+            {
+                x.Status, x.ClaimedAmount, x.ApprovedAmount, x.PaidAmount, x.SubmittedAt, x.ClaimNumber, x.InvoiceId,
+                Insurer = _db.Insurers.Where(i => i.Id == x.InsurerId).Select(i => new { i.Name, i.PaymentTermsDays }).FirstOrDefault()
+            })
+            .ToListAsync(ct);
+        if (claims.Count > 0)
+        {
+            decimal Owed(Domain.Insurance.ClaimStatus s, decimal claimed, decimal? approved, decimal paid) => s switch
+            {
+                Domain.Insurance.ClaimStatus.Submitted => claimed,
+                Domain.Insurance.ClaimStatus.Approved or Domain.Insurance.ClaimStatus.PartiallyApproved => (approved ?? 0) - paid,
+                _ => 0
+            };
+            var overdue = claims.Where(x => x.SubmittedAt != null && x.Insurer != null &&
+                                            Owed(x.Status, x.ClaimedAmount, x.ApprovedAmount, x.PaidAmount) > 0 &&
+                                            x.SubmittedAt.Value.AddDays(x.Insurer.PaymentTermsDays) < c.NowUtc).ToList();
+            d.Kpis.Add(new KpiDto { Key = "insurance", Label = "Owed by insurers",
+                Value = claims.Sum(x => Owed(x.Status, x.ClaimedAmount, x.ApprovedAmount, x.PaidAmount)), Format = "currency",
+                Hint = overdue.Count > 0 ? $"{overdue.Count} claims overdue" : $"{claims.Count(x => x.Status == Domain.Insurance.ClaimStatus.Draft)} drafts to submit",
+                Tone = overdue.Count > 0 ? "warning" : "neutral", Icon = "ri-shield-cross-line", Route = "/insurance" });
+
+            var order = new[]
+            {
+                Domain.Insurance.ClaimStatus.Draft, Domain.Insurance.ClaimStatus.Submitted, Domain.Insurance.ClaimStatus.Approved,
+                Domain.Insurance.ClaimStatus.PartiallyApproved, Domain.Insurance.ClaimStatus.Paid, Domain.Insurance.ClaimStatus.Rejected
+            };
+            d.Charts.Add(Donut("claims", "Insurance claims", "Claimed amount by status",
+                order.Select(s => (s == Domain.Insurance.ClaimStatus.PartiallyApproved ? "Partially approved" : s.ToString(),
+                    claims.Where(x => x.Status == s).Sum(x => x.ClaimedAmount))).ToList(),
+                "currency", 4, "/insurance"));
+        }
+
         d.Charts.Add(new ChartDto { Key = "revenue30", Title = "Collections", Subtitle = $"Last 30 days · total {total30:0.00} €",
             Type = "area", Format = "currency", Width = 8, Labels = DayLabels(c.Today.AddDays(-29), 30),
             Series = [new ChartSeriesDto { Name = "Collected", Values = revenue30 }] });
@@ -673,6 +709,14 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
             Labels = shifts.Select(s => s.ClosedAt is DateTime x ? c.Local(x).ToString("dd.MM") : "—").ToList(),
             Series = [new ChartSeriesDto { Name = "Difference", Values = shifts.Select(s => s.Difference ?? 0).ToList() }],
             Tones = shifts.Select(s => Math.Abs(s.Difference ?? 0) < 0.005m ? "good" : (s.Difference < 0 ? "critical" : "warning")).ToList() });
+
+        // Insurance claims chart goes after the cash charts.
+        var claimsChart = d.Charts.FirstOrDefault(x => x.Key == "claims");
+        if (claimsChart is not null)
+        {
+            d.Charts.Remove(claimsChart);
+            d.Charts.Add(claimsChart);
+        }
 
         d.Lists.Add(new ListDto
         {

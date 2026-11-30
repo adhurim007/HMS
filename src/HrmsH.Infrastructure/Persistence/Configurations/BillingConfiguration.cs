@@ -29,6 +29,9 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.HasIndex(x => new { x.PatientId, x.InvoiceDate });
         builder.HasIndex(x => new { x.Status, x.InvoiceDate });
         builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.InsurerAmount).HasPrecision(18, 2);
+        builder.Ignore(x => x.PatientAmount);
+        builder.HasIndex(x => x.PatientInsuranceId);
     }
 }
 

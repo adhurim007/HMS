@@ -442,3 +442,73 @@ Kandidatët e vlerësuar, sipas vlerës dhe kompleksitetit:
 - **Me SQL Server (LocalDB):** të gjitha endpoint-et u provuan me sukses: kërkimi ICD-10, porositë, MAR-i, regjistrimi i dozave (duplikati u refuzua me 409), PRN, shënimet, Epikriza (PDF 76 KB) dhe dashboard-i i infermierit.
 - **Në browser:** u provua kartela e shtrimit (MAR me doza të dhëna, të vonuara dhe në kohë), regjistrimi i një doze të refuzuar dhe shfaqja e gabimit të validimit brenda modalit.
 - **Migrimi i ri:** `Icd10AndInpatientCare`.
+
+
+## 15. Faza 8: sigurimet shëndetësore (palë paguese e tretë)
+
+### 15.1 Konfigurimi (menuja "Sigurimet" → "Insurers & plans")
+- **Siguruesit:** emri, kodi, kontakti dhe **afati i pagesës** (p.sh. paguan brenda 30 ditëve). Një sigurues mund të jetë i përbashkët për të gjitha spitalet ose vetëm për një spital.
+- **Planet** e çdo siguruesi:
+  - **përqindja e mbulimit veç për shërbimet, laboratorin dhe barnat**;
+  - **bashkëpagesa** fikse për faturë;
+  - **limiti vjetor** për polica (opsional).
+
+### 15.2 Policat e pacientit (kartela e pacientit → "Insurance")
+- **Të dhënat:** recepsioni ose financa shton policën: plani, numri i policës, mbajtësi dhe afati i vlefshmërisë.
+- **Polica primare:** vetëm një polica mund të jetë primare.
+- **Vlefshmëria:** te çdo policë shfaqet nëse është e vlefshme sot.
+
+### 15.3 Ndarja e faturës
+- **Paneli "Insurance"** te detajet e faturës tregon totalin, **sa paguan siguruesi** dhe **sa paguan pacienti**, si dhe sa është paguar nga secili.
+- **Llogaritja e pjesës së siguruesit:**
+  - mbulimi llogaritet për çdo rresht sipas llojit (shërbim, laborator ose barna);
+  - zbritet bashkëpagesa;
+  - shuma kufizohet me pjesën e mbetur të limitit vjetor, ku numërohen edhe kërkesat e tjera të vitit.
+- **Kontrollet:**
+  - polica duhet të jetë e pacientit dhe e vlefshme në datën e faturës;
+  - plani dhe siguruesi duhet të jenë aktivë;
+  - nuk lejohet aplikimi nëse pacienti ka paguar tashmë më shumë se pjesa e tij.
+- **Pagesa nga pacienti:**
+  - pacienti **mund të paguajë vetëm pjesën e vet**;
+  - fusha e pagesës plotësohet automatikisht me pjesën e mbetur të pacientit;
+  - mesazhi i gabimit tregon shumën e saktë.
+- **Pas dërgimit:** kur kërkesa dërgohet te siguruesi, mbulimi i faturës nuk mund të ndryshohet më.
+
+### 15.4 Cikli i kërkesave (claims)
+- **Draft:** krijohet automatikisht kur aplikohet sigurimi, me numër `CLM-2026-000123`.
+- **Dërgimi:** financa i zgjedh kërkesat draft dhe i dërgon në grup ("Submit").
+- **Vendimi i siguruesit:**
+  - miratim i plotë, i pjesshëm ose refuzim (me arsye të detyrueshme);
+  - **shuma e pamiratuar kalon automatikisht te pjesa e pacientit**.
+- **Pagesa nga siguruesi:**
+  - regjistrohet me referencën e bankës;
+  - nuk mund ta kalojë shumën e miratuar;
+  - ruhet si pagesë me metodën "Insurance", e lidhur me kërkesën;
+  - kërkesa kalon në "Paid" dhe fatura përditëson statusin.
+- **Vonesat:** kërkesat **e vonuara** (përtej afatit të pagesës së siguruesit) shënohen me të kuqe dhe mund të filtrohen.
+- **Eksporti CSV** (UTF-8, hapet saktë në Excel me shkronjat shqipe) për t'ia dërguar siguruesit.
+
+### 15.5 Dashboard-i i financës
+- **KPI e re:** "Owed by insurers" (sa detyrohen siguruesit), me numrin e kërkesave të vonuara ose të draft-eve për t'u dërguar.
+- **Donut i ri:** "Insurance claims", shuma sipas statusit.
+
+### 15.6 Verifikimi
+- **Teste:** **64 teste, të gjitha kalojnë.** Të rejat mbulojnë:
+  - llogaritjen e pjesës së siguruesit (mbulimi sipas llojit, bashkëpagesa, limiti vjetor);
+  - **ciklin e plotë**: aplikimi, pagesa e pacientit e kufizuar, dërgimi, bllokimi i ndryshimeve, miratimi i pjesshëm, kalimi i diferencës te pacienti, pagesa e siguruesit dhe fatura e paguar plotësisht;
+  - refuzimin me arsye;
+  - policën e huaj ose të skaduar;
+  - eksportin CSV;
+  - izolimin mes spitaleve.
+- **Me SQL Server:**
+  - u krijuan siguruesit dhe planet, policat për 3 pacientë dhe u aplikuan në fatura (p.sh. 70 € × 80% − 5 € = 51 € siguruesi);
+  - pagesa mbi pjesën e pacientit u refuzua me mesazh të saktë;
+  - u provuan dërgimi, vendimi i pjesshëm, pagesa e siguruesit dhe refuzimi pa arsye (u bllokua);
+  - eksporti CSV dhe KPI-ja e financës dolën saktë.
+- **Në browser:** u kontrollua faqja e kërkesave dhe paneli i sigurimit te fatura. U gjet dhe u rregullua një problem: fusha e pagesës dilte me totalin e faturës në vend të pjesës së pacientit.
+- **Migrimi i ri:** `HealthInsurance`.
+
+### 15.7 Çfarë mbetet
+- **Këstet:** pagesat me këste nuk e kufizojnë ende shumën te pjesa e pacientit; kufizohen vetëm te borxhi total i faturës.
+- **PDF-ja e faturës** nuk e tregon ende ndarjen pacient / sigurues.
+- **Pagesa nga siguruesi për shumë kërkesa njëherësh** (një transfertë bankare për disa kërkesa) do të ishte hapi i natyrshëm i radhës.

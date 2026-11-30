@@ -115,6 +115,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'insurance',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Finance', 'Reception'] },
+        loadComponent: () =>
+          import('./features/insurance/insurance.page').then((m) => m.InsurancePage),
+      },
+      {
         path: 'inpatient/admissions/:id',
         loadComponent: () =>
           import('./features/inpatient/admission.page').then((m) => m.AdmissionPage),

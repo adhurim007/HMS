@@ -26,6 +26,8 @@ public sealed class InvoiceDto
     public decimal TotalAmount { get; init; }
     public decimal PaidAmount { get; init; }
     public InvoiceStatus Status { get; init; }
+    public decimal InsurerAmount { get; init; }
+    public decimal PatientAmount => TotalAmount - InsurerAmount;
     public required IReadOnlyList<InvoiceItemDto> Items { get; init; }
 }
 

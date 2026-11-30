@@ -88,6 +88,9 @@
         </div>
       </ng-template>
     </div>
+    @if (patientId) {
+      <app-patient-insurance [patientId]="patientId"></app-patient-insurance>
+    }
   </div>
 
   <!-- Right: tabs with history -->

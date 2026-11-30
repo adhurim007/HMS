@@ -1,4 +1,5 @@
 import { PdfService } from '../../core/services/pdf.service';
+import { InvoiceInsuranceComponent } from '../insurance/invoice-insurance.component';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -25,7 +26,7 @@ import { PatientDto } from '../patients/patients.api';
 @Component({
   selector: 'app-billing-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, InvoiceInsuranceComponent],
   templateUrl: './billing.page.html',
   styleUrl: './billing.page.scss',
 })
@@ -117,6 +118,20 @@ export class BillingPage implements OnInit {
         this.paymentError = apiErrorMessage(err, 'Could not generate the PDF.');
       },
     });
+  }
+
+  /** Coverage changed: reload the invoice (status / totals) and the list. */
+  onInsuranceChanged(): void {
+    if (!this.selectedInvoice) return;
+    this.billing.getInvoice(this.selectedInvoice.id).subscribe((inv) => {
+      this.selectedInvoice = inv;
+      this.loadInvoices();
+    });
+  }
+
+  /** The patient only pays their share; default the payment amount to what is still due from them. */
+  onCoverage(c: { patientAmount: number; patientPaid: number }): void {
+    this.paymentForm.patchValue({ amount: Math.max(0, Math.round((c.patientAmount - c.patientPaid) * 100) / 100) });
   }
 
   printReceipt(paymentId: number): void {

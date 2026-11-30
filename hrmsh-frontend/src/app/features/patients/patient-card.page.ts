@@ -1,5 +1,6 @@
 import { PatientTimelineComponent } from './patient-timeline.component';
 import { PatientVitalsComponent } from './patient-vitals.component';
+import { PatientInsuranceComponent } from '../insurance/patient-insurance.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -18,7 +19,7 @@ import { AuthService } from '../../core/services/auth.service';
 @Component({
   selector: 'app-patient-card-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, PatientTimelineComponent, PatientVitalsComponent],
+  imports: [CommonModule, RouterLink, PatientTimelineComponent, PatientVitalsComponent, PatientInsuranceComponent],
   templateUrl: './patient-card.page.html',
   styleUrl: './patient-card.page.scss',
 })

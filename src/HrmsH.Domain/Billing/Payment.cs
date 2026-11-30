@@ -16,6 +16,9 @@ public class Payment : BaseEntity
     public string? Reference { get; set; }
 
     /// <summary>Cash register shift the payment was taken in (null when no shift was open).</summary>
+    /// <summary>Set when the payment came from an insurer for this claim (null = paid by the patient).</summary>
+    public int? InsuranceClaimId { get; set; }
+
     public int? CashRegisterSessionId { get; set; }
     public CashRegisterSession? CashRegisterSession { get; set; }
 }

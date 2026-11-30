@@ -121,6 +121,14 @@ public static class IdentitySeeder
         }
 
         await EnsureMenuAsync(context, roleManager,
+            name: "Insurance",
+            menuKey: "menu.insurance",
+            url: "/insurance",
+            icon: "ri-shield-cross-line",
+            displayOrder: 8,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Finance, SystemRoles.Reception]);
+
+        await EnsureMenuAsync(context, roleManager,
             name: "Inpatient",
             menuKey: "menu.inpatient",
             url: "/inpatient",

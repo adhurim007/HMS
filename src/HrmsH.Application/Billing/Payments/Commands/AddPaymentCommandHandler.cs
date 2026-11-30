@@ -32,7 +32,11 @@ public sealed class AddPaymentCommandHandler : IRequestHandler<AddPaymentCommand
         if (invoice.PaidAmount >= invoice.TotalAmount)
             throw new InvalidOperationException("Invoice is already fully paid.");
 
-        var outstanding = invoice.TotalAmount - invoice.PaidAmount;
+        // With insurance applied the patient only owes their share; the insurer pays its part through the claim.
+        var patientPaid = await HrmsH.Application.Insurance.InsuranceMath.PatientPaidAsync(_db, invoice.Id, cancellationToken);
+        var outstanding = Math.Min(invoice.TotalAmount - invoice.PaidAmount, invoice.PatientAmount - patientPaid);
+        if (outstanding <= 0)
+            throw new InvalidOperationException("The patient's share of this invoice is already paid; the rest is claimed from the insurer.");
         if (request.Amount > outstanding)
             throw new InvalidOperationException(
                 $"Payment amount {request.Amount:0.00} exceeds the outstanding balance {outstanding:0.00}.");

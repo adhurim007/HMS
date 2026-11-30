@@ -57,6 +57,10 @@ public interface IHrmsDbContext
     DbSet<HrmsH.Domain.Inpatient.MedicationOrder> MedicationOrders { get; }
     DbSet<HrmsH.Domain.Inpatient.MedicationAdministration> MedicationAdministrations { get; }
     DbSet<HrmsH.Domain.Inpatient.NursingNote> NursingNotes { get; }
+    DbSet<HrmsH.Domain.Insurance.Insurer> Insurers { get; }
+    DbSet<HrmsH.Domain.Insurance.InsurancePlan> InsurancePlans { get; }
+    DbSet<HrmsH.Domain.Insurance.PatientInsurance> PatientInsurances { get; }
+    DbSet<HrmsH.Domain.Insurance.InsuranceClaim> InsuranceClaims { get; }
     DbSet<InstallmentPlan> InstallmentPlans { get; }
     DbSet<InstallmentItem> InstallmentItems { get; }
 

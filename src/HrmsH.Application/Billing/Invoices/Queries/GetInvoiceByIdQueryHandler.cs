@@ -44,6 +44,7 @@ public sealed class GetInvoiceByIdQueryHandler : IRequestHandler<GetInvoiceByIdQ
             InvoiceDate = invoice.InvoiceDate,
             TotalAmount = invoice.TotalAmount,
             PaidAmount = invoice.PaidAmount,
+            InsurerAmount = invoice.InsurerAmount,
             Status = invoice.Status,
             Items = items
         };
