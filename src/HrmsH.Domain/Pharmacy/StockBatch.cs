@@ -15,5 +15,8 @@ public class StockBatch : BaseEntity
     public decimal? UnitCost { get; set; }
 
     public int QuantityOnHand { get; set; }
+
+    /// <summary>Optimistic concurrency token (SQL Server rowversion).</summary>
+    public byte[]? RowVersion { get; set; }
 }
 

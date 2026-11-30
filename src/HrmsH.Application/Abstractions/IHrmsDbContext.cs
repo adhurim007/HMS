@@ -45,6 +45,7 @@ public interface IHrmsDbContext
     DbSet<Invoice> Invoices { get; }
     DbSet<InvoiceItem> InvoiceItems { get; }
     DbSet<Payment> Payments { get; }
+    DbSet<CashRegisterSession> CashRegisterSessions { get; }
     DbSet<InstallmentPlan> InstallmentPlans { get; }
     DbSet<InstallmentItem> InstallmentItems { get; }
 
@@ -65,6 +66,8 @@ public interface IHrmsDbContext
 
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<UserNotificationRead> UserNotificationReads { get; }
+
+    Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade Database { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

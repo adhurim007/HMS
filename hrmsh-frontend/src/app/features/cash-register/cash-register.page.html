@@ -1,0 +1,377 @@
+<div class="row">
+  <div class="col-12">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+      <h4 class="mb-sm-0">Cash register</h4>
+      <div class="page-title-right d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-soft-secondary" (click)="refresh()" [disabled]="loading()">
+          <i class="ri-refresh-line align-middle"></i> Refresh
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@if (error()) {
+  <div class="alert alert-danger alert-dismissible" role="alert">
+    {{ error() }}
+    <button type="button" class="btn-close" aria-label="Close" (click)="error.set(null)"></button>
+  </div>
+}
+@if (success()) {
+  <div class="alert alert-success alert-dismissible" role="status">
+    {{ success() }}
+    <button type="button" class="btn-close" aria-label="Close" (click)="success.set(null)"></button>
+  </div>
+}
+
+@if (loading()) {
+  <div class="card"><div class="card-body text-muted">Loading shift…</div></div>
+} @else {
+  @if (current(); as s) {
+    <!-- Open shift -->
+    <div class="row">
+      <div class="col-xl-3 col-md-6">
+        <div class="card card-animate">
+          <div class="card-body">
+            <p class="text-uppercase fw-medium text-muted mb-1">Opening float</p>
+            <h4 class="fs-22 fw-semibold mb-0">{{ s.openingBalance | number: '1.2-2' }} €</h4>
+            <small class="text-muted">Opened {{ s.openedAt | date: 'dd.MM.yyyy HH:mm' }}</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-3 col-md-6">
+        <div class="card card-animate">
+          <div class="card-body">
+            <p class="text-uppercase fw-medium text-muted mb-1">Collected (all methods)</p>
+            <h4 class="fs-22 fw-semibold mb-0">{{ s.totalCollected | number: '1.2-2' }} €</h4>
+            <small class="text-muted">{{ s.paymentsCount }} payments</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-3 col-md-6">
+        <div class="card card-animate">
+          <div class="card-body">
+            <p class="text-uppercase fw-medium text-muted mb-1">Cash collected</p>
+            <h4 class="fs-22 fw-semibold mb-0">{{ s.cashCollected | number: '1.2-2' }} €</h4>
+            <small class="text-muted">Card / transfer excluded</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-3 col-md-6">
+        <div class="card card-animate border-primary">
+          <div class="card-body">
+            <p class="text-uppercase fw-medium text-muted mb-1">Expected in drawer</p>
+            <h4 class="fs-22 fw-semibold text-primary mb-0">{{ s.expectedCash | number: '1.2-2' }} €</h4>
+            <small class="text-muted">Float + cash collected</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-xl-8">
+        <div class="card">
+          <div class="card-header d-flex align-items-center">
+            <h5 class="card-title mb-0 flex-grow-1">Payments in this shift</h5>
+            <span class="badge bg-success-subtle text-success">Open · {{ s.openedByName }}</span>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Time</th>
+                    <th>Invoice</th>
+                    <th>Patient</th>
+                    <th>Method</th>
+                    <th class="text-end">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of s.payments; track p.id) {
+                    <tr>
+                      <td>{{ p.paymentDate | date: 'HH:mm' }}</td>
+                      <td>{{ p.invoiceNumber }}</td>
+                      <td>{{ p.patientName }}</td>
+                      <td><span class="badge bg-light text-body">{{ p.method || 'Cash' }}</span></td>
+                      <td class="text-end fw-medium">{{ p.amount | number: '1.2-2' }} €</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5" class="text-center text-muted py-4">
+                        No payments yet. Payments recorded in Billing are added here automatically.
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-4">
+        <div class="card">
+          <div class="card-header"><h5 class="card-title mb-0">By payment method</h5></div>
+          <div class="card-body">
+            @for (m of s.byMethod; track m.method) {
+              <div class="d-flex justify-content-between border-bottom py-2">
+                <span>{{ m.method }} <small class="text-muted">({{ m.count }})</small></span>
+                <span class="fw-medium">{{ m.amount | number: '1.2-2' }} €</span>
+              </div>
+            } @empty {
+              <p class="text-muted mb-0">Nothing collected yet.</p>
+            }
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h5 class="card-title mb-0">Close shift</h5></div>
+          <div class="card-body">
+            @if (!showCloseForm()) {
+              <p class="text-muted">Count the cash in the drawer, then close the shift. The difference is recorded.</p>
+              <button type="button" class="btn btn-danger w-100" (click)="startClosing()">
+                <i class="ri-lock-line align-middle"></i> Count cash &amp; close
+              </button>
+            } @else {
+              <form [formGroup]="closeForm" (ngSubmit)="closeShift()">
+                <div class="mb-3">
+                  <label class="form-label" for="countedCash">Cash counted in drawer (€)</label>
+                  <input id="countedCash" type="number" min="0" step="0.01" class="form-control form-control-lg"
+                         formControlName="countedCash" autofocus />
+                </div>
+                <div class="d-flex justify-content-between mb-3 p-2 rounded bg-light">
+                  <span>Expected: <strong>{{ s.expectedCash | number: '1.2-2' }} €</strong></span>
+                  <span [class]="differenceClass(previewDifference())">
+                    {{ differenceLabel(previewDifference()) }}
+                    <strong>{{ previewDifference() | number: '1.2-2' }} €</strong>
+                  </span>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="closeNotes">Notes</label>
+                  <textarea id="closeNotes" rows="2" class="form-control" formControlName="notes"
+                            placeholder="Explain any difference"></textarea>
+                </div>
+                <div class="d-flex gap-2">
+                  <button type="button" class="btn btn-light flex-fill" (click)="showCloseForm.set(false)">Cancel</button>
+                  <button type="submit" class="btn btn-danger flex-fill" [disabled]="saving()">
+                    {{ saving() ? 'Closing…' : 'Close shift' }}
+                  </button>
+                </div>
+              </form>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <!-- No open shift -->
+    <div class="row">
+      <div class="col-xl-5">
+        <div class="card">
+          <div class="card-header"><h5 class="card-title mb-0">Open a new shift</h5></div>
+          <div class="card-body">
+            <p class="text-muted">
+              Open a shift before taking payments. Every payment you record is linked to your shift, so the
+              drawer can be reconciled at the end of the day.
+            </p>
+            <form [formGroup]="openForm" (ngSubmit)="openShift()">
+              <div class="mb-3">
+                <label class="form-label" for="openingBalance">Opening cash float (€)</label>
+                <input id="openingBalance" type="number" min="0" step="0.01" class="form-control form-control-lg"
+                       formControlName="openingBalance" />
+                @if (openForm.controls.openingBalance.touched && openForm.controls.openingBalance.invalid) {
+                  <div class="text-danger small mt-1">Enter an amount of 0 or more.</div>
+                }
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="openNotes">Notes</label>
+                <textarea id="openNotes" rows="2" class="form-control" formControlName="notes"></textarea>
+              </div>
+              <button type="submit" class="btn btn-success w-100" [disabled]="saving()">
+                <i class="ri-lock-unlock-line align-middle"></i> {{ saving() ? 'Opening…' : 'Open shift' }}
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      @if (lastClosed(); as c) {
+        <div class="col-xl-7">
+          <div class="card printable">
+            <div class="card-header d-flex align-items-center">
+              <h5 class="card-title mb-0 flex-grow-1">Shift report #{{ c.id }}</h5>
+              <button type="button" class="btn btn-sm btn-soft-primary no-print" (click)="print()">
+                <i class="ri-printer-line"></i> Print
+              </button>
+            </div>
+            <div class="card-body">
+              <ng-container *ngTemplateOutlet="shiftSummary; context: { $implicit: c }"></ng-container>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+}
+
+<!-- History -->
+<div class="card">
+  <div class="card-header">
+    <form class="row g-2 align-items-end" [formGroup]="historyFilter" (ngSubmit)="loadHistory(1)">
+      <div class="col-auto"><h5 class="card-title mb-0 me-3">Shift history</h5></div>
+      <div class="col-auto">
+        <label class="form-label small mb-0" for="hFrom">From</label>
+        <input id="hFrom" type="date" class="form-control form-control-sm" formControlName="from" />
+      </div>
+      <div class="col-auto">
+        <label class="form-label small mb-0" for="hTo">To</label>
+        <input id="hTo" type="date" class="form-control form-control-sm" formControlName="to" />
+      </div>
+      <div class="col-auto form-check ms-2 mb-1">
+        <input id="hMine" type="checkbox" class="form-check-input" formControlName="onlyMine" />
+        <label class="form-check-label" for="hMine">Only my shifts</label>
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+      </div>
+    </form>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>Cashier</th>
+            <th>Opened</th>
+            <th>Closed</th>
+            <th class="text-end">Collected</th>
+            <th class="text-end">Expected cash</th>
+            <th class="text-end">Counted</th>
+            <th class="text-end">Difference</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (historyLoading()) {
+            <tr><td colspan="9" class="text-center text-muted py-3">Loading…</td></tr>
+          } @else {
+            @for (h of history(); track h.id) {
+              <tr>
+                <td>{{ h.id }}</td>
+                <td>{{ h.openedByName }}</td>
+                <td>{{ h.openedAt | date: 'dd.MM.yyyy HH:mm' }}</td>
+                <td>
+                  @if (h.status === Status.Open) {
+                    <span class="badge bg-success-subtle text-success">Open</span>
+                  } @else {
+                    {{ h.closedAt | date: 'dd.MM.yyyy HH:mm' }}
+                  }
+                </td>
+                <td class="text-end">{{ h.totalCollected | number: '1.2-2' }}</td>
+                <td class="text-end">{{ h.expectedCash | number: '1.2-2' }}</td>
+                <td class="text-end">{{ h.countedCash != null ? (h.countedCash | number: '1.2-2') : '—' }}</td>
+                <td class="text-end fw-medium" [class]="differenceClass(h.difference)">
+                  {{ h.difference != null ? (h.difference | number: '1.2-2') : '—' }}
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-sm btn-soft-primary" (click)="viewSession(h.id)">Details</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="9" class="text-center text-muted py-3">No shifts found.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  @if (historyPages() > 1) {
+    <div class="card-footer d-flex justify-content-between align-items-center">
+      <small class="text-muted">{{ historyTotal() }} shifts</small>
+      <div class="btn-group btn-group-sm">
+        <button type="button" class="btn btn-light" [disabled]="historyPage() <= 1" (click)="loadHistory(historyPage() - 1)">‹</button>
+        <span class="btn btn-light disabled">{{ historyPage() }} / {{ historyPages() }}</span>
+        <button type="button" class="btn btn-light" [disabled]="historyPage() >= historyPages()" (click)="loadHistory(historyPage() + 1)">›</button>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Details modal -->
+@if (selected(); as d) {
+  <div class="modal-backdrop fade show"></div>
+  <div class="modal fade show d-block" tabindex="-1" role="dialog" (click)="closeDetails()">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document" (click)="$event.stopPropagation()">
+      <div class="modal-content printable">
+        <div class="modal-header">
+          <h5 class="modal-title">Shift #{{ d.id }} · {{ d.openedByName }}</h5>
+          <button type="button" class="btn-close no-print" aria-label="Close" (click)="closeDetails()"></button>
+        </div>
+        <div class="modal-body">
+          <ng-container *ngTemplateOutlet="shiftSummary; context: { $implicit: d }"></ng-container>
+          <h6 class="mt-4">Payments</h6>
+          <table class="table table-sm mb-0">
+            <thead class="table-light">
+              <tr><th>Time</th><th>Invoice</th><th>Patient</th><th>Method</th><th class="text-end">Amount</th></tr>
+            </thead>
+            <tbody>
+              @for (p of d.payments; track p.id) {
+                <tr>
+                  <td>{{ p.paymentDate | date: 'dd.MM HH:mm' }}</td>
+                  <td>{{ p.invoiceNumber }}</td>
+                  <td>{{ p.patientName }}</td>
+                  <td>{{ p.method || 'Cash' }}</td>
+                  <td class="text-end">{{ p.amount | number: '1.2-2' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="text-muted text-center">No payments.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="modal-footer no-print">
+          <button type="button" class="btn btn-soft-primary" (click)="print()"><i class="ri-printer-line"></i> Print</button>
+          <button type="button" class="btn btn-light" (click)="closeDetails()">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<ng-template #shiftSummary let-c>
+  <div class="row g-3">
+    <div class="col-sm-6">
+      <dl class="row mb-0 small">
+        <dt class="col-6">Opened</dt><dd class="col-6">{{ c.openedAt | date: 'dd.MM.yyyy HH:mm' }}</dd>
+        <dt class="col-6">Closed</dt><dd class="col-6">{{ c.closedAt ? (c.closedAt | date: 'dd.MM.yyyy HH:mm') : 'Open' }}</dd>
+        <dt class="col-6">Closed by</dt><dd class="col-6">{{ c.closedByName || '—' }}</dd>
+        <dt class="col-6">Payments</dt><dd class="col-6">{{ c.paymentsCount }}</dd>
+      </dl>
+    </div>
+    <div class="col-sm-6">
+      <dl class="row mb-0 small">
+        <dt class="col-7">Opening float</dt><dd class="col-5 text-end">{{ c.openingBalance | number: '1.2-2' }} €</dd>
+        <dt class="col-7">Cash collected</dt><dd class="col-5 text-end">{{ c.cashCollected | number: '1.2-2' }} €</dd>
+        <dt class="col-7">Expected cash</dt><dd class="col-5 text-end">{{ c.expectedCash | number: '1.2-2' }} €</dd>
+        <dt class="col-7">Counted cash</dt><dd class="col-5 text-end">{{ c.countedCash != null ? (c.countedCash | number: '1.2-2') + ' €' : '—' }}</dd>
+        <dt class="col-7">Difference</dt>
+        <dd class="col-5 text-end fw-semibold" [class]="differenceClass(c.difference)">
+          {{ c.difference != null ? (c.difference | number: '1.2-2') + ' €' : '—' }}
+          <small class="d-block fw-normal">{{ differenceLabel(c.difference) }}</small>
+        </dd>
+      </dl>
+    </div>
+  </div>
+  @if (c.byMethod?.length) {
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      @for (m of c.byMethod; track m.method) {
+        <span class="badge bg-light text-body fs-12">{{ m.method }}: {{ m.amount | number: '1.2-2' }} €</span>
+      }
+    </div>
+  }
+  @if (c.closingNotes) {
+    <p class="mt-3 mb-0 small"><strong>Notes:</strong> {{ c.closingNotes }}</p>
+  }
+</ng-template>

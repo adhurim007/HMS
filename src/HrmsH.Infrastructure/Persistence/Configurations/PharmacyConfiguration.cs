@@ -25,6 +25,9 @@ public sealed class StockBatchConfiguration : IEntityTypeConfiguration<StockBatc
     {
         builder.Property(x => x.BatchNumber).HasMaxLength(100);
         builder.HasIndex(x => x.ExpiryDate);
+        // Supports FEFO allocation (ProductId + earliest expiry) and the ProductId foreign key.
+        builder.HasIndex(x => new { x.ProductId, x.ExpiryDate });
+        builder.Property(x => x.RowVersion).IsRowVersion();
 
         builder.HasOne(x => x.Product)
             .WithMany(x => x.Batches)

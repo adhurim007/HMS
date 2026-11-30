@@ -7,5 +7,6 @@ public interface ICurrentUserService
     int? HospitalId { get; }
     bool IsSuperAdmin { get; }
     bool IsHospitalAdmin { get; }
+    bool IsInRole(string role);
 }
 

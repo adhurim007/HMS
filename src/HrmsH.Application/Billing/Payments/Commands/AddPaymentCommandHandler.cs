@@ -1,3 +1,4 @@
+using HrmsH.Application.Billing.CashRegister;
 using HrmsH.Application.Abstractions;
 using HrmsH.Application.Billing.Invoices.Dtos;
 using HrmsH.Application.Common.Exceptions;
@@ -12,11 +13,13 @@ public sealed class AddPaymentCommandHandler : IRequestHandler<AddPaymentCommand
 {
     private readonly IHrmsDbContext _db;
     private readonly IFacilityContextService _facilityContext;
+    private readonly ICurrentUserService _currentUser;
 
-    public AddPaymentCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext)
+    public AddPaymentCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext, ICurrentUserService currentUser)
     {
         _db = db;
         _facilityContext = facilityContext;
+        _currentUser = currentUser;
     }
 
     public async Task<PaymentDto> Handle(AddPaymentCommand request, CancellationToken cancellationToken)
@@ -29,6 +32,11 @@ public sealed class AddPaymentCommandHandler : IRequestHandler<AddPaymentCommand
         if (invoice.PaidAmount >= invoice.TotalAmount)
             throw new InvalidOperationException("Invoice is already fully paid.");
 
+        var outstanding = invoice.TotalAmount - invoice.PaidAmount;
+        if (request.Amount > outstanding)
+            throw new InvalidOperationException(
+                $"Payment amount {request.Amount:0.00} exceeds the outstanding balance {outstanding:0.00}.");
+
         var paymentDate = request.PaymentDate ?? DateTime.UtcNow;
         var payment = new Payment
         {
@@ -37,7 +45,8 @@ public sealed class AddPaymentCommandHandler : IRequestHandler<AddPaymentCommand
             PaymentDate = paymentDate,
             Amount = request.Amount,
             Method = request.Method,
-            Reference = request.Reference
+            Reference = request.Reference,
+            CashRegisterSessionId = await CashRegisterCalculator.FindOpenSessionIdAsync(_db, _currentUser.UserId, cancellationToken)
         };
         _db.Payments.Add(payment);
         invoice.PaidAmount += request.Amount;

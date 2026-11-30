@@ -1,0 +1,121 @@
+# Raporti i përmirësimeve: HMS, 30.11.2026
+
+Branch-i: `feature/platform-improvements`. Ndërtohet mbi `fix/security-hardening`.
+
+## 1. Logjika e biznesit: gabimet e rregulluara
+
+| Problemi | Çfarë ndodhte | Rregullimi |
+|---|---|---|
+| Nuk kishte transaksione | Shitja në farmaci e ruante faturën para se të kontrollonte stokun. Kur stoku s'mjaftonte, në DB mbetej një faturë bosh. | `TransactionBehavior` (MediatR) mbështjell çdo `*Command` në një transaksion. Nëse diçka dështon, nuk ruhet asgjë. Komandat e brendshme përdorin transaksionin e jashtëm. |
+| Shiteshin barna të skaduara | `FefoStockAllocator` merrte edhe batch-et me afat të kaluar. | Merren vetëm batch-et me `ExpiryDate >= sot`. Mesazhi tregon sasinë e kërkuar dhe atë në dispozicion. |
+| Pagesë më e madhe se borxhi | `AddPayment` pranonte çdo shumë. | Shuma s'mund ta kalojë `Total − Paguar`. |
+| Çmimi vinte nga klienti | Te faturat, `UnitPrice` merrej nga browser-i edhe për shërbimet e katalogut. | Për shërbimet e katalogut çmimi merret nga `ServiceItem.Price`. Rreshtat me barna refuzohen, sepse duhet të kalojnë nga shitja në farmaci që zbret stokun. |
+| Pjesa e doktorit llogaritej gabim | "Vizita e n-të e ditës" numërohej nga revenue shares, jo nga vizitat. Përqindja aplikohej mbi gjithë faturën, bashkë me analizat. | Renditja llogaritet nga vizitat e doktorit atë ditë. Përqindja aplikohet vetëm mbi shërbimet e vizitës. Tani merren parasysh edhe `ValidFrom`/`ValidTo`. |
+| N+1 query te faturat | Bëheshin 2 query për çdo rresht. | Të gjitha rreshtat ngarkohen me një query për secilin lloj. |
+| Shitja në farmaci pa njësi | Fatura dhe lëvizjet e stokut s'kishin `FacilityId`. | Vendoset njësia aktive. |
+| Audit-i | `EntityId = 0` për regjistrimet e reja. Soft delete shënohej "Updated". | Log-u shkruhet pasi dihet ID-ja. Soft delete regjistrohet si "Deleted". |
+
+## 2. Konkurrenca dhe integriteti i të dhënave
+
+- `RowVersion` (rowversion në SQL Server) te `Invoice`, `InstallmentItem`, `StockBatch` dhe `CashRegisterSession`. Dy përdorues që ndryshojnë njëkohësisht të njëjtën faturë ose stok nuk e mbishkruajnë më njëri-tjetrin.
+- `DbUpdateConcurrencyException` kthehet si **409**: "The record was changed by another user. Reload and try again."
+- Versionet e EF Core u njësuan në 8.0.11 në të gjitha projektet.
+
+## 3. Performanca
+
+- **Indekse të reja:**
+  - `Visits(FacilityId, VisitDate)`
+  - `Appointments(DoctorId, ScheduledStart)`
+  - `Invoices(PatientId, InvoiceDate)` dhe `Invoices(Status, InvoiceDate)`
+  - `Payments(PaymentDate)`
+  - `Patients(FullName)` dhe `Patients(Phone)`
+  - `StockBatches(ProductId, ExpiryDate)` për FEFO
+- **Kompresim** Brotli/Gzip i përgjigjeve JSON.
+- **Dashboard-i** bënte 5 kërkesa HTTP që ngarkonin lista të plota. Tani bën **1 kërkesë** (`GET /api/dashboard/summary`) me agregime në SQL.
+- **Komponentët e rinj** përdorin `OnPush`, signals dhe `takeUntilDestroyed`, pa memory leak.
+
+## 4. Siguria (shtesë mbi branch-in e mëparshëm)
+
+- Rate limiting në login: 10 prova në minutë për IP, mbi lockout-in e Identity.
+- Health check: `GET /health`.
+- **Guard sipas rolit në Angular.** Faqet e faturimit, farmacisë dhe administrimit nuk hapen për rolet që s'kanë qasje; përdoruesi kthehet në dashboard.
+- Zona orare e klinikës konfigurohet te `App:TimeZone` (parazgjedhur `Europe/Belgrade`). "Sot" në dashboard llogaritet sipas orës lokale, jo UTC.
+
+## 5. Module dhe funksione të reja
+
+### 5.1 Arka (turnet e arkëtarit): `/cash-register`
+- **Hapja:** arkëtari hap turnin me një shumë fillestare (float).
+- **Lidhja e pagesave:** çdo pagesë e regjistruar në faturim ose te këstet lidhet automatikisht me turnin e hapur të atij përdoruesi.
+- **Gjatë turnit shihen:**
+  - totali i arkëtuar,
+  - pagesat cash,
+  - ndarja sipas metodës (Cash/Card/Transfer),
+  - lista e pagesave,
+  - "Pritet në arkë", d.m.th. float + cash.
+- **Mbyllja:**
+  - Arkëtari fut shumën e numëruar dhe sheh menjëherë nëse ka tepricë ose mungesë.
+  - Diferenca dhe shënimet ruhen.
+  - Raporti i turnit mund të printohet.
+  - Turnin e mbyll vetëm kush e ka hapur, ose një admin.
+- **Historiku:** filtrim sipas datës dhe "vetëm turnet e mia", detajet e çdo turni dhe printim.
+- **API:** `GET /api/cash-register/current`, `GET /api/cash-register/sessions`, `GET /api/cash-register/sessions/{id}`, `POST /api/cash-register/open`, `POST /api/cash-register/sessions/{id}/close`.
+- **Menuja:** "Cash register" / "Arka" shtohet automatikisht nga seeder-i, edhe në instalimet ekzistuese, për rolet SuperAdmin, HospitalAdmin, Manager, Finance, Reception dhe Pharmacist.
+
+### 5.2 Dashboard-i i ri sipas rolit
+- **Për të gjithë:**
+  - përshëndetje dhe data,
+  - butona për veprimet e shpejta,
+  - terminet e sotme (në pritje / të kryera), vizitat e sotme, shkalla e paraqitjes,
+  - pacientët (+ të rinjtë sot),
+  - porositë e laboratorit të hapura dhe urgjente.
+- **Financa / recepsioni:**
+  - grafik me të ardhurat e 14 ditëve të fundit,
+  - të ardhurat e sotme sipas metodës,
+  - borxhi i papaguar dhe numri i faturave të papaguara,
+  - njoftim nëse arkëtari s'ka turn të hapur.
+- **Farmacia:** batch-et e skaduara që janë ende në stok, ato që skadojnë brenda 30 ditëve, dhe recetat që presin dhënien.
+- **Doktori:** lista e termineve të tij për sot, me lidhje te kartela e pacientit.
+
+### 5.3 Kërkimi global: Ctrl+K (ose `/`)
+- Kërkon pacientët sipas emrit, MRN-së ose telefonit, dhe faturat sipas numrit (p.sh. `INV-000123` ose `123`).
+- Lëvizja bëhet me shigjeta, Enter e hap rezultatin, Esc e mbyll.
+- Faturat i shohin vetëm rolet e financës dhe recepsionit.
+
+## 6. Arkitektura dhe cilësia
+
+- **Teste:** u shtua projekti `tests/HrmsH.Application.Tests` (xUnit + EF InMemory) me **10 teste, të gjitha kalojnë**. Mbulojnë:
+  - FEFO dhe barnat e skaduara,
+  - pagesën mbi borxhin,
+  - çmimin nga serveri,
+  - refuzimin e barnave te faturat,
+  - faturimin e dyfishtë dhe pjesën e doktorit,
+  - Arkën: hapjen, lidhjen e pagesave, mbylljen me diferencë dhe të drejtat,
+  - kontrollin e qasjes te njësitë.
+- **CI:** `.github/workflows/ci.yml` bën build dhe teston backend-in dhe frontend-in në çdo push/PR.
+- **`apiErrorMessage()`** në frontend: një vend i vetëm që i kthen gabimet e API-së në mesazhe të lexueshme (validim, 403, 429, rrjet).
+- **Migrimi i ri:** `CashRegisterConcurrencyAndIndexes`.
+
+## 7. Hapat për t'i vënë në punë
+
+1. Rishiko migrimin `src/HrmsH.Infrastructure/Migrations/*_CashRegisterConcurrencyAndIndexes.cs`. API e aplikon automatikisht në startup.
+2. Nise API-në dhe frontend-in. Pas startup-it, menuja "Arka" shfaqet vetë.
+3. Teste manuale të rekomanduara:
+   - hap një turn, regjistro një pagesë cash dhe një me kartë, mbyll turnin me numërim;
+   - provo një pagesë më të madhe se borxhi (duhet të refuzohet);
+   - shit një barnë që ka vetëm batch të skaduar (duhet të refuzohet).
+
+## 8. Çfarë mbetet për fazën tjetër
+
+- **Pacientët nuk kanë ende `HospitalId`.** Duhet migrim me plotësim të të dhënave ekzistuese, pastaj filtër global për spitalin.
+- **`LaboratoryController` dhe `PrescriptionsController`** kanë ende logjikë brenda controller-it. Duhen zhvendosur te MediatR.
+- **Faqet e mëdha** (appointments, visits, billing) duhen ndarë në komponentë më të vegjël.
+- **PDF** për faturat, recetat dhe raportet e laboratorit (QuestPDF).
+- **Module të tjera:**
+  - radha dhe check-in në sallën e pritjes (SignalR),
+  - rikujtime me SMS/email për terminet,
+  - portali i pacientit,
+  - sigurimet shëndetësore,
+  - furnitorët dhe porositë e blerjes,
+  - shtretërit dhe shtrimi (IPD),
+  - kodet ICD-10.
+- **Budget-i i bundle-it** në frontend tejkalohet me 58 kB (858 kB nga 800 kB); është vetëm paralajmërim. Mund të ulet duke hequr asset-et e Velzon që s'përdoren.

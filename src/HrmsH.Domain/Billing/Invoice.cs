@@ -13,6 +13,9 @@ public class Invoice : BaseEntity
     public decimal PaidAmount { get; set; }
     public InvoiceStatus Status { get; set; } = InvoiceStatus.Unpaid;
 
+    /// <summary>Optimistic concurrency token (SQL Server rowversion).</summary>
+    public byte[]? RowVersion { get; set; }
+
     public ICollection<InvoiceItem> Items { get; set; } = new List<InvoiceItem>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
     public ICollection<InstallmentPlan> InstallmentPlans { get; set; } = new List<InstallmentPlan>();

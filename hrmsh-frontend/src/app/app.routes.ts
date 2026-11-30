@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { MainLayoutComponent } from './layout/main-layout.component';
 import { authGuard } from './core/guards/auth.guard';
+import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
@@ -88,6 +89,8 @@ export const routes: Routes = [
       },
       {
         path: 'pharmacy/purchases',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Finance', 'Pharmacist', 'Manager'] },
         loadComponent: () =>
           import('./features/pharmacy/purchases.page').then(
             (m) => m.PharmacyPurchasesPage,
@@ -95,6 +98,8 @@ export const routes: Routes = [
       },
       {
         path: 'pharmacy/sales',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Finance', 'Pharmacist', 'Manager'] },
         loadComponent: () =>
           import('./features/pharmacy/sales.page').then(
             (m) => m.PharmacySalesPage,
@@ -102,11 +107,21 @@ export const routes: Routes = [
       },
       {
         path: 'billing',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Reception', 'Finance', 'Manager'], view: 'invoices' },
         loadComponent: () =>
           import('./features/billing/billing.page').then(
             (m) => m.BillingPage,
           ),
-        data: { view: 'invoices' },
+      },
+      {
+        path: 'cash-register',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Reception', 'Finance', 'Manager', 'Pharmacist'] },
+        loadComponent: () =>
+          import('./features/cash-register/cash-register.page').then(
+            (m) => m.CashRegisterPage,
+          ),
       },
       {
         path: 'admin/service-catalog',
@@ -147,6 +162,8 @@ export const routes: Routes = [
       },
       {
         path: 'installments',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Reception', 'Finance', 'Manager'] },
         loadComponent: () =>
           import('./features/billing/billing.page').then(
             (m) => m.BillingPage,
@@ -154,6 +171,8 @@ export const routes: Routes = [
       },
       {
         path: 'installments/:id',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Reception', 'Finance', 'Manager'] },
         loadComponent: () =>
           import('./features/patients/patient-billing.page').then(
             (m) => m.PatientBillingPage,
@@ -161,6 +180,8 @@ export const routes: Routes = [
       },
       {
         path: 'patients/:id/installments',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Reception', 'Finance', 'Manager'] },
         loadComponent: () =>
           import('./features/patients/patient-billing.page').then(
             (m) => m.PatientBillingPage,
@@ -175,6 +196,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin/facilities',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
         loadComponent: () =>
           import('./features/admin/facilities/facilities.page').then(
             (m) => m.FacilitiesPage,
@@ -182,6 +205,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin/hospitals',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin'] },
         loadComponent: () =>
           import('./features/admin/hospitals/hospitals.page').then(
             (m) => m.HospitalsPage,
@@ -189,6 +214,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin/departments',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
         loadComponent: () =>
           import('./features/admin/departments/departments.page').then(
             (m) => m.DepartmentsPage,
@@ -196,6 +223,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin/menus',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
         loadComponent: () =>
           import('./features/admin/menus/menus.page').then(
             (m) => m.MenusPage,
@@ -203,6 +232,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin/users',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
         loadComponent: () =>
           import('./features/admin/users/users.page').then(
             (m) => m.UsersPage,
@@ -210,6 +241,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin/staff',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
         loadComponent: () =>
           import('./features/admin/staff/staff.page').then(
             (m) => m.StaffPage,
@@ -217,6 +250,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin/localization',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
         loadComponent: () =>
           import('./features/admin/localization/localization.page').then(
             (m) => m.LocalizationPage,
@@ -224,6 +259,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin/audit',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
         loadComponent: () =>
           import('./features/admin/audit/audit.page').then(
             (m) => m.AuditPage,
@@ -231,6 +268,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin/services-config',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
         loadComponent: () =>
           import('./features/admin/services-config/services-config.page').then(
             (m) => m.ServicesConfigPage,
@@ -238,6 +277,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin/doctor-revenue-rules',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Finance'] },
         loadComponent: () =>
           import(
             './features/admin/doctor-revenue-rules/doctor-revenue-rules.page'

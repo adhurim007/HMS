@@ -1,3 +1,4 @@
+using HrmsH.Application.Common.Interfaces;
 using HrmsH.Application.Abstractions;
 using HrmsH.Application.Billing.Invoices.Dtos;
 using HrmsH.Application.Common.Exceptions;
@@ -14,8 +15,13 @@ public sealed class CreatePharmacySaleCommandHandler
     : IRequestHandler<CreatePharmacySaleCommand, InvoiceDto>
 {
     private readonly IHrmsDbContext _db;
+    private readonly IFacilityContextService _facilityContext;
 
-    public CreatePharmacySaleCommandHandler(IHrmsDbContext db) => _db = db;
+    public CreatePharmacySaleCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext)
+    {
+        _db = db;
+        _facilityContext = facilityContext;
+    }
 
     public async Task<InvoiceDto> Handle(
         CreatePharmacySaleCommand request,
@@ -52,6 +58,7 @@ public sealed class CreatePharmacySaleCommandHandler
         var invoice = new Invoice
         {
             InvoiceNumber = "INV-TMP-" + Guid.NewGuid().ToString("N")[..8],
+            FacilityId = _facilityContext.ActiveFacilityId,
             PatientId = request.PatientId,
             InvoiceDate = DateTime.UtcNow,
             TotalAmount = 0m,
@@ -135,7 +142,8 @@ public sealed class CreatePharmacySaleCommandHandler
                     Type = StockMovementType.Sale,
                     Quantity = chunk.Quantity,
                     Reason = saleReason,
-                    MovementDate = DateTime.UtcNow
+                    MovementDate = DateTime.UtcNow,
+                    FacilityId = invoice.FacilityId
                 });
             }
         }
@@ -149,6 +157,7 @@ public sealed class CreatePharmacySaleCommandHandler
         {
             Id = invoice.Id,
             InvoiceNumber = invoice.InvoiceNumber,
+            FacilityId = invoice.FacilityId,
             PatientId = invoice.PatientId,
             InvoiceDate = invoice.InvoiceDate,
             TotalAmount = invoice.TotalAmount,

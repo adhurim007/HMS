@@ -76,6 +76,8 @@ namespace HrmsH.Infrastructure.Migrations
 
                     b.HasIndex("ScheduledStart");
 
+                    b.HasIndex("DoctorId", "ScheduledStart");
+
                     b.ToTable("Appointments");
                 });
 
@@ -140,6 +142,98 @@ namespace HrmsH.Infrastructure.Migrations
                     b.HasIndex("PatientId");
 
                     b.ToTable("AuditLogs");
+                });
+
+            modelBuilder.Entity("HrmsH.Domain.Billing.CashRegisterSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ClosedByName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int?>("ClosedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ClosingNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<decimal?>("CountedCash")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Difference")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ExpectedCash")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("FacilityId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("OpenedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OpenedByName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("OpenedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("OpeningBalance")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("OpeningNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("TotalCollected")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FacilityId", "OpenedAt");
+
+                    b.HasIndex("OpenedByUserId", "Status");
+
+                    b.ToTable("CashRegisterSessions");
                 });
 
             modelBuilder.Entity("HrmsH.Domain.Billing.DepartmentService", b =>
@@ -378,6 +472,11 @@ namespace HrmsH.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -482,6 +581,11 @@ namespace HrmsH.Infrastructure.Migrations
                     b.Property<int>("PatientId")
                         .HasColumnType("int");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -501,6 +605,10 @@ namespace HrmsH.Infrastructure.Migrations
 
                     b.HasIndex("InvoiceNumber")
                         .IsUnique();
+
+                    b.HasIndex("PatientId", "InvoiceDate");
+
+                    b.HasIndex("Status", "InvoiceDate");
 
                     b.ToTable("Invoices");
                 });
@@ -593,6 +701,9 @@ namespace HrmsH.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int?>("CashRegisterSessionId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -630,11 +741,15 @@ namespace HrmsH.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CashRegisterSessionId");
+
                     b.HasIndex("FacilityId");
 
                     b.HasIndex("InstallmentItemId");
 
                     b.HasIndex("InvoiceId");
+
+                    b.HasIndex("PaymentDate");
 
                     b.ToTable("Payments");
                 });
@@ -1425,8 +1540,12 @@ namespace HrmsH.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("FullName");
+
                     b.HasIndex("MedicalRecordNumber")
                         .IsUnique();
+
+                    b.HasIndex("Phone");
 
                     b.ToTable("Patients");
                 });
@@ -1602,11 +1721,11 @@ namespace HrmsH.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("FacilityId");
-
                     b.HasIndex("VisitFormTemplate");
 
                     b.HasIndex("DoctorId", "VisitDate");
+
+                    b.HasIndex("FacilityId", "VisitDate");
 
                     b.HasIndex("PatientId", "VisitDate");
 
@@ -1869,6 +1988,11 @@ namespace HrmsH.Infrastructure.Migrations
                     b.Property<int>("QuantityOnHand")
                         .HasColumnType("int");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<decimal?>("UnitCost")
                         .HasColumnType("decimal(18,2)");
 
@@ -1882,7 +2006,7 @@ namespace HrmsH.Infrastructure.Migrations
 
                     b.HasIndex("ExpiryDate");
 
-                    b.HasIndex("ProductId");
+                    b.HasIndex("ProductId", "ExpiryDate");
 
                     b.ToTable("StockBatches");
                 });
@@ -2508,6 +2632,11 @@ namespace HrmsH.Infrastructure.Migrations
 
             modelBuilder.Entity("HrmsH.Domain.Billing.Payment", b =>
                 {
+                    b.HasOne("HrmsH.Domain.Billing.CashRegisterSession", "CashRegisterSession")
+                        .WithMany("Payments")
+                        .HasForeignKey("CashRegisterSessionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("HrmsH.Domain.Billing.InstallmentItem", "InstallmentItem")
                         .WithMany("Payments")
                         .HasForeignKey("InstallmentItemId")
@@ -2518,6 +2647,8 @@ namespace HrmsH.Infrastructure.Migrations
                         .HasForeignKey("InvoiceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("CashRegisterSession");
 
                     b.Navigation("InstallmentItem");
 
@@ -2813,6 +2944,11 @@ namespace HrmsH.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("HrmsH.Domain.Billing.CashRegisterSession", b =>
+                {
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("HrmsH.Domain.Billing.InstallmentItem", b =>

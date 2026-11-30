@@ -5,6 +5,7 @@ import { ApiService } from '../../core/services/api.service';
 import {
   ApiResponse,
   DailyPaymentRow,
+  DashboardSummaryDto,
   PagedApiResponse,
   StockExpiryAlertRow,
 } from './dashboard.api';
@@ -112,5 +113,14 @@ export class DashboardService {
         catchError(() => of([])),
       );
   }
-}
 
+  /** Role-aware KPIs in one request (replaces several list calls). */
+  getSummary(): Observable<DashboardSummaryDto | null> {
+    return this.api
+      .get<ApiResponse<DashboardSummaryDto>>('dashboard/summary')
+      .pipe(
+        map((r) => r.data ?? r.Data ?? null),
+        catchError(() => of(null)),
+      );
+  }
+}

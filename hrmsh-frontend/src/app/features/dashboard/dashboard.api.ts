@@ -30,3 +30,46 @@ export interface StockExpiryAlertRow {
   daysUntilExpiry?: number | null;
 }
 
+
+export interface DailyAmountDto {
+  date: string;
+  amount: number;
+}
+
+export interface MethodAmountDto {
+  method: string;
+  amount: number;
+}
+
+export interface DashboardAppointmentDto {
+  id: number;
+  patientId: number;
+  patientName: string;
+  scheduledStart: string;
+  status: number;
+  reason?: string | null;
+}
+
+/** Sections that the user's roles may not see come back as null. */
+export interface DashboardSummaryDto {
+  generatedAtUtc: string;
+  patientsTotal: number;
+  newPatientsToday: number;
+  appointmentsToday: number;
+  appointmentsPendingToday: number;
+  appointmentsCompletedToday: number;
+  appointmentsNoShowToday: number;
+  visitsToday: number;
+  labOrdersOpen: number;
+  labOrdersUrgentOpen: number;
+  revenueToday?: number | null;
+  outstandingAmount?: number | null;
+  outstandingInvoices?: number | null;
+  revenueLast14Days?: DailyAmountDto[] | null;
+  revenueTodayByMethod?: MethodAmountDto[] | null;
+  batchesExpiringIn30Days?: number | null;
+  expiredBatchesWithStock?: number | null;
+  prescriptionsAwaitingDispense?: number | null;
+  myAppointmentsToday?: DashboardAppointmentDto[] | null;
+  hasOpenCashShift?: boolean | null;
+}

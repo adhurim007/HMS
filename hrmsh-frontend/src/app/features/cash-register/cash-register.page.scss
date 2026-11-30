@@ -1,0 +1,9 @@
+.modal.d-block {
+  background: transparent;
+}
+
+@media print {
+  :host ::ng-deep .no-print {
+    display: none !important;
+  }
+}

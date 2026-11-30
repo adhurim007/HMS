@@ -12,6 +12,7 @@ import { NotificationDto } from '../features/notifications/notifications.api';
 import { FacilitiesService } from '../features/admin/facilities/facilities.service';
 import { FacilityDto } from '../features/admin/facilities/facilities.api';
 import { FacilityContextService } from '../core/services/facility-context.service';
+import { GlobalSearchComponent } from './global-search.component';
 
 interface NavItem {
   id: number;
@@ -35,6 +36,7 @@ interface NavItem {
     NgClass,
     FormsModule,
     TranslatePipe,
+    GlobalSearchComponent,
   ],
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.scss',

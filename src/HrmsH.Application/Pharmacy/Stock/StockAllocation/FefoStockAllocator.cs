@@ -36,12 +36,16 @@ public sealed class FefoStockAllocator
             .Select(p => p.Name)
             .FirstOrDefaultAsync(cancellationToken);
 
-        var thresholdDate = DateTime.UtcNow; // for deterministic error message timing only
+        var thresholdDate = DateTime.UtcNow;
+        var today = thresholdDate.Date;
 
         var batches = await _db.StockBatches
             .AsNoTracking()
             .Where(b => b.ProductId == productId && b.QuantityOnHand > 0)
+            // Never dispense expired stock (a batch is usable through its expiry date).
+            .Where(b => b.ExpiryDate == null || b.ExpiryDate >= today)
             .OrderBy(b => b.ExpiryDate ?? DateTime.MaxValue)
+            .ThenBy(b => b.Id)
             .Select(b => new
             {
                 b.Id,
@@ -82,7 +86,8 @@ public sealed class FefoStockAllocator
         if (remaining > 0)
         {
             var name = !string.IsNullOrWhiteSpace(productName) ? productName : $"Product {productId}";
-            throw new InvalidOperationException($"Insufficient stock for product '{name}'.");
+            throw new InvalidOperationException(
+                $"Insufficient non-expired stock for product '{name}'. Requested {requiredQuantity}, available {requiredQuantity - remaining}.");
         }
 
         return new FefoAllocationResult

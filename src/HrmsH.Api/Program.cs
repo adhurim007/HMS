@@ -26,6 +26,31 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddHttpContextAccessor();
 
+// Performance: gzip/brotli compression for JSON responses.
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProvider>();
+    options.Providers.Add<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProvider>();
+});
+
+// Security: throttle login attempts per client IP (on top of Identity lockout).
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login", httpContext =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
+
+builder.Services.AddHealthChecks();
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -127,6 +152,8 @@ if (app.Environment.IsDevelopment())
 
 await HrmsH.Infrastructure.Identity.IdentitySeeder.SeedAsync(app.Services);
 
+app.UseResponseCompression();
+
 app.UseHttpsRedirection();
 
 app.UseCors("AllowFrontend");
@@ -138,6 +165,9 @@ app.UseMiddleware<HrmsH.Api.Middlewares.FacilityContextMiddleware>();
 
 app.UseAuthorization();
 
+app.UseRateLimiter();
+
 app.MapControllers();
+app.MapHealthChecks("/health");
 
 app.Run();

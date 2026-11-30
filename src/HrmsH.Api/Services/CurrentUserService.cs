@@ -35,6 +35,9 @@ public sealed class CurrentUserService : ICurrentUserService
     public bool IsSuperAdmin =>
         _httpContextAccessor.HttpContext?.User?.IsInRole("SuperAdmin") == true;
 
+    public bool IsInRole(string role) =>
+        _httpContextAccessor.HttpContext?.User?.IsInRole(role) == true;
+
     public bool IsHospitalAdmin =>
         _httpContextAccessor.HttpContext?.User?.IsInRole("HospitalAdmin") == true;
 }

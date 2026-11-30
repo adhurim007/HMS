@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore tests/HrmsH.Application.Tests/HrmsH.Application.Tests.csproj && dotnet restore src/HrmsH.Api/HrmsH.Api.csproj
+      - name: Build API
+        run: dotnet build src/HrmsH.Api/HrmsH.Api.csproj --no-restore -c Release
+      - name: Test
+        run: dotnet test tests/HrmsH.Application.Tests/HrmsH.Application.Tests.csproj --no-restore -c Release --logger "trx"
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hrmsh-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: hrmsh-frontend/package-lock.json
+      - run: npm ci
+      - run: npx ng build --configuration production

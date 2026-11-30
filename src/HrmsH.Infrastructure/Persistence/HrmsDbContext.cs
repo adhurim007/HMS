@@ -61,6 +61,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<InvoiceItem> InvoiceItems => Set<InvoiceItem>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<InstallmentPlan> InstallmentPlans => Set<InstallmentPlan>();
     public DbSet<InstallmentItem> InstallmentItems => Set<InstallmentItem>();
     public DbSet<Product> Products => Set<Product>();
@@ -102,11 +103,30 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
         builder.Entity<TEntity>().HasQueryFilter(e => !e.IsDeleted);
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         ApplyAuditInfo();
-        AddAuditLogs();
-        return base.SaveChangesAsync(cancellationToken);
+
+        // Added entities only get their database Id after saving, so their audit rows are
+        // written in a second, small save once the keys are known.
+        var added = ChangeTracker.Entries<BaseEntity>()
+            .Where(e => e.State == EntityState.Added && e.Entity is not AuditLog)
+            .Select(e => e.Entity)
+            .ToList();
+
+        AddAuditLogs(includeAdded: false);
+        var result = await base.SaveChangesAsync(cancellationToken);
+
+        if (added.Count > 0)
+        {
+            foreach (var log in added.Select(e => BuildAuditLog(e, "Created")))
+            {
+                AuditLogs.Add(log);
+            }
+            await base.SaveChangesAsync(cancellationToken);
+        }
+
+        return result;
     }
 
     private void ApplyAuditInfo()
@@ -130,12 +150,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
         }
     }
 
-    private void AddAuditLogs()
+    private void AddAuditLogs(bool includeAdded)
     {
-        var now = _clock?.UtcNow ?? DateTime.UtcNow;
-        var userId = _currentUser?.UserId;
-        var userName = _currentUser?.UserName;
-
         // Collect audit entries first; do not add to context while iterating (causes "Collection was modified").
         var toAdd = new List<AuditLog>();
 
@@ -148,64 +164,51 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
 
             string? action = entry.State switch
             {
-                EntityState.Added => "Created",
+                EntityState.Added when includeAdded => "Created",
+                EntityState.Modified when entry.Entity.IsDeleted &&
+                                          entry.Property(nameof(BaseEntity.IsDeleted)).IsModified => "Deleted",
                 EntityState.Modified => "Updated",
                 EntityState.Deleted => "Deleted",
                 _ => null,
             };
 
-            if (action is null)
+            if (action is not null)
             {
-                continue;
+                toAdd.Add(BuildAuditLog(entry.Entity, action));
             }
-
-            // Track only key domain entities for now
-            int? patientId = null;
-            var entityType = entry.Entity.GetType().Name;
-            var entityId = entry.Entity.Id;
-
-            switch (entry.Entity)
-            {
-                case Patient p:
-                    patientId = p.Id;
-                    break;
-                case Visit v:
-                    patientId = v.PatientId;
-                    break;
-                case Invoice i:
-                    patientId = i.PatientId;
-                    break;
-                case StockMovement:
-                    patientId = null;
-                    break;
-            }
-
-            var description = action switch
-            {
-                "Created" => $"{entityType} created.",
-                "Updated" => $"{entityType} updated.",
-                "Deleted" => $"{entityType} deleted.",
-                _ => null,
-            };
-
-            toAdd.Add(new AuditLog
-            {
-                EntityType = entityType,
-                EntityId = entityId,
-                Action = action,
-                CreatedAt = now,
-                CreatedBy = userId?.ToString(),
-                UserIdInt = userId,
-                UserName = userName,
-                PatientId = patientId,
-                Description = description,
-            });
         }
 
         foreach (var log in toAdd)
         {
             AuditLogs.Add(log);
         }
+    }
+
+    private AuditLog BuildAuditLog(BaseEntity entity, string action)
+    {
+        var userId = _currentUser?.UserId;
+        var entityType = entity.GetType().Name;
+
+        int? patientId = entity switch
+        {
+            Patient p => p.Id,
+            Visit v => v.PatientId,
+            Invoice i => i.PatientId,
+            _ => null,
+        };
+
+        return new AuditLog
+        {
+            EntityType = entityType,
+            EntityId = entity.Id,
+            Action = action,
+            CreatedAt = _clock?.UtcNow ?? DateTime.UtcNow,
+            CreatedBy = userId?.ToString(),
+            UserIdInt = userId,
+            UserName = _currentUser?.UserName,
+            PatientId = patientId,
+            Description = $"{entityType} {action.ToLowerInvariant()}.",
+        };
     }
 }
 

@@ -39,6 +39,11 @@ public sealed class ExceptionHandlingMiddleware
         {
             await WriteError(context, HttpStatusCode.Forbidden, ex.Message);
         }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
+        {
+            await WriteError(context, HttpStatusCode.Conflict,
+                "The record was changed by another user. Reload and try again.");
+        }
         catch (InvalidOperationException ex)
         {
             await WriteError(context, HttpStatusCode.Conflict, ex.Message);

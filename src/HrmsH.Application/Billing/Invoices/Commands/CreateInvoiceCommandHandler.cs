@@ -8,15 +8,25 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HrmsH.Application.Billing.Invoices.Commands;
 
+/// <summary>
+/// Creates a patient invoice from unbilled visit services, unbilled laboratory items,
+/// catalogue services and free-text lines.
+/// Prices for visit services, lab items and catalogue services always come from the server,
+/// never from the client. Product (medicine) lines must go through the pharmacy sale flow,
+/// which allocates stock.
+/// Runs inside the TransactionBehavior transaction, so it is all-or-nothing.
+/// </summary>
 public sealed class CreateInvoiceCommandHandler : IRequestHandler<CreateInvoiceCommand, InvoiceDto>
 {
     private readonly IHrmsDbContext _db;
     private readonly IFacilityContextService _facilityContext;
+    private readonly IDateTime _clock;
 
-    public CreateInvoiceCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext)
+    public CreateInvoiceCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext, IDateTime clock)
     {
         _db = db;
         _facilityContext = facilityContext;
+        _clock = clock;
     }
 
     public async Task<InvoiceDto> Handle(CreateInvoiceCommand request, CancellationToken cancellationToken)
@@ -25,150 +35,111 @@ public sealed class CreateInvoiceCommandHandler : IRequestHandler<CreateInvoiceC
         if (!patientExists)
             throw new NotFoundException("Patient not found.");
 
-        var invoiceDate = request.InvoiceDate ?? DateTime.UtcNow;
+        if (request.Items.Any(i => i.ProductId > 0 && !(i.VisitServiceId > 0) && !(i.LaboratoryOrderItemId > 0)))
+            throw new InvalidOperationException("Medicines must be invoiced through a pharmacy sale so stock is deducted.");
+
+        var now = _clock.UtcNow;
+
+        // Load every referenced row in one query per type (avoids N+1).
+        var visitServiceIds = request.Items.Where(i => i.VisitServiceId > 0).Select(i => i.VisitServiceId!.Value).Distinct().ToList();
+        var labItemIds = request.Items.Where(i => i.LaboratoryOrderItemId > 0).Select(i => i.LaboratoryOrderItemId!.Value).Distinct().ToList();
+        var catalogueIds = request.Items
+            .Where(i => !(i.VisitServiceId > 0) && !(i.LaboratoryOrderItemId > 0) && i.ServiceItemId > 0)
+            .Select(i => i.ServiceItemId!.Value)
+            .Distinct()
+            .ToList();
+
+        var visitServices = await _db.VisitServices
+            .Include(x => x.Visit)
+            .Where(x => visitServiceIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, cancellationToken);
+
+        var labItems = await _db.LaboratoryOrderItems
+            .Include(x => x.LaboratoryOrder)
+            .Include(x => x.DiagnosticTest)
+            .Where(x => labItemIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, cancellationToken);
+
+        var serviceItemIds = catalogueIds.Concat(visitServices.Values.Select(v => v.ServiceItemId)).Distinct().ToList();
+        var serviceItems = await _db.ServiceItems
+            .AsNoTracking()
+            .Where(x => serviceItemIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, cancellationToken);
+
         var invoice = new Invoice
         {
             InvoiceNumber = "INV-TMP-" + Guid.NewGuid().ToString("N")[..8],
             FacilityId = request.FacilityId ?? _facilityContext.ActiveFacilityId,
             PatientId = request.PatientId,
-            InvoiceDate = invoiceDate,
-            TotalAmount = 0,
-            PaidAmount = 0,
+            InvoiceDate = request.InvoiceDate ?? now,
             Status = InvoiceStatus.Unpaid
         };
+
+        // Revenue attributable to each doctor visit on this invoice (visit-service lines only).
+        var visitRevenue = new Dictionary<int, decimal>();
+
+        foreach (var line in request.Items)
+        {
+            var item = new InvoiceItem();
+
+            if (line.VisitServiceId is int vsId and > 0)
+            {
+                if (!visitServices.TryGetValue(vsId, out var vs) || vs.IsBilled || vs.Visit.PatientId != request.PatientId)
+                    throw new NotFoundException($"Unbilled visit service {vsId} not found or already billed.");
+
+                item.ServiceItemId = vs.ServiceItemId;
+                item.Description = serviceItems.TryGetValue(vs.ServiceItemId, out var si) ? si.Name : "Service";
+                item.UnitPrice = vs.UnitPrice;
+                item.Quantity = vs.Quantity;
+                vs.IsBilled = true;
+
+                if (vs.Visit.DoctorId.HasValue)
+                {
+                    visitRevenue[vs.VisitId] = visitRevenue.GetValueOrDefault(vs.VisitId) + vs.UnitPrice * vs.Quantity;
+                }
+            }
+            else if (line.LaboratoryOrderItemId is int labId and > 0)
+            {
+                if (!labItems.TryGetValue(labId, out var loi) || loi.IsBilled || loi.LaboratoryOrder.PatientId != request.PatientId)
+                    throw new NotFoundException($"Unbilled laboratory item {labId} not found or already billed.");
+
+                item.LaboratoryOrderItemId = loi.Id;
+                item.Description = loi.DiagnosticTest.Name;
+                item.UnitPrice = loi.Price;
+                item.Quantity = 1;
+                loi.IsBilled = true;
+                loi.BilledAt = now;
+            }
+            else if (line.ServiceItemId is int serviceItemId and > 0)
+            {
+                if (!serviceItems.TryGetValue(serviceItemId, out var service) || !service.IsActive)
+                    throw new NotFoundException($"Service {serviceItemId} not found or inactive.");
+
+                item.ServiceItemId = service.Id;
+                item.Description = string.IsNullOrWhiteSpace(line.Description) ? service.Name : line.Description.Trim();
+                item.UnitPrice = service.Price; // catalogue price is authoritative
+                item.Quantity = line.Quantity;
+            }
+            else
+            {
+                // Free-text line (e.g. a one-off fee); price as entered.
+                item.Description = line.Description.Trim();
+                item.UnitPrice = line.UnitPrice;
+                item.Quantity = line.Quantity;
+            }
+
+            item.LineTotal = Math.Round(item.UnitPrice * item.Quantity, 2);
+            invoice.Items.Add(item);
+        }
+
+        invoice.TotalAmount = invoice.Items.Sum(i => i.LineTotal);
         _db.Invoices.Add(invoice);
         await _db.SaveChangesAsync(cancellationToken);
 
         invoice.InvoiceNumber = "INV-" + invoice.Id.ToString("D6");
-        decimal total = 0;
-        int? visitId = null;
-        int? doctorId = null;
-        DateTime? visitDate = null;
-        foreach (var line in request.Items)
-        {
-            decimal lineTotal;
-            int? serviceItemId = line.ServiceItemId;
-            int? laboratoryOrderItemId = line.LaboratoryOrderItemId;
-            int? productId = line.ProductId;
-            string description = line.Description;
-            decimal unitPrice = line.UnitPrice;
-            decimal quantity = line.Quantity;
-            decimal? unitCost = line.UnitCost;
-            decimal? lineCost = line.LineCost;
 
-            if (line.VisitServiceId.HasValue)
-            {
-                var vs = await _db.VisitServices
-                    .Include(x => x.Visit)
-                    .FirstOrDefaultAsync(x => x.Id == line.VisitServiceId.Value, cancellationToken);
-                if (vs == null || vs.IsBilled || vs.Visit.PatientId != request.PatientId)
-                    throw new NotFoundException($"Unbilled visit service {line.VisitServiceId} not found or already billed.");
-
-                visitId ??= vs.VisitId;
-                doctorId ??= vs.Visit.DoctorId;
-                visitDate ??= vs.Visit.VisitDate.Date;
-
-                serviceItemId = vs.ServiceItemId;
-                var serviceItem = await _db.ServiceItems.FindAsync([vs.ServiceItemId], cancellationToken);
-                description = serviceItem?.Name ?? "Service";
-                unitPrice = vs.UnitPrice;
-                quantity = vs.Quantity;
-                vs.IsBilled = true;
-                unitCost = null;
-                lineCost = null;
-            }
-            else if (line.LaboratoryOrderItemId.HasValue)
-            {
-                var loi = await _db.LaboratoryOrderItems
-                    .Include(x => x.LaboratoryOrder)
-                    .Include(x => x.DiagnosticTest)
-                    .FirstOrDefaultAsync(x => x.Id == line.LaboratoryOrderItemId.Value, cancellationToken);
-                if (loi == null || loi.IsBilled || loi.LaboratoryOrder.PatientId != request.PatientId)
-                    throw new NotFoundException($"Unbilled laboratory item {line.LaboratoryOrderItemId} not found or already billed.");
-
-                laboratoryOrderItemId = loi.Id;
-                description = loi.DiagnosticTest.Name;
-                unitPrice = loi.Price;
-                quantity = 1;
-                loi.IsBilled = true;
-                loi.BilledAt = DateTime.UtcNow;
-                unitCost = null;
-                lineCost = null;
-            }
-
-            lineTotal = unitPrice * quantity;
-            total += lineTotal;
-            _db.InvoiceItems.Add(new InvoiceItem
-            {
-                InvoiceId = invoice.Id,
-                ServiceItemId = serviceItemId,
-                ProductId = productId,
-                LaboratoryOrderItemId = laboratoryOrderItemId,
-                Description = description,
-                UnitPrice = unitPrice,
-                Quantity = quantity,
-                LineTotal = lineTotal,
-                UnitCost = unitCost,
-                LineCost = lineCost ?? (unitCost.HasValue ? unitCost.Value * quantity : null)
-            });
-        }
-        invoice.TotalAmount = total;
+        await AddDoctorRevenueSharesAsync(invoice, visitRevenue, visitServices.Values.Select(v => v.Visit), cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
-
-        // If this invoice is for a doctor's visit, record revenue share based on configured rules.
-        if (doctorId.HasValue && visitDate.HasValue)
-        {
-            var day = visitDate.Value.Date;
-
-            // Count existing shares for this doctor for the same day to know which visit number this is.
-            var visitsSoFar = await _db.DoctorRevenueShares
-                .CountAsync(x => x.DoctorId == doctorId.Value && x.Date == day, cancellationToken);
-            var currentVisitNumber = visitsSoFar + 1;
-
-            var rule = await _db.DoctorRevenueRules
-                .Where(x => x.DoctorId == doctorId.Value && x.IsActive)
-                .Where(x => x.MinVisitsPerDay <= currentVisitNumber)
-                .Where(x => !x.MaxVisitsPerDay.HasValue || x.MaxVisitsPerDay.Value >= currentVisitNumber)
-                .OrderBy(x => x.MinVisitsPerDay)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (rule is not null)
-            {
-                var doctorAmount = Math.Round(invoice.TotalAmount * rule.DoctorSharePercent / 100m, 2);
-                var hospitalAmount = invoice.TotalAmount - doctorAmount;
-
-                _db.DoctorRevenueShares.Add(new DoctorRevenueShare
-                {
-                    DoctorId = doctorId.Value,
-                    InvoiceId = invoice.Id,
-                    VisitId = visitId,
-                    Date = day,
-                    TotalAmount = invoice.TotalAmount,
-                    DoctorAmount = doctorAmount,
-                    HospitalAmount = hospitalAmount,
-                });
-
-                await _db.SaveChangesAsync(cancellationToken);
-            }
-        }
-
-        var items = await _db.InvoiceItems
-            .AsNoTracking()
-            .Where(x => x.InvoiceId == invoice.Id)
-            .Select(x => new InvoiceItemDto
-            {
-                Id = x.Id,
-                ServiceItemId = x.ServiceItemId,
-                ProductId = x.ProductId,
-                LaboratoryOrderItemId = x.LaboratoryOrderItemId,
-                Description = x.Description,
-                UnitPrice = x.UnitPrice,
-                Quantity = x.Quantity,
-                LineTotal = x.LineTotal,
-                UnitCost = x.UnitCost,
-                LineCost = x.LineCost
-            })
-            .ToListAsync(cancellationToken);
 
         return new InvoiceDto
         {
@@ -180,7 +151,70 @@ public sealed class CreateInvoiceCommandHandler : IRequestHandler<CreateInvoiceC
             TotalAmount = invoice.TotalAmount,
             PaidAmount = invoice.PaidAmount,
             Status = invoice.Status,
-            Items = items
+            Items = invoice.Items.Select(x => new InvoiceItemDto
+            {
+                Id = x.Id,
+                ServiceItemId = x.ServiceItemId,
+                ProductId = x.ProductId,
+                LaboratoryOrderItemId = x.LaboratoryOrderItemId,
+                Description = x.Description,
+                UnitPrice = x.UnitPrice,
+                Quantity = x.Quantity,
+                LineTotal = x.LineTotal,
+                UnitCost = x.UnitCost,
+                LineCost = x.LineCost
+            }).ToList()
         };
+    }
+
+    /// <summary>
+    /// For each doctor visit billed on this invoice, find the doctor's position of that visit in the day
+    /// (1st, 2nd, ... visit) and apply the matching active revenue rule to that visit's service revenue.
+    /// </summary>
+    private async Task AddDoctorRevenueSharesAsync(
+        Invoice invoice,
+        Dictionary<int, decimal> visitRevenue,
+        IEnumerable<Domain.Patients.Visit> visits,
+        CancellationToken cancellationToken)
+    {
+        foreach (var visit in visits.DistinctBy(v => v.Id))
+        {
+            if (visit.DoctorId is not int doctorId || !visitRevenue.TryGetValue(visit.Id, out var amount) || amount <= 0)
+                continue;
+
+            var dayStart = visit.VisitDate.Date;
+            var dayEnd = dayStart.AddDays(1);
+
+            var visitNumber = await _db.Visits.CountAsync(v =>
+                v.DoctorId == doctorId &&
+                v.VisitDate >= dayStart && v.VisitDate < dayEnd &&
+                (v.VisitDate < visit.VisitDate || (v.VisitDate == visit.VisitDate && v.Id <= visit.Id)),
+                cancellationToken);
+
+            var rule = await _db.DoctorRevenueRules
+                .AsNoTracking()
+                .Where(x => x.DoctorId == doctorId && x.IsActive)
+                .Where(x => x.ValidFrom == null || x.ValidFrom <= dayStart)
+                .Where(x => x.ValidTo == null || x.ValidTo >= dayStart)
+                .Where(x => x.MinVisitsPerDay <= visitNumber)
+                .Where(x => x.MaxVisitsPerDay == null || x.MaxVisitsPerDay >= visitNumber)
+                .OrderByDescending(x => x.MinVisitsPerDay)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (rule is null)
+                continue;
+
+            var doctorAmount = Math.Round(amount * rule.DoctorSharePercent / 100m, 2);
+            _db.DoctorRevenueShares.Add(new DoctorRevenueShare
+            {
+                DoctorId = doctorId,
+                InvoiceId = invoice.Id,
+                VisitId = visit.Id,
+                Date = dayStart,
+                TotalAmount = amount,
+                DoctorAmount = doctorAmount,
+                HospitalAmount = amount - doctorAmount,
+            });
+        }
     }
 }

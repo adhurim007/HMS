@@ -94,6 +94,56 @@ public static class IdentitySeeder
 
         await SeedLocalizationAsync(context);
         await SeedMenusAsync(context);
+
+        // Menus for modules added after the initial seed (idempotent).
+        await EnsureMenuAsync(context, roleManager,
+            name: "Cash register",
+            menuKey: "menu.cashRegister",
+            url: "/cash-register",
+            icon: "ri-safe-2-line",
+            displayOrder: 7,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager,
+                    SystemRoles.Finance, SystemRoles.Reception, SystemRoles.Pharmacist]);
+    }
+
+    /// <summary>
+    /// Adds a top-level menu (and grants it to the given roles) if a menu with that key does not exist yet.
+    /// Existing installations pick up new modules without touching menus an admin has customised.
+    /// </summary>
+    private static async Task EnsureMenuAsync(
+        HrmsDbContext context,
+        RoleManager<ApplicationRole> roleManager,
+        string name,
+        string menuKey,
+        string url,
+        string icon,
+        int displayOrder,
+        IReadOnlyList<string> roles)
+    {
+        if (await context.Menus.IgnoreQueryFilters().AnyAsync(m => m.MenuKey == menuKey))
+            return;
+
+        var menu = new Menu
+        {
+            Name = name,
+            MenuKey = menuKey,
+            Url = url,
+            Icon = icon,
+            DisplayOrder = displayOrder,
+            IsActive = true,
+        };
+        context.Menus.Add(menu);
+        await context.SaveChangesAsync();
+
+        foreach (var roleName in roles)
+        {
+            var role = await roleManager.FindByNameAsync(roleName);
+            if (role is not null)
+            {
+                context.RoleMenus.Add(new RoleMenu { RoleId = role.Id, MenuId = menu.Id });
+            }
+        }
+        await context.SaveChangesAsync();
     }
 
     private static async Task SeedLocalizationAsync(HrmsDbContext context)

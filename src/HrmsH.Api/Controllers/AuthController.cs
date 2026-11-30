@@ -43,6 +43,7 @@ public sealed class AuthController : ControllerBase
     public sealed record CreateUserResponse(int Id, string Email);
 
     [HttpPost("login")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("login")]
     public async Task<ActionResult<ApiResponse<LoginResponse>>> Login([FromBody] LoginRequest request)
     {
         var user = await _userManager.FindByEmailAsync(request.Email);

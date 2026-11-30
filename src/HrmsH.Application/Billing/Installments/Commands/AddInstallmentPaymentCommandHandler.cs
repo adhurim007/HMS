@@ -1,3 +1,4 @@
+using HrmsH.Application.Billing.CashRegister;
 using HrmsH.Application.Abstractions;
 using HrmsH.Application.Billing.Invoices.Dtos;
 using HrmsH.Application.Common.Exceptions;
@@ -12,11 +13,13 @@ public sealed class AddInstallmentPaymentCommandHandler : IRequestHandler<AddIns
 {
     private readonly IHrmsDbContext _db;
     private readonly IFacilityContextService _facilityContext;
+    private readonly ICurrentUserService _currentUser;
 
-    public AddInstallmentPaymentCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext)
+    public AddInstallmentPaymentCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext, ICurrentUserService currentUser)
     {
         _db = db;
         _facilityContext = facilityContext;
+        _currentUser = currentUser;
     }
 
     public async Task<PaymentDto> Handle(AddInstallmentPaymentCommand request, CancellationToken cancellationToken)
@@ -53,7 +56,8 @@ public sealed class AddInstallmentPaymentCommandHandler : IRequestHandler<AddIns
             PaymentDate = paymentDate,
             Amount = request.Amount,
             Method = request.Method,
-            Reference = request.Reference
+            Reference = request.Reference,
+            CashRegisterSessionId = await CashRegisterCalculator.FindOpenSessionIdAsync(_db, _currentUser.UserId, cancellationToken)
         };
         _db.Payments.Add(payment);
 

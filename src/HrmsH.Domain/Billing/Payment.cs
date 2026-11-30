@@ -14,5 +14,9 @@ public class Payment : BaseEntity
     public decimal Amount { get; set; }
     public string? Method { get; set; } // Cash, Card, Transfer, etc.
     public string? Reference { get; set; }
+
+    /// <summary>Cash register shift the payment was taken in (null when no shift was open).</summary>
+    public int? CashRegisterSessionId { get; set; }
+    public CashRegisterSession? CashRegisterSession { get; set; }
 }
 

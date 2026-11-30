@@ -13,5 +13,8 @@ public class InstallmentItem : BaseEntity
     public decimal PaidAmount { get; set; }
     public InstallmentItemStatus Status { get; set; } = InstallmentItemStatus.Pending;
 
+    /// <summary>Optimistic concurrency token (SQL Server rowversion).</summary>
+    public byte[]? RowVersion { get; set; }
+
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
 }

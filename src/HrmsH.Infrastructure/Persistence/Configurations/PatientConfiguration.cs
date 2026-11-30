@@ -19,6 +19,8 @@ public sealed class PatientConfiguration : IEntityTypeConfiguration<Patient>
         builder.Property(x => x.PediatricPkl).HasColumnType("decimal(9,2)");
 
         builder.HasIndex(x => x.MedicalRecordNumber).IsUnique();
+        builder.HasIndex(x => x.FullName);
+        builder.HasIndex(x => x.Phone);
     }
 }
 
@@ -35,7 +37,7 @@ public sealed class VisitConfiguration : IEntityTypeConfiguration<Visit>
             .WithMany(x => x.Visits)
             .HasForeignKey(x => x.PatientId)
             .OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(x => x.FacilityId);
+        builder.HasIndex(x => new { x.FacilityId, x.VisitDate });
         builder.HasIndex(x => new { x.PatientId, x.VisitDate });
         builder.HasIndex(x => new { x.DoctorId, x.VisitDate });
         builder.HasIndex(x => x.VisitFormTemplate);

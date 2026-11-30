@@ -5,4 +5,7 @@
     <Project Path="src/HrmsH.Domain/HrmsH.Domain.csproj" />
     <Project Path="src/HrmsH.Infrastructure/HrmsH.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HrmsH.Application.Tests/HrmsH.Application.Tests.csproj" />
+  </Folder>
 </Solution>

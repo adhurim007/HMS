@@ -26,6 +26,9 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(x => x.PaidAmount).HasPrecision(18, 2);
         builder.HasIndex(x => x.InvoiceNumber).IsUnique();
         builder.HasIndex(x => x.FacilityId);
+        builder.HasIndex(x => new { x.PatientId, x.InvoiceDate });
+        builder.HasIndex(x => new { x.Status, x.InvoiceDate });
+        builder.Property(x => x.RowVersion).IsRowVersion();
     }
 }
 
@@ -71,6 +74,7 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(x => x.Method).HasMaxLength(50);
         builder.Property(x => x.Reference).HasMaxLength(200);
         builder.HasIndex(x => x.FacilityId);
+        builder.HasIndex(x => x.PaymentDate);
 
         builder.HasOne(x => x.Invoice)
             .WithMany(x => x.Payments)
@@ -105,6 +109,7 @@ public sealed class InstallmentItemConfiguration : IEntityTypeConfiguration<Inst
         builder.Property(x => x.Amount).HasPrecision(18, 2);
         builder.Property(x => x.PaidAmount).HasPrecision(18, 2);
         builder.HasIndex(x => x.FacilityId);
+        builder.Property(x => x.RowVersion).IsRowVersion();
 
         builder.HasOne(x => x.InstallmentPlan)
             .WithMany(x => x.Items)
@@ -113,3 +118,28 @@ public sealed class InstallmentItemConfiguration : IEntityTypeConfiguration<Inst
     }
 }
 
+
+public sealed class CashRegisterSessionConfiguration : IEntityTypeConfiguration<CashRegisterSession>
+{
+    public void Configure(EntityTypeBuilder<CashRegisterSession> builder)
+    {
+        builder.Property(x => x.OpenedByName).IsRequired().HasMaxLength(256);
+        builder.Property(x => x.ClosedByName).HasMaxLength(256);
+        builder.Property(x => x.OpeningNotes).HasMaxLength(1000);
+        builder.Property(x => x.ClosingNotes).HasMaxLength(1000);
+        builder.Property(x => x.OpeningBalance).HasPrecision(18, 2);
+        builder.Property(x => x.ExpectedCash).HasPrecision(18, 2);
+        builder.Property(x => x.CountedCash).HasPrecision(18, 2);
+        builder.Property(x => x.Difference).HasPrecision(18, 2);
+        builder.Property(x => x.TotalCollected).HasPrecision(18, 2);
+        builder.Property(x => x.RowVersion).IsRowVersion();
+
+        builder.HasIndex(x => new { x.OpenedByUserId, x.Status });
+        builder.HasIndex(x => new { x.FacilityId, x.OpenedAt });
+
+        builder.HasMany(x => x.Payments)
+            .WithOne(x => x.CashRegisterSession)
+            .HasForeignKey(x => x.CashRegisterSessionId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
