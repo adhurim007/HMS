@@ -48,6 +48,11 @@ public interface IHrmsDbContext
     DbSet<CashRegisterSession> CashRegisterSessions { get; }
     DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets { get; }
     DbSet<HrmsH.Domain.Messaging.OutboundMessage> OutboundMessages { get; }
+    DbSet<HrmsH.Domain.Inpatient.Ward> Wards { get; }
+    DbSet<HrmsH.Domain.Inpatient.Bed> Beds { get; }
+    DbSet<HrmsH.Domain.Inpatient.Admission> Admissions { get; }
+    DbSet<HrmsH.Domain.Inpatient.BedMovement> BedMovements { get; }
+    DbSet<HrmsH.Domain.Clinical.VitalSigns> VitalSigns { get; }
     DbSet<InstallmentPlan> InstallmentPlans { get; }
     DbSet<InstallmentItem> InstallmentItems { get; }
 

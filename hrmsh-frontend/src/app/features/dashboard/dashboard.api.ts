@@ -62,6 +62,8 @@ export interface DashboardSummaryDto {
   visitsToday: number;
   labOrdersOpen: number;
   labOrdersUrgentOpen: number;
+  inpatientsCurrent: number;
+  inpatientsAtRisk: number;
   revenueToday?: number | null;
   outstandingAmount?: number | null;
   outstandingInvoices?: number | null;

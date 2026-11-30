@@ -1,4 +1,5 @@
 import { PatientTimelineComponent } from './patient-timeline.component';
+import { PatientVitalsComponent } from './patient-vitals.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -17,7 +18,7 @@ import { AuthService } from '../../core/services/auth.service';
 @Component({
   selector: 'app-patient-card-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, PatientTimelineComponent],
+  imports: [CommonModule, RouterLink, PatientTimelineComponent, PatientVitalsComponent],
   templateUrl: './patient-card.page.html',
   styleUrl: './patient-card.page.scss',
 })
@@ -38,7 +39,7 @@ export class PatientCardPage implements OnInit {
   prescriptionsLoading = false;
 
   // UI state
-  activeTab: 'timeline' | 'visits' | 'appointments' | 'prescriptions' | 'invoices' =
+  activeTab: 'timeline' | 'vitals' | 'visits' | 'appointments' | 'prescriptions' | 'invoices' =
     'timeline';
 
   error = '';
@@ -54,6 +55,10 @@ export class PatientCardPage implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    const tabParam = this.route.snapshot.queryParamMap.get('tab');
+    if (tabParam === 'vitals' || tabParam === 'timeline') {
+      this.activeTab = tabParam;
+    }
     const idParam = this.route.snapshot.paramMap.get('id');
     if (!idParam) {
       this.error = 'Patient id is missing.';
@@ -185,7 +190,7 @@ export class PatientCardPage implements OnInit {
       });
   }
 
-  setTab(tab: 'timeline' | 'visits' | 'appointments' | 'prescriptions' | 'invoices'): void {
+  setTab(tab: 'timeline' | 'vitals' | 'visits' | 'appointments' | 'prescriptions' | 'invoices'): void {
     this.activeTab = tab;
   }
 

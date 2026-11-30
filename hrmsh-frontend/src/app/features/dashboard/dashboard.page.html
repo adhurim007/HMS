@@ -98,6 +98,20 @@
     </div>
   </div>
 
+  @if (s.inpatientsCurrent > 0 || s.inpatientsAtRisk > 0) {
+    <div class="alert d-flex align-items-center justify-content-between py-2"
+         [class]="s.inpatientsAtRisk > 0 ? 'alert-danger' : 'alert-light'">
+      <span>
+        <i class="ri-hotel-bed-line me-1"></i>
+        <strong>{{ s.inpatientsCurrent }}</strong> inpatients
+        @if (s.inpatientsAtRisk > 0) {
+          · <strong>{{ s.inpatientsAtRisk }}</strong> with NEWS2 ≥ 5 need urgent review
+        }
+      </span>
+      <a routerLink="/inpatient" class="btn btn-sm" [class]="s.inpatientsAtRisk > 0 ? 'btn-danger' : 'btn-soft-primary'">Bed board</a>
+    </div>
+  }
+
   <div class="row">
     <!-- Finance -->
     @if (s.revenueToday != null) {

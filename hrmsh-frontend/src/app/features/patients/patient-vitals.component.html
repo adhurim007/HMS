@@ -1,0 +1,155 @@
+@if (error()) {
+  <div class="alert alert-danger alert-dismissible py-2">
+    {{ error() }}
+    <button type="button" class="btn-close" aria-label="Close" (click)="error.set(null)"></button>
+  </div>
+}
+
+<div class="d-flex align-items-center mb-3">
+  @if (rows().length && rows()[0].news2Score != null) {
+    <span class="me-2 text-muted small">Latest NEWS2</span>
+    <span class="badge fs-13" [class]="news2Meta[rows()[0].news2Risk!].css">
+      {{ rows()[0].news2Score }} · {{ news2Meta[rows()[0].news2Risk!].label }}
+    </span>
+    <small class="text-muted ms-2">{{ rows()[0].recordedAt | date: 'dd.MM.yyyy HH:mm' }}</small>
+  }
+  @if (canRecord) {
+    <button type="button" class="btn btn-sm ms-auto" [class]="showForm() ? 'btn-light' : 'btn-primary'" (click)="showForm.set(!showForm())">
+      <i [class]="showForm() ? 'ri-close-line' : 'ri-add-line'"></i> {{ showForm() ? 'Cancel' : 'Record vital signs' }}
+    </button>
+  }
+</div>
+
+@if (showForm()) {
+  <form class="border rounded p-3 mb-3" (ngSubmit)="save()">
+    <div class="row g-2">
+      <div class="col-6 col-md-3">
+        <label class="form-label small" for="vRR">Resp. rate /min</label>
+        <input id="vRR" type="number" class="form-control form-control-sm vital-input" name="rr" [(ngModel)]="form.respiratoryRate" min="1" max="80" />
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small" for="vSp">SpO₂ %</label>
+        <input id="vSp" type="number" class="form-control form-control-sm vital-input" name="sp" [(ngModel)]="form.spO2" min="40" max="100" />
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small" for="vT">Temperature °C</label>
+        <input id="vT" type="number" step="0.1" class="form-control form-control-sm vital-input" name="t" [(ngModel)]="form.temperature" min="25" max="45" />
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small" for="vHr">Heart rate bpm</label>
+        <input id="vHr" type="number" class="form-control form-control-sm vital-input" name="hr" [(ngModel)]="form.heartRate" min="20" max="250" />
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small" for="vSbp">BP systolic / diastolic</label>
+        <div class="d-flex gap-1">
+          <input id="vSbp" type="number" class="form-control form-control-sm" name="sbp" [(ngModel)]="form.systolicBp" placeholder="120" aria-label="Systolic" />
+          <input type="number" class="form-control form-control-sm" name="dbp" [(ngModel)]="form.diastolicBp" placeholder="80" aria-label="Diastolic" />
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small" for="vAc">Consciousness (ACVPU)</label>
+        <select id="vAc" class="form-select form-select-sm" name="acvpu" [(ngModel)]="form.consciousness">
+          @for (o of consciousnessOptions; track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-3 d-flex align-items-end">
+        <div class="form-check mb-1">
+          <input id="vO2" type="checkbox" class="form-check-input" name="o2" [(ngModel)]="form.onSupplementalOxygen" />
+          <label class="form-check-label small" for="vO2">On supplemental O₂</label>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 d-flex align-items-end">
+        @if (previewNews2(); as p) {
+          <span class="badge news-preview py-2" [class]="news2Meta[p.risk].css">NEWS2 {{ p.score }} · {{ news2Meta[p.risk].label }}</span>
+        } @else {
+          <small class="text-muted">NEWS2 needs RR, SpO₂, temp, BP and HR</small>
+        }
+      </div>
+      <div class="col-4 col-md-2">
+        <label class="form-label small" for="vW">Weight kg</label>
+        <input id="vW" type="number" step="0.1" class="form-control form-control-sm" name="w" [(ngModel)]="form.weightKg" />
+      </div>
+      <div class="col-4 col-md-2">
+        <label class="form-label small" for="vH">Height cm</label>
+        <input id="vH" type="number" step="0.1" class="form-control form-control-sm" name="h" [(ngModel)]="form.heightCm" />
+      </div>
+      <div class="col-4 col-md-2">
+        <label class="form-label small" for="vP">Pain 0–10</label>
+        <input id="vP" type="number" min="0" max="10" class="form-control form-control-sm" name="p" [(ngModel)]="form.painScore" />
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small" for="vG">Glucose mmol/L</label>
+        <input id="vG" type="number" step="0.1" class="form-control form-control-sm" name="g" [(ngModel)]="form.bloodGlucose" />
+      </div>
+      <div class="col-6 col-md-4">
+        <label class="form-label small" for="vN">Notes</label>
+        <input id="vN" type="text" class="form-control form-control-sm" name="n" [(ngModel)]="form.notes" maxlength="1000" />
+      </div>
+    </div>
+    <div class="text-end mt-3">
+      <button type="submit" class="btn btn-success btn-sm" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save observations' }}</button>
+    </div>
+  </form>
+}
+
+@if (loading()) {
+  <div class="text-muted py-3 text-center"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>
+} @else if (rows().length === 0) {
+  <p class="text-muted text-center py-4 mb-0">No vital signs recorded yet.</p>
+} @else {
+  <!-- Trends -->
+  <div class="row g-2 mb-3">
+    @for (c of charts(); track c.key) {
+      @if (c.last !== null) {
+        <div class="col-6 col-md-4 col-xl-2">
+          <div class="border rounded p-2 h-100">
+            <div class="d-flex justify-content-between small">
+              <span class="text-muted">{{ c.label }}</span>
+              <strong>{{ c.last }}{{ c.unit ? ' ' + c.unit : '' }}</strong>
+            </div>
+            <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" [attr.aria-label]="c.label + ' trend'">
+              <polyline [attr.points]="c.points" />
+            </svg>
+            <div class="d-flex justify-content-between text-muted" style="font-size: 10px">
+              <span>min {{ c.min }}</span><span>max {{ c.max }}</span>
+            </div>
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <!-- History -->
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Time</th><th>NEWS2</th><th>RR</th><th>SpO₂</th><th>Temp</th><th>BP</th><th>HR</th><th>ACVPU</th><th>Other</th><th>By</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of rows(); track r.id) {
+          <tr>
+            <td class="text-nowrap">{{ r.recordedAt | date: 'dd.MM HH:mm' }}</td>
+            <td>
+              @if (r.news2Score != null) {
+                <span class="badge" [class]="news2Meta[r.news2Risk!].css">{{ r.news2Score }}</span>
+              } @else { — }
+            </td>
+            <td>{{ r.respiratoryRate ?? '—' }}</td>
+            <td>{{ r.spO2 != null ? r.spO2 + '%' : '—' }}{{ r.onSupplementalOxygen ? ' O₂' : '' }}</td>
+            <td>{{ r.temperature ?? '—' }}</td>
+            <td class="text-nowrap">{{ r.systolicBp != null ? r.systolicBp + '/' + (r.diastolicBp ?? '?') : '—' }}</td>
+            <td>{{ r.heartRate ?? '—' }}</td>
+            <td>{{ consciousnessLabel(r.consciousness) }}</td>
+            <td class="small text-muted">
+              {{ r.weightKg != null ? r.weightKg + ' kg' : '' }}{{ r.bmi != null ? ' · BMI ' + r.bmi : '' }}{{ r.painScore != null ? ' · pain ' + r.painScore : '' }}{{ r.bloodGlucose != null ? ' · glu ' + r.bloodGlucose : '' }}
+              @if (r.notes) { <div>{{ r.notes }}</div> }
+            </td>
+            <td class="small text-muted">{{ r.recordedByName }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

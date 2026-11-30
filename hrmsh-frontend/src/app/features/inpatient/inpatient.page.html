@@ -1,0 +1,283 @@
+<div class="row">
+  <div class="col-12">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+      <h4 class="mb-sm-0">Inpatient · Bed board</h4>
+      <div class="page-title-right d-flex gap-2">
+        @if (isWardAdmin) {
+          <button type="button" class="btn btn-sm btn-soft-primary" (click)="openWardDialog()">
+            <i class="ri-add-line"></i> New ward
+          </button>
+        }
+        <button type="button" class="btn btn-sm btn-soft-secondary" (click)="refresh()" title="Refresh">
+          <i class="ri-refresh-line"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@if (error() && !dialog()) {
+  <div class="alert alert-danger alert-dismissible py-2">
+    {{ error() }}
+    <button type="button" class="btn-close" aria-label="Close" (click)="error.set(null)"></button>
+  </div>
+}
+
+@if (board(); as b) {
+  <!-- Stats -->
+  <div class="row">
+    <div class="col-6 col-lg">
+      <div class="card card-animate"><div class="card-body py-3">
+        <p class="text-muted text-uppercase small mb-1">Occupancy</p>
+        <h3 class="mb-1">{{ b.occupancyPercent }}%</h3>
+        <div class="progress progress-sm"><div class="progress-bar" [style.width.%]="b.occupancyPercent"></div></div>
+      </div></div>
+    </div>
+    <div class="col-6 col-lg"><div class="card card-animate"><div class="card-body py-3">
+      <p class="text-muted text-uppercase small mb-1">Occupied</p><h3 class="mb-0 text-primary">{{ b.occupied }} <small class="fs-13 text-muted">/ {{ b.totalBeds }}</small></h3>
+    </div></div></div>
+    <div class="col-6 col-lg"><div class="card card-animate"><div class="card-body py-3">
+      <p class="text-muted text-uppercase small mb-1">Free</p><h3 class="mb-0 text-success">{{ b.available }}</h3>
+    </div></div></div>
+    <div class="col-6 col-lg"><div class="card card-animate"><div class="card-body py-3">
+      <p class="text-muted text-uppercase small mb-1">Cleaning</p><h3 class="mb-0 text-warning">{{ b.cleaning }}</h3>
+    </div></div></div>
+    <div class="col-6 col-lg"><div class="card card-animate"><div class="card-body py-3">
+      <p class="text-muted text-uppercase small mb-1">Out of service</p><h3 class="mb-0 text-muted">{{ b.outOfService }}</h3>
+    </div></div></div>
+  </div>
+
+  <!-- Filters & legend -->
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <div class="btn-group btn-group-sm" role="group">
+      <button type="button" class="btn" [class]="filter() === 'all' ? 'btn-primary' : 'btn-light'" (click)="filter.set('all')">All beds</button>
+      <button type="button" class="btn" [class]="filter() === 'free' ? 'btn-primary' : 'btn-light'" (click)="filter.set('free')">Free</button>
+      <button type="button" class="btn" [class]="filter() === 'risk' ? 'btn-primary' : 'btn-light'" (click)="filter.set('risk')">NEWS2 alerts</button>
+    </div>
+    <div class="legend ms-auto small text-muted d-flex gap-3">
+      <span><i class="dot available"></i> Free</span>
+      <span><i class="dot occupied"></i> Occupied</span>
+      <span><i class="dot cleaning"></i> Cleaning</span>
+      <span><i class="dot oos"></i> Out of service</span>
+      <span><i class="dot risk"></i> NEWS2 ≥ 5</span>
+    </div>
+  </div>
+
+  @for (w of visibleWards(); track w.id) {
+    <div class="card">
+      <div class="card-header d-flex align-items-center">
+        <h5 class="card-title mb-0 flex-grow-1">
+          {{ w.name }}
+          @if (w.floor) { <small class="text-muted ms-1">· Floor {{ w.floor }}</small> }
+        </h5>
+        <span class="badge bg-light text-body me-2">{{ w.occupied }} / {{ w.beds.length }} occupied</span>
+        @if (w.dailyRate > 0) { <span class="badge bg-info-subtle text-info me-2">{{ w.dailyRate | number: '1.2-2' }} € / night</span> }
+        @if (isWardAdmin) {
+          <button type="button" class="btn btn-sm btn-soft-secondary" (click)="openBedsDialog(w)"><i class="ri-add-line"></i> Beds</button>
+        }
+      </div>
+      <div class="card-body">
+        <div class="bed-grid">
+          @for (bed of w.beds; track bed.id) {
+            <button type="button" [class]="bedClass(bed)" (click)="openBed(w, bed)">
+              <div class="d-flex justify-content-between align-items-start">
+                <span class="bed-code"><i class="ri-hotel-bed-line"></i> {{ bed.code }}</span>
+                @if (bed.occupant?.latestNews2 != null) {
+                  <span class="badge" [class]="news2Meta[bed.occupant!.latestNews2Risk!].css" title="NEWS2">{{ bed.occupant!.latestNews2 }}</span>
+                }
+              </div>
+              @if (bed.occupant; as o) {
+                <div class="bed-patient text-truncate">{{ o.patientName }}</div>
+                <div class="bed-meta text-truncate">Day {{ o.daysAdmitted }}{{ o.doctorName ? ' · ' + o.doctorName : '' }}</div>
+              } @else {
+                <div class="bed-meta">
+                  @switch (bed.status) {
+                    @case (BedStatus.Available) { Free · click to admit }
+                    @case (BedStatus.Cleaning) { Cleaning }
+                    @case (BedStatus.OutOfService) { Out of service }
+                  }
+                </div>
+              }
+            </button>
+          } @empty {
+            <p class="text-muted mb-0">No beds match this filter.</p>
+          }
+        </div>
+      </div>
+    </div>
+  } @empty {
+    <div class="card"><div class="card-body text-center text-muted py-5">
+      <i class="ri-hotel-bed-line fs-1 d-block mb-2"></i>
+      No wards yet for the selected facility.
+      @if (isWardAdmin) { <div><button type="button" class="btn btn-primary btn-sm mt-2" (click)="openWardDialog()">Create the first ward</button></div> }
+    </div></div>
+  }
+} @else {
+  <div class="card"><div class="card-body text-muted">Loading bed board…</div></div>
+}
+
+<!-- Dialogs -->
+@if (dialog(); as d) {
+  <div class="modal-backdrop fade show"></div>
+  <div class="modal fade show d-block" tabindex="-1" role="dialog" (click)="close()">
+    <div class="modal-dialog modal-dialog-centered" [class.modal-lg]="d.kind === 'occupied'" role="document" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        @if (error()) {
+          <div class="alert alert-danger rounded-0 mb-0 py-2">{{ error() }}</div>
+        }
+        @switch (d.kind) {
+          @case ('admit') {
+            @if (d.kind === 'admit') {
+              <div class="modal-header"><h5 class="modal-title">Admit to {{ d.ward.name }} · bed {{ d.bed.code }}</h5>
+                <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button></div>
+              <div class="modal-body">
+                <div class="mb-3 position-relative">
+                  <label class="form-label" for="admPatient">Patient</label>
+                  <input id="admPatient" type="text" class="form-control" autocomplete="off" placeholder="Name, MRN or phone…"
+                         [value]="patientSearch()" (input)="onPatientSearch($any($event.target).value)" />
+                  @if (patientResults().length) {
+                    <div class="list-group position-absolute w-100 shadow picker">
+                      @for (p of patientResults(); track p.id) {
+                        <button type="button" class="list-group-item list-group-item-action" (click)="pickPatient(p)">
+                          {{ p.fullName }} <small class="text-muted">MRN {{ p.medicalRecordNumber }}</small>
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="admDoctor">Attending doctor</label>
+                  <select id="admDoctor" class="form-select" [(ngModel)]="admitDoctorId">
+                    <option [ngValue]="null">—</option>
+                    @for (doc of doctors(); track doc.staffMemberId) { <option [ngValue]="doc.staffMemberId">{{ doc.fullName }}</option> }
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="admReason">Reason for admission</label>
+                  <input id="admReason" type="text" class="form-control" [(ngModel)]="admitReason" maxlength="1000" />
+                </div>
+                <div class="mb-0">
+                  <label class="form-label" for="admDx">Admitting diagnosis</label>
+                  <input id="admDx" type="text" class="form-control" [(ngModel)]="admitDiagnosis" maxlength="1000" />
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-light me-auto" (click)="setStatus(d.bed, BedStatus.OutOfService)">Mark out of service</button>
+                <button type="button" class="btn btn-light" (click)="close()">Cancel</button>
+                <button type="button" class="btn btn-success" (click)="admit()" [disabled]="busy() || !selectedPatient()">Admit</button>
+              </div>
+            }
+          }
+          @case ('occupied') {
+            @if (d.kind === 'occupied' && d.bed.occupant; as o) {
+              <div class="modal-header">
+                <h5 class="modal-title">{{ o.patientName }} <small class="text-muted">· {{ d.ward.name }} {{ d.bed.code }}</small></h5>
+                <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
+              </div>
+              <div class="modal-body">
+                <div class="row g-2 mb-3 small">
+                  <div class="col-sm-4"><span class="text-muted d-block">Admitted</span>{{ o.admittedAt | date: 'dd.MM.yyyy HH:mm' }} (day {{ o.daysAdmitted }})</div>
+                  <div class="col-sm-4"><span class="text-muted d-block">Doctor</span>{{ o.doctorName || '—' }}</div>
+                  <div class="col-sm-4"><span class="text-muted d-block">Latest NEWS2</span>
+                    @if (o.latestNews2 != null) {
+                      <span class="badge" [class]="news2Meta[o.latestNews2Risk!].css">{{ o.latestNews2 }} · {{ news2Meta[o.latestNews2Risk!].label }}</span>
+                      <small class="text-muted d-block">{{ o.latestVitalsAt | date: 'dd.MM HH:mm' }}</small>
+                    } @else { No observations yet }
+                  </div>
+                  @if (o.diagnosis) { <div class="col-12"><span class="text-muted">Diagnosis:</span> {{ o.diagnosis }}</div> }
+                </div>
+                <a [routerLink]="['/patients', o.patientId, 'card']" [queryParams]="{ tab: 'vitals' }" (click)="close()" class="btn btn-sm btn-soft-primary mb-3">
+                  <i class="ri-heart-pulse-line"></i> Patient card &amp; vital signs
+                </a>
+
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <div class="border rounded p-2 h-100">
+                      <h6>Transfer</h6>
+                      <select class="form-select form-select-sm mb-2" [(ngModel)]="transferBedId" aria-label="Target bed">
+                        <option [ngValue]="null">Choose a free bed…</option>
+                        @for (fb of freeBeds(); track fb.id) { <option [ngValue]="fb.id">{{ fb.label }}</option> }
+                      </select>
+                      <input type="text" class="form-control form-control-sm mb-2" placeholder="Reason" [(ngModel)]="transferReason" />
+                      <button type="button" class="btn btn-sm btn-primary w-100" (click)="transfer()" [disabled]="busy() || !transferBedId">Transfer</button>
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <div class="border rounded p-2 h-100">
+                      <h6>Discharge</h6>
+                      @if (canDischarge) {
+                        <select class="form-select form-select-sm mb-2" [(ngModel)]="dischargeDisposition" aria-label="Disposition">
+                          @for (x of dispositions; track x.value) { <option [ngValue]="x.value">{{ x.label }}</option> }
+                        </select>
+                        <textarea class="form-control form-control-sm mb-2" rows="2" placeholder="Discharge summary" [(ngModel)]="dischargeSummary"></textarea>
+                        @if (d.ward.dailyRate > 0) {
+                          <div class="form-check mb-2">
+                            <input id="stayInv" type="checkbox" class="form-check-input" [(ngModel)]="createStayInvoice" />
+                            <label class="form-check-label small" for="stayInv">Invoice the stay ({{ d.ward.dailyRate | number: '1.2-2' }} € × {{ o.daysAdmitted }} nights)</label>
+                          </div>
+                        }
+                        <button type="button" class="btn btn-sm btn-danger w-100" (click)="discharge()" [disabled]="busy()">Discharge</button>
+                      } @else {
+                        <p class="text-muted small mb-0">Only doctors and administrators can discharge.</p>
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+            }
+          }
+          @case ('bed') {
+            @if (d.kind === 'bed') {
+              <div class="modal-header"><h5 class="modal-title">Bed {{ d.bed.code }}</h5>
+                <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button></div>
+              <div class="modal-body">
+                <p class="mb-0">This bed is <strong>{{ d.bed.status === BedStatus.Cleaning ? 'being cleaned' : 'out of service' }}</strong>.</p>
+              </div>
+              <div class="modal-footer">
+                @if (d.bed.status === BedStatus.Cleaning) {
+                  <button type="button" class="btn btn-light me-auto" (click)="setStatus(d.bed, BedStatus.OutOfService)">Out of service</button>
+                }
+                <button type="button" class="btn btn-success" (click)="setStatus(d.bed, BedStatus.Available)" [disabled]="busy()">Mark as ready</button>
+              </div>
+            }
+          }
+          @case ('ward') {
+            <div class="modal-header"><h5 class="modal-title">New ward</h5>
+              <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button></div>
+            <div class="modal-body">
+              <div class="mb-2"><label class="form-label" for="wName">Name</label><input id="wName" class="form-control" [(ngModel)]="wardName" maxlength="150" /></div>
+              <div class="row g-2">
+                <div class="col-4"><label class="form-label" for="wCode">Code</label><input id="wCode" class="form-control" [(ngModel)]="wardCode" maxlength="20" placeholder="INT" /></div>
+                <div class="col-4"><label class="form-label" for="wFloor">Floor</label><input id="wFloor" class="form-control" [(ngModel)]="wardFloor" maxlength="20" /></div>
+                <div class="col-4"><label class="form-label" for="wRate">€ / night</label><input id="wRate" type="number" min="0" step="0.01" class="form-control" [(ngModel)]="wardRate" /></div>
+              </div>
+              <small class="text-muted">The ward is created in the facility selected in the top bar.</small>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-light" (click)="close()">Cancel</button>
+              <button type="button" class="btn btn-primary" (click)="createWard()" [disabled]="busy() || !wardName.trim()">Create</button>
+            </div>
+          }
+          @case ('beds') {
+            @if (d.kind === 'beds') {
+              <div class="modal-header"><h5 class="modal-title">Add beds to {{ d.ward.name }}</h5>
+                <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button></div>
+              <div class="modal-body">
+                <div class="row g-2">
+                  <div class="col-4"><label class="form-label" for="bPrefix">Prefix</label><input id="bPrefix" class="form-control" [(ngModel)]="bedsPrefix" maxlength="15" /></div>
+                  <div class="col-4"><label class="form-label" for="bStart">From no.</label><input id="bStart" type="number" min="0" class="form-control" [(ngModel)]="bedsStart" /></div>
+                  <div class="col-4"><label class="form-label" for="bCount">How many</label><input id="bCount" type="number" min="1" max="100" class="form-control" [(ngModel)]="bedsCount" /></div>
+                </div>
+                <small class="text-muted">Creates {{ bedsPrefix }}{{ bedsStart }} … {{ bedsPrefix }}{{ +bedsStart + +bedsCount - 1 }} (existing codes are skipped).</small>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-light" (click)="close()">Cancel</button>
+                <button type="button" class="btn btn-primary" (click)="addBeds()" [disabled]="busy()">Add beds</button>
+              </div>
+            }
+          }
+        }
+      </div>
+    </div>
+  </div>
+}

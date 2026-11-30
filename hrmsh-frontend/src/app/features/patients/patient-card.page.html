@@ -109,6 +109,16 @@
             <button
               class="nav-link"
               type="button"
+              [ngClass]="{ active: activeTab === 'vitals' }"
+              (click)="setTab('vitals')"
+            >
+              <i class="ri-heart-pulse-line me-1"></i>Vital signs
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button
+              class="nav-link"
+              type="button"
               [ngClass]="{ active: activeTab === 'visits' }"
               (click)="setTab('visits')"
             >
@@ -152,6 +162,10 @@
           <!-- Timeline -->
           @if (activeTab === 'timeline' && patientId) {
             <app-patient-timeline [patientId]="patientId"></app-patient-timeline>
+          }
+          <!-- Vital signs -->
+          @if (activeTab === 'vitals' && patientId) {
+            <app-patient-vitals [patientId]="patientId"></app-patient-vitals>
           }
           <!-- Visits -->
           <div

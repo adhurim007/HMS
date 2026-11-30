@@ -25,6 +25,9 @@ public sealed class DashboardSummaryDto
     public int VisitsToday { get; init; }
     public int LabOrdersOpen { get; init; }
     public int LabOrdersUrgentOpen { get; init; }
+    public int InpatientsCurrent { get; init; }
+    /// <summary>Admitted patients whose latest NEWS2 risk is medium or high (urgent review).</summary>
+    public int InpatientsAtRisk { get; init; }
 
     // Finance (null when the user may not see money figures)
     public decimal? RevenueToday { get; init; }
@@ -119,6 +122,10 @@ public sealed class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboa
             x.Status != LaboratoryOrderStatus.Cancelled &&
             x.Status != LaboratoryOrderStatus.Validated);
 
+        var admitted = _db.Admissions.AsNoTracking().Where(a => a.Status == Domain.Inpatient.AdmissionStatus.Admitted);
+        if (fid is int fa)
+            admitted = admitted.Where(a => a.FacilityId == fa);
+
         var result = new DashboardSummaryDto
         {
             GeneratedAtUtc = _clock.UtcNow,
@@ -133,6 +140,13 @@ public sealed class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboa
             VisitsToday = await visits.CountAsync(x => x.VisitDate >= todayStart && x.VisitDate < todayEnd, ct),
             LabOrdersOpen = await openLab.CountAsync(ct),
             LabOrdersUrgentOpen = await openLab.CountAsync(x => x.Priority >= LabPriority.High, ct),
+            InpatientsCurrent = await admitted.CountAsync(ct),
+            InpatientsAtRisk = await admitted.CountAsync(a =>
+                _db.VitalSigns
+                    .Where(v => v.PatientId == a.PatientId && v.RecordedAt >= a.AdmittedAt)
+                    .OrderByDescending(v => v.RecordedAt)
+                    .Select(v => v.News2Risk)
+                    .FirstOrDefault() >= Domain.Clinical.News2Risk.Medium, ct),
         };
 
         if (finance)
@@ -235,6 +249,8 @@ public sealed class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboa
         VisitsToday = baseDto.VisitsToday,
         LabOrdersOpen = baseDto.LabOrdersOpen,
         LabOrdersUrgentOpen = baseDto.LabOrdersUrgentOpen,
+        InpatientsCurrent = baseDto.InpatientsCurrent,
+        InpatientsAtRisk = baseDto.InpatientsAtRisk,
         RevenueToday = extra.RevenueToday ?? baseDto.RevenueToday,
         OutstandingAmount = extra.OutstandingAmount ?? baseDto.OutstandingAmount,
         OutstandingInvoices = extra.OutstandingInvoices ?? baseDto.OutstandingInvoices,

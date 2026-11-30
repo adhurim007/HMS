@@ -113,6 +113,15 @@ public static class IdentitySeeder
             displayOrder: 3,
             roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager,
                     SystemRoles.Reception, SystemRoles.Nurse, SystemRoles.Doctor, SystemRoles.Laboratory]);
+
+        await EnsureMenuAsync(context, roleManager,
+            name: "Inpatient",
+            menuKey: "menu.inpatient",
+            url: "/inpatient",
+            icon: "ri-hotel-bed-line",
+            displayOrder: 4,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager,
+                    SystemRoles.Reception, SystemRoles.Nurse, SystemRoles.Doctor]);
     }
 
     /// <summary>

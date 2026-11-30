@@ -115,6 +115,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'inpatient',
+        loadComponent: () =>
+          import('./features/inpatient/inpatient.page').then((m) => m.InpatientPage),
+      },
+      {
         path: 'queue',
         loadComponent: () =>
           import('./features/queue/queue.page').then((m) => m.QueuePage),

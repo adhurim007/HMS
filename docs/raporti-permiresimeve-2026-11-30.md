@@ -250,3 +250,75 @@ Branch-i: `feature/platform-improvements`. Ndërtohet mbi `fix/security-hardenin
   - PDF-në e laboratorit;
   - stokun pa batch-et e skaduara dhe etiketën "Low".
 - **Migrimi i ri:** `RemindersAndReorderLevel`.
+
+
+## 12. Faza 5: analiza e moduleve dhe dy module të reja klinike
+
+### 12.1 Analiza: çfarë i mungonte sistemit
+Sistemi mbulonte vetëm pacientët ambulantorë: terminet, vizitat, laboratorin, farmacinë, faturimin dhe radhën.
+- **Shtrimi:** nuk kishte asgjë për pacientët e shtruar (repartet, shtretërit, pranimin, daljen).
+- **Roli "Nurse":** ekzistonte, por nuk kishte pothuajse asnjë funksion klinik.
+- **Shenjat vitale:** nuk regjistroheshin fare, as paralajmërimi i hershëm për përkeqësimin e pacientit.
+
+Kandidatët e vlerësuar, sipas vlerës dhe kompleksitetit:
+
+| Moduli | Vlera | Kompleksiteti | Vendimi |
+|---|---|---|---|
+| Shtrimi (reparte, shtretër, pranim/transferim/dalje) | Shumë e lartë: e kthen sistemin nga klinikë në spital | Mesatar | **U ndërtua** |
+| Shenjat vitale + NEWS2 (paralajmërim i hershëm) | Shumë e lartë klinikisht; i jep punë infermierit | I ulët–mesatar | **U ndërtua** |
+| Sigurimet shëndetësore / palë paguese | E lartë financiarisht | Mesatar–i lartë (rregulla sipas sigurimit) | Faza tjetër |
+| Furnitorët dhe porositë e blerjes | Mesatare (plotëson farmacinë) | Mesatar | Faza tjetër |
+| Kodet ICD-10 për diagnozat | Mesatare (raportim, statistika) | I ulët, por kërkon dataset-in zyrtar | Faza tjetër |
+| Portali i pacientit | E lartë për marketingun | I lartë (autentikim i veçantë, siguri) | Më vonë |
+| Telemedicinë | Mesatare | I lartë | Më vonë |
+
+### 12.2 Moduli i ri: Shtrimi (`/inpatient`, menuja "Shtrimi")
+- **Tabela e shtretërve:**
+  - çdo repart dhe shtrat me ngjyrë sipas statusit: i lirë, i zënë, në pastrim, jashtë shërbimit;
+  - te shtrati i zënë: emri i pacientit, dita e shtrimit, mjeku dhe pika e fundit NEWS2;
+  - shtretërit me NEWS2 ≥ 7 pulsojnë me të kuqe, ata me 5–6 kanë kornizë të verdhë.
+- **Statistika:** përqindja e zënies, të zënë, të lirë, në pastrim, jashtë shërbimit.
+- **Filtra:** të gjithë, vetëm të lirët, vetëm alarmet NEWS2.
+- **Pranimi:** kliko një shtrat të lirë, kërko pacientin, zgjidh mjekun, arsyen dhe diagnozën.
+  - Nuk lejohet pranimi i dyfishtë i të njëjtit pacient.
+  - Nuk lejohet pranimi në shtrat të zënë; kjo garantohet edhe në DB me indeks unik.
+- **Transferimi:** te një shtrat i lirë, edhe në repart tjetër. Shtrati i vjetër kalon në "pastrim" dhe çdo lëvizje ruhet në historik (`BedMovements`).
+- **Dalja:**
+  - zgjidhet mënyra e daljes (në shtëpi, transferim në spital tjetër, me vullnetin e vet, vdekje) dhe shkruhet përmbledhja;
+  - **opsionalisht krijohet automatikisht fatura e qëndrimit** (net × tarifa e repartit);
+  - dalja lejohet vetëm për doktorin dhe adminët.
+- **Pas pastrimit:** shtrati shënohet "gati" me një klik.
+- **Menaxhimi (adminët):** krijim reparti (kodi, kati, tarifa për natë) dhe shtim shtretërish në grup (p.sh. `INT-1` … `INT-8`).
+- **Izolimi:** pranimet filtrohen sipas spitalit (filtri global), dhe repartet/shtretërit kontrollohen sipas qasjes në njësi.
+- **Dashboard:** njoftim me numrin e pacientëve të shtruar dhe sa prej tyre kanë NEWS2 ≥ 5 dhe kanë nevojë për vlerësim urgjent.
+
+### 12.3 Moduli i ri: Shenjat vitale + NEWS2 (tab "Vital signs" te kartela e pacientit)
+- **Formulari i regjistrimit:**
+  - frymëmarrja, SpO₂, oksigjeni shtesë, temperatura, tensioni, pulsi, vetëdija (ACVPU);
+  - pesha, gjatësia, BMI, dhimbja 0–10, glukoza, shënime.
+- **NEWS2** (National Early Warning Score 2, Royal College of Physicians 2017):
+  - llogaritet automatikisht në server;
+  - në formular shihet paraprakisht ndërsa infermieri shkruan vlerat;
+  - rreziku: i ulët / i ulët–mesatar (një parametër me 3) / mesatar (5–6) / i lartë (≥ 7).
+- **Validimi i vlerave fiziologjike:** p.sh. temperatura 370 refuzohet si gabim shkrimi, tensioni sistolik duhet të jetë më i lartë se diastoliku, dhe matjet në të ardhmen refuzohen.
+- **Lidhja me shtrimin:** matjet lidhen automatikisht me shtrimin aktual të pacientit.
+- **Grafikët e trendit** për NEWS2, pulsin, tensionin, SpO₂, temperaturën dhe frymëmarrjen, plus tabela e historikut.
+- **Të drejtat:** regjistrojnë doktori, infermieri dhe adminët; lexojnë të gjithë stafi.
+- **Navigimi:** nga tabela e shtretërve, butoni "Patient card & vital signs" hap direkt tab-in e vitaleve.
+
+### 12.4 Teste dhe migrime
+- **44 teste, të gjitha kalojnë.** Të rejat mbulojnë:
+  - NEWS2: rastet e njohura dhe kufijtë e frymëmarrjes;
+  - pranimi → transferimi → dalja, me faturë për 3 net;
+  - refuzimin e pranimit të dyfishtë, në shtrat të zënë dhe pa qasje në njësi;
+  - tabelën e shtretërve me NEWS2;
+  - BMI-në dhe lidhjen automatike me shtrimin;
+  - validimin e vlerave fiziologjike;
+  - izolimin mes spitaleve.
+- **Migrimi i ri:** `InpatientAndVitalSigns`, me tabelat Wards, Beds, Admissions, BedMovements dhe VitalSigns.
+
+### 12.5 Rekomandimet për fazën tjetër
+1. **Sigurimet shëndetësore:** pagesa e ndarë mes pacientit dhe sigurimit, rregullat e mbulimit dhe raportet për sigurimin.
+2. **Furnitorët dhe porositë e blerjes:** porosi automatike nga produktet nën nivelin minimal.
+3. **Kodet ICD-10** te diagnozat e vizitave dhe të shtrimit, pastaj statistikat e sëmundshmërisë.
+4. **Shtrimi:** plani i terapisë dhe administrimi i barnave te shtrati (MAR), shënimet ditore të infermierit dhe PDF-ja e letrës së daljes (Epikriza).
