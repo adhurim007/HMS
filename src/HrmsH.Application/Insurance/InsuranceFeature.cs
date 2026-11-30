@@ -99,6 +99,29 @@ public static class InsuranceMath
             : InvoiceStatus.Unpaid;
     }
 
+    /// <summary>Books an insurer payment against a claim: payment row, claim and invoice totals, statuses.</summary>
+    public static void ApplyClaimPayment(IHrmsDbContext db, InsuranceClaim claim, decimal amount, string? reference, DateTime paymentDate, DateTime nowUtc)
+    {
+        db.Payments.Add(new Payment
+        {
+            FacilityId = claim.Invoice.FacilityId,
+            InvoiceId = claim.InvoiceId,
+            InsuranceClaimId = claim.Id,
+            PaymentDate = paymentDate,
+            Amount = amount,
+            Method = "Insurance",
+            Reference = string.IsNullOrWhiteSpace(reference) ? claim.ClaimNumber : reference.Trim()
+        });
+        claim.PaidAmount += amount;
+        claim.Invoice.PaidAmount += amount;
+        RefreshStatus(claim.Invoice);
+        if (claim.PaidAmount >= claim.ApprovedAmount)
+        {
+            claim.Status = ClaimStatus.Paid;
+            claim.PaidAt = nowUtc;
+        }
+    }
+
     /// <summary>Amount already paid by the patient (payments not coming from a claim).</summary>
     public static async Task<decimal> PatientPaidAsync(IHrmsDbContext db, int invoiceId, CancellationToken ct) =>
         await db.Payments.Where(p => p.InvoiceId == invoiceId && p.InsuranceClaimId == null).SumAsync(p => (decimal?)p.Amount, ct) ?? 0m;
@@ -629,27 +652,92 @@ public sealed class RecordClaimPaymentCommandHandler : IRequestHandler<RecordCla
             throw new InvalidOperationException($"The insurer owes {outstanding:0.00} on this claim.");
 
         var now = _clock.UtcNow;
-        _db.Payments.Add(new Payment
-        {
-            FacilityId = claim.Invoice.FacilityId,
-            InvoiceId = claim.InvoiceId,
-            InsuranceClaimId = claim.Id,
-            PaymentDate = r.PaymentDate ?? now,
-            Amount = r.Amount,
-            Method = "Insurance",
-            Reference = string.IsNullOrWhiteSpace(r.Reference) ? claim.ClaimNumber : r.Reference.Trim()
-        });
-        claim.PaidAmount += r.Amount;
-        claim.Invoice.PaidAmount += r.Amount;
-        InsuranceMath.RefreshStatus(claim.Invoice);
-        if (claim.PaidAmount >= claim.ApprovedAmount)
-        {
-            claim.Status = ClaimStatus.Paid;
-            claim.PaidAt = now;
-        }
+        InsuranceMath.ApplyClaimPayment(_db, claim, r.Amount, r.Reference, r.PaymentDate ?? now, now);
 
         await _db.SaveChangesAsync(ct);
         return await InsuranceMath.Project(_db, _db.InsuranceClaims.AsNoTracking().Where(c => c.Id == claim.Id), now).SingleAsync(ct);
+    }
+}
+
+// ============================== Remittance (one transfer, many claims) ==============================
+
+public sealed record RemittanceAllocation(int ClaimId, decimal Amount);
+
+/// <summary>
+/// One bank transfer from an insurer covering several claims. With explicit allocations each claim gets the given
+/// amount; without, the total is spread over the insurer's approved claims oldest decision first.
+/// </summary>
+public sealed record RecordRemittanceCommand(int InsurerId, decimal TotalAmount, string Reference, DateTime? PaymentDate,
+    IReadOnlyList<RemittanceAllocation>? Allocations) : IRequest<RemittanceResult>;
+
+public sealed record RemittanceResult(decimal Allocated, decimal Unallocated, int ClaimsTouched, int ClaimsPaid);
+
+public sealed class RecordRemittanceCommandValidator : AbstractValidator<RecordRemittanceCommand>
+{
+    public RecordRemittanceCommandValidator()
+    {
+        RuleFor(x => x.TotalAmount).GreaterThan(0);
+        RuleFor(x => x.Reference).NotEmpty().MaximumLength(200);
+        RuleForEach(x => x.Allocations).ChildRules(a => a.RuleFor(x => x.Amount).GreaterThan(0));
+        RuleFor(x => x).Must(x => x.Allocations is null || x.Allocations.Count == 0 || x.Allocations.Sum(a => a.Amount) <= x.TotalAmount)
+            .WithMessage("Allocations exceed the transfer amount.");
+    }
+}
+
+public sealed class RecordRemittanceCommandHandler : IRequestHandler<RecordRemittanceCommand, RemittanceResult>
+{
+    private readonly IHrmsDbContext _db;
+    private readonly IDateTime _clock;
+
+    public RecordRemittanceCommandHandler(IHrmsDbContext db, IDateTime clock)
+    {
+        _db = db;
+        _clock = clock;
+    }
+
+    public async Task<RemittanceResult> Handle(RecordRemittanceCommand r, CancellationToken ct)
+    {
+        var open = await _db.InsuranceClaims.Include(c => c.Invoice)
+            .Where(c => c.InsurerId == r.InsurerId &&
+                        (c.Status == ClaimStatus.Approved || c.Status == ClaimStatus.PartiallyApproved))
+            .OrderBy(c => c.DecidedAt).ThenBy(c => c.Id)
+            .ToListAsync(ct);
+
+        var plan = new List<(InsuranceClaim Claim, decimal Amount)>();
+        if (r.Allocations is { Count: > 0 })
+        {
+            foreach (var a in r.Allocations)
+            {
+                var claim = open.FirstOrDefault(c => c.Id == a.ClaimId)
+                    ?? throw new InvalidOperationException($"Claim {a.ClaimId} is not an approved, unpaid claim of this insurer.");
+                if (a.Amount > (claim.ApprovedAmount ?? 0) - claim.PaidAmount)
+                    throw new InvalidOperationException($"Claim {claim.ClaimNumber}: the insurer owes {(claim.ApprovedAmount ?? 0) - claim.PaidAmount:0.00}.");
+                plan.Add((claim, a.Amount));
+            }
+        }
+        else
+        {
+            var left = r.TotalAmount;
+            foreach (var claim in open)
+            {
+                if (left <= 0)
+                    break;
+                var owed = (claim.ApprovedAmount ?? 0) - claim.PaidAmount;
+                if (owed <= 0)
+                    continue;
+                var take = Math.Min(owed, left);
+                plan.Add((claim, take));
+                left -= take;
+            }
+        }
+
+        var now = _clock.UtcNow;
+        foreach (var (claim, amount) in plan)
+            InsuranceMath.ApplyClaimPayment(_db, claim, amount, r.Reference, r.PaymentDate ?? now, now);
+        await _db.SaveChangesAsync(ct);
+
+        var allocated = plan.Sum(p => p.Amount);
+        return new RemittanceResult(allocated, r.TotalAmount - allocated, plan.Count, plan.Count(p => p.Claim.Status == ClaimStatus.Paid));
     }
 }
 

@@ -31,6 +31,8 @@ public sealed class InsuranceController : ControllerBase
     public sealed record SubmitRequest(IReadOnlyList<int> ClaimIds);
     public sealed record DecisionRequest(decimal ApprovedAmount, string? Note);
     public sealed record ClaimPaymentRequest(decimal Amount, string? Reference, DateTime? PaymentDate);
+    public sealed record RemittanceRequest(int InsurerId, decimal TotalAmount, string Reference, DateTime? PaymentDate,
+        IReadOnlyList<RemittanceAllocation>? Allocations);
 
     // ---------- Insurers & plans ----------
 
@@ -123,4 +125,11 @@ public sealed class InsuranceController : ControllerBase
     [Authorize(Roles = FinanceOnly)]
     public async Task<ActionResult<ApiResponse<ClaimDto>>> Pay([FromRoute] int id, [FromBody] ClaimPaymentRequest r)
         => Ok(ApiResponse<ClaimDto>.Ok(await _mediator.Send(new RecordClaimPaymentCommand(id, r.Amount, r.Reference, r.PaymentDate))));
+
+    /// <summary>One transfer from an insurer spread over several approved claims (oldest first unless allocated).</summary>
+    [HttpPost("remittances")]
+    [Authorize(Roles = FinanceOnly)]
+    public async Task<ActionResult<ApiResponse<RemittanceResult>>> Remittance([FromBody] RemittanceRequest r)
+        => Ok(ApiResponse<RemittanceResult>.Ok(await _mediator.Send(new RecordRemittanceCommand(
+            r.InsurerId, r.TotalAmount, r.Reference, r.PaymentDate, r.Allocations))));
 }

@@ -43,9 +43,10 @@ public sealed class AddInstallmentPaymentCommandHandler : IRequestHandler<AddIns
         if (request.Amount > remainingInstallment)
             throw new InvalidOperationException("Payment amount cannot exceed installment remaining amount.");
 
-        var remainingInvoice = invoice.TotalAmount - invoice.PaidAmount;
+        var patientPaid = await HrmsH.Application.Insurance.InsuranceMath.PatientPaidAsync(_db, invoice.Id, cancellationToken);
+        var remainingInvoice = Math.Min(invoice.TotalAmount - invoice.PaidAmount, invoice.PatientAmount - patientPaid);
         if (request.Amount > remainingInvoice)
-            throw new InvalidOperationException("Payment amount cannot exceed invoice remaining amount.");
+            throw new InvalidOperationException($"Payment amount cannot exceed the patient's remaining amount ({Math.Max(0, remainingInvoice):0.00}).");
 
         var paymentDate = request.PaymentDate ?? DateTime.UtcNow;
         var payment = new Payment

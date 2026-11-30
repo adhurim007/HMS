@@ -1,5 +1,8 @@
 using System.Text;
 using HrmsH.Application.Billing.Payments.Commands;
+using HrmsH.Application.Billing.Installments.Commands;
+using HrmsH.Application.Billing.Documents;
+using HrmsH.Infrastructure.Documents;
 using HrmsH.Application.Insurance;
 using HrmsH.Domain.Billing;
 using HrmsH.Domain.Insurance;
@@ -184,5 +187,68 @@ public sealed class InsuranceTests
         using var otherHospital = t.ContextFor(new FakeCurrentUser { UserId = 77, HospitalId = 2 });
         Assert.Equal(0, await otherHospital.InsuranceClaims.CountAsync());
         Assert.Equal(0, await otherHospital.PatientInsurances.CountAsync());
+    }
+
+    private async Task<(Setup S, ClaimDto Claim)> ApprovedClaimAsync(TestDb t, decimal approved)
+    {
+        var s = await SeedAsync(t);
+        var applied = await new ApplyInsuranceCommandHandler(t.Db, new InlineMediator(t)).Handle(new ApplyInsuranceCommand(s.Invoice.Id, s.Policy.Id), default);
+        await new SubmitClaimsCommandHandler(t.Db, t.Clock).Handle(new SubmitClaimsCommand([applied.Claim!.Id]), default);
+        var decided = await new DecideClaimCommandHandler(t.Db, t.Clock).Handle(new DecideClaimCommand(applied.Claim.Id, approved, null), default);
+        return (s, decided);
+    }
+
+    [Fact]
+    public async Task Installment_plans_cover_only_the_patient_share()
+    {
+        using var t = new TestDb();
+        var s = await SeedAsync(t);
+        await new ApplyInsuranceCommandHandler(t.Db, new InlineMediator(t)).Handle(new ApplyInsuranceCommand(s.Invoice.Id, s.Policy.Id), default);
+        var handler = new CreateInstallmentPlanCommandHandler(t.Db, t.Facility);
+
+        // Patient share is 75 (170 - 95): a plan of 100 is too much, 75 is fine.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(new CreateInstallmentPlanCommand(null, s.Invoice.Id, null,
+            [new CreateInstallmentPlanItemInput(DateTime.UtcNow.AddDays(30), 100)]), default));
+        var plan = await handler.Handle(new CreateInstallmentPlanCommand(null, s.Invoice.Id, null,
+            [new CreateInstallmentPlanItemInput(DateTime.UtcNow.AddDays(30), 40), new CreateInstallmentPlanItemInput(DateTime.UtcNow.AddDays(60), 35)]), default);
+        Assert.Equal(75m, plan.TotalAmount);
+    }
+
+    [Fact]
+    public async Task Remittance_spreads_one_transfer_over_approved_claims_oldest_first()
+    {
+        using var t = new TestDb();
+        var (s1, c1) = await ApprovedClaimAsync(t, 60m);
+        t.Clock.UtcNow = t.Clock.UtcNow.AddMinutes(5);
+        var p2 = await t.AddPatientAsync("Second");
+        var pol2 = new PatientInsurance { PatientId = p2.Id, InsurancePlanId = s1.Plan.Id, PolicyNumber = "POL-2", ValidFrom = t.Clock.UtcNow.AddYears(-1) };
+        var inv2 = new Invoice { InvoiceNumber = "INV-10", PatientId = p2.Id, InvoiceDate = t.Clock.UtcNow, TotalAmount = 100,
+            Items = { new InvoiceItem { Description = "Consultation", UnitPrice = 100, Quantity = 1, LineTotal = 100 } } };
+        t.Db.AddRange(pol2, inv2);
+        await t.Db.SaveChangesAsync();
+        var applied2 = await new ApplyInsuranceCommandHandler(t.Db, new InlineMediator(t)).Handle(new ApplyInsuranceCommand(inv2.Id, pol2.Id), default);
+        await new SubmitClaimsCommandHandler(t.Db, t.Clock).Handle(new SubmitClaimsCommand([applied2.Claim!.Id]), default);
+        await new DecideClaimCommandHandler(t.Db, t.Clock).Handle(new DecideClaimCommand(applied2.Claim.Id, 70m, null), default);
+
+        var result = await new RecordRemittanceCommandHandler(t.Db, t.Clock).Handle(
+            new RecordRemittanceCommand(s1.Plan.InsurerId, 100m, "BANK-REM-1", null, null), default);
+
+        Assert.Equal(new RemittanceResult(100m, 0m, 2, 1), result);
+        var first = await t.Db.InsuranceClaims.SingleAsync(c => c.Id == c1.Id);
+        var second = await t.Db.InsuranceClaims.SingleAsync(c => c.Id == applied2.Claim.Id);
+        Assert.Equal(ClaimStatus.Paid, first.Status);              // oldest decision paid in full (60)
+        Assert.Equal(40m, second.PaidAmount);                       // the remaining 40 goes to the next claim
+        Assert.Equal(2, await t.Db.Payments.CountAsync(p => p.Reference == "BANK-REM-1"));
+    }
+
+    [Fact]
+    public void Invoice_pdf_prints_the_insurance_split()
+    {
+        var pdf = new QuestPdfBillingDocumentRenderer().RenderInvoice(new InvoicePrintModel(
+            new DocumentHeader("Spitali", null, null), new DocumentPatient("Arta", "MRN-1", null, null),
+            "INV-1", DateTime.Now, "PartiallyPaid", [new InvoicePrintLine("Consultation", 1, 100, 100)], [],
+            100, 20, DateTime.Now, "cashier",
+            new InvoiceInsuranceSplit("Sigal · Standard", "POL-1", "CLM-2026-000001", "Submitted", 75, 0, 25, 20)));
+        Assert.StartsWith("%PDF", Encoding.ASCII.GetString(pdf, 0, 4));
     }
 }

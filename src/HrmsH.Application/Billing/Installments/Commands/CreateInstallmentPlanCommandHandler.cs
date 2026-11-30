@@ -27,13 +27,15 @@ public sealed class CreateInstallmentPlanCommandHandler : IRequestHandler<Create
         if (invoice is null)
             throw new NotFoundException("Invoice not found.");
 
-        var remaining = invoice.TotalAmount - invoice.PaidAmount;
+        // Installments only cover what the patient owes; the insurer's share is settled through the claim.
+        var patientPaid = await HrmsH.Application.Insurance.InsuranceMath.PatientPaidAsync(_db, invoice.Id, cancellationToken);
+        var remaining = Math.Min(invoice.TotalAmount - invoice.PaidAmount, invoice.PatientAmount - patientPaid);
         if (remaining <= 0)
-            throw new InvalidOperationException("Invoice is already fully paid.");
+            throw new InvalidOperationException("The patient's share of this invoice is already paid.");
 
         var sum = request.Items.Sum(x => x.Amount);
         if (sum <= 0 || sum > remaining)
-            throw new InvalidOperationException("Installment total must be greater than 0 and cannot exceed invoice remaining amount.");
+            throw new InvalidOperationException($"Installment total must be greater than 0 and cannot exceed the patient's remaining amount ({remaining:0.00}).");
 
         var plan = new InstallmentPlan
         {

@@ -167,6 +167,12 @@ export class InsuranceService {
     return this.api.post<ApiResponse<ClaimDto>>(`insurance/claims/${id}/payments`, { amount, reference }).pipe(map((r) => r.data as ClaimDto));
   }
 
+  remittance(insurerId: number, totalAmount: number, reference: string): Observable<{ allocated: number; unallocated: number; claimsTouched: number; claimsPaid: number }> {
+    return this.api
+      .post<ApiResponse<{ allocated: number; unallocated: number; claimsTouched: number; claimsPaid: number }>>('insurance/remittances', { insurerId, totalAmount, reference })
+      .pipe(map((r) => r.data!));
+  }
+
   /** Downloads the claims CSV (auth header added by the interceptor). */
   exportCsv(insurerId: number | null, status: ClaimStatus | null): Observable<Blob> {
     const params: Record<string, string> = {};

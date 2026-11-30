@@ -12,7 +12,8 @@ type Dialog =
   | { kind: 'decide'; claim: ClaimDto }
   | { kind: 'pay'; claim: ClaimDto }
   | { kind: 'insurer'; insurer: InsurerDto | null }
-  | { kind: 'plan'; insurer: InsurerDto; plan: InsurancePlanDto | null };
+  | { kind: 'plan'; insurer: InsurerDto; plan: InsurancePlanDto | null }
+  | { kind: 'remittance' };
 
 /**
  * Health insurance: the claims workbench (submit, record the insurer's decision and payment, export)
@@ -150,6 +151,25 @@ export class InsurancePage implements OnInit {
       case 'pay':
         this.run(this.service.pay(d.claim.id, Number(this.amount), this.note || null), () => this.dialog.set(null));
         break;
+      case 'remittance':
+        this.busy.set(true);
+        this.error.set(null);
+        this.service.remittance(Number(this.form['insurerId']), Number(this.form['amount']), this.form['reference'])
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (r) => {
+              this.busy.set(false);
+              this.dialog.set(null);
+              this.success.set(`Transfer booked: ${r.allocated.toFixed(2)} € over ${r.claimsTouched} claim(s), ${r.claimsPaid} fully paid` +
+                (r.unallocated > 0 ? `; ${r.unallocated.toFixed(2)} € not matched to any approved claim.` : '.'));
+              this.loadClaims();
+            },
+            error: (err) => {
+              this.busy.set(false);
+              this.error.set(apiErrorMessage(err));
+            },
+          });
+        break;
       case 'insurer':
         this.run(this.service.saveInsurer(d.insurer?.id ?? null, { ...this.form, paymentTermsDays: Number(this.form['paymentTermsDays']) }), () => {
           this.dialog.set(null);
@@ -174,6 +194,13 @@ export class InsurancePage implements OnInit {
         );
         break;
     }
+  }
+
+  /** One bank transfer from an insurer, spread over its approved claims (oldest first). */
+  openRemittance(): void {
+    this.form = { insurerId: this.insurerId, amount: null, reference: '' };
+    this.error.set(null);
+    this.dialog.set({ kind: 'remittance' });
   }
 
   openInsurer(insurer: InsurerDto | null): void {

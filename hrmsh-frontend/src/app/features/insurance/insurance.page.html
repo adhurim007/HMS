@@ -52,6 +52,7 @@
             </button>
           }
           @if (canManage) {
+            <button type="button" class="btn btn-sm btn-soft-success" (click)="openRemittance()"><i class="ri-bank-line"></i> Insurer transfer</button>
             <button type="button" class="btn btn-sm btn-soft-secondary" (click)="exportCsv()"><i class="ri-file-excel-2-line"></i> Export CSV</button>
           }
         </div>
@@ -201,6 +202,23 @@
                 <input id="pref" class="form-control" name="ref" [(ngModel)]="note" maxlength="200" />
               </div>
             }
+          }
+          @case ('remittance') {
+            <div class="modal-header"><h5 class="modal-title">Transfer received from an insurer</h5></div>
+            <div class="modal-body">
+              <p class="small text-muted">The amount is spread over the insurer's approved, unpaid claims, oldest decision first. Anything left over is reported back.</p>
+              <label class="form-label" for="rIns">Insurer</label>
+              <select id="rIns" class="form-select mb-2" name="rins" [(ngModel)]="form['insurerId']" required>
+                <option [ngValue]="null">Choose…</option>
+                @for (i of insurers(); track i.id) { <option [ngValue]="i.id">{{ i.name }}</option> }
+              </select>
+              <div class="row g-2">
+                <div class="col-6"><label class="form-label" for="rAmt">Amount (€)</label>
+                  <input id="rAmt" type="number" min="0.01" step="0.01" class="form-control" name="ramt" [(ngModel)]="form['amount']" required /></div>
+                <div class="col-6"><label class="form-label" for="rRef">Bank reference</label>
+                  <input id="rRef" class="form-control" name="rref" [(ngModel)]="form['reference']" required maxlength="200" /></div>
+              </div>
+            </div>
           }
           @case ('insurer') {
             <div class="modal-header"><h5 class="modal-title">{{ d.kind === 'insurer' && d.insurer ? 'Edit insurer' : 'New insurer' }}</h5></div>

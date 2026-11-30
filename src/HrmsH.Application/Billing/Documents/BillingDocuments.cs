@@ -27,9 +27,24 @@ public sealed record InvoicePrintModel(
     decimal Total,
     decimal Paid,
     DateTime PrintedAt,
-    string? PrintedBy)
+    string? PrintedBy,
+    InvoiceInsuranceSplit? Insurance = null)
 {
     public decimal Balance => Total - Paid;
+}
+
+/// <summary>Patient / insurer split printed on insured invoices.</summary>
+public sealed record InvoiceInsuranceSplit(
+    string Insurer,
+    string PolicyNumber,
+    string? ClaimNumber,
+    string? ClaimStatus,
+    decimal InsurerAmount,
+    decimal InsurerPaid,
+    decimal PatientAmount,
+    decimal PatientPaid)
+{
+    public decimal PatientBalance => PatientAmount - PatientPaid;
 }
 
 public sealed record PaymentReceiptModel(
@@ -112,7 +127,8 @@ public sealed class BillingDocumentHandlers :
             invoice.TotalAmount,
             invoice.PaidAmount,
             ToLocal(_clock.UtcNow),
-            _user.UserName);
+            _user.UserName,
+            await LoadInsuranceSplitAsync(invoice, ct));
 
         return new PdfDocumentResult($"{invoice.InvoiceNumber}.pdf", _renderer.RenderInvoice(model));
     }
@@ -153,6 +169,25 @@ public sealed class BillingDocumentHandlers :
             _user.UserName);
 
         return new PdfDocumentResult($"Receipt-{payment.Id:D6}.pdf", _renderer.RenderPaymentReceipt(model));
+    }
+
+    private async Task<InvoiceInsuranceSplit?> LoadInsuranceSplitAsync(Domain.Billing.Invoice invoice, CancellationToken ct)
+    {
+        if (invoice.PatientInsuranceId is not int policyId)
+            return null;
+        var policy = await _db.PatientInsurances.AsNoTracking().Where(p => p.Id == policyId)
+            .Select(p => new { p.PolicyNumber, Insurer = p.InsurancePlan.Insurer.Name, Plan = p.InsurancePlan.Name })
+            .FirstOrDefaultAsync(ct);
+        if (policy is null)
+            return null;
+        var claim = await _db.InsuranceClaims.AsNoTracking()
+            .Where(c => c.InvoiceId == invoice.Id && c.Status != Domain.Insurance.ClaimStatus.Cancelled)
+            .Select(c => new { c.ClaimNumber, c.Status })
+            .FirstOrDefaultAsync(ct);
+        var insurerPaid = invoice.Payments.Where(p => !p.IsDeleted && p.InsuranceClaimId != null).Sum(p => p.Amount);
+        var patientPaid = invoice.Payments.Where(p => !p.IsDeleted && p.InsuranceClaimId == null).Sum(p => p.Amount);
+        return new InvoiceInsuranceSplit($"{policy.Insurer} · {policy.Plan}", policy.PolicyNumber, claim?.ClaimNumber, claim?.Status.ToString(),
+            invoice.InsurerAmount, insurerPaid, invoice.PatientAmount, patientPaid);
     }
 
     private DateTime ToLocal(DateTime utc) =>

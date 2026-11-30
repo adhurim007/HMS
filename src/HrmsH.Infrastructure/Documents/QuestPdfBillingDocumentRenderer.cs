@@ -75,8 +75,30 @@ public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer, 
                 {
                     TotalRow(t, "Total", Money(m.Total), bold: true);
                     TotalRow(t, "Paid", Money(m.Paid));
-                    TotalRow(t, "Balance due", Money(m.Balance), bold: true, color: m.Balance > 0 ? Colors.Red.Darken2 : Colors.Green.Darken2);
+                    if (m.Insurance is null)
+                    {
+                        TotalRow(t, "Balance due", Money(m.Balance), bold: true, color: m.Balance > 0 ? Colors.Red.Darken2 : Colors.Green.Darken2);
+                    }
+                    else
+                    {
+                        TotalRow(t, "Covered by insurance", Money(m.Insurance.InsurerAmount));
+                        TotalRow(t, "Patient share", Money(m.Insurance.PatientAmount));
+                        TotalRow(t, "Patient balance due", Money(m.Insurance.PatientBalance), bold: true,
+                            color: m.Insurance.PatientBalance > 0 ? Colors.Red.Darken2 : Colors.Green.Darken2);
+                    }
                 });
+
+                if (m.Insurance is { } ins)
+                {
+                    col.Item().Border(1).BorderColor(Colors.Blue.Lighten3).Background(Colors.Blue.Lighten5).Padding(8).Column(c =>
+                    {
+                        c.Item().Text("Health insurance").SemiBold().FontColor(Accent);
+                        c.Item().Text($"{ins.Insurer} · policy {ins.PolicyNumber}" +
+                                      (ins.ClaimNumber is null ? "" : $" · claim {ins.ClaimNumber} ({ins.ClaimStatus})")).FontSize(9);
+                        c.Item().Text($"Insurer pays {Money(ins.InsurerAmount)} (received {Money(ins.InsurerPaid)}) · " +
+                                      $"patient pays {Money(ins.PatientAmount)} (paid {Money(ins.PatientPaid)})").FontSize(9);
+                    });
+                }
 
                 if (m.Payments.Count > 0)
                 {

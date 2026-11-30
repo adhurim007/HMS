@@ -512,3 +512,19 @@ Kandidatët e vlerësuar, sipas vlerës dhe kompleksitetit:
 - **Këstet:** pagesat me këste nuk e kufizojnë ende shumën te pjesa e pacientit; kufizohen vetëm te borxhi total i faturës.
 - **PDF-ja e faturës** nuk e tregon ende ndarjen pacient / sigurues.
 - **Pagesa nga siguruesi për shumë kërkesa njëherësh** (një transfertë bankare për disa kërkesa) do të ishte hapi i natyrshëm i radhës.
+
+## 16. Faza 9: plotësimi i modulit të sigurimeve
+
+- **Këstet sipas pjesës së pacientit:** plani i kësteve dhe pagesat e kësteve kufizohen tani te **pjesa e pacientit**. Pjesa e siguruesit paguhet vetëm përmes kërkesës (claim). Mesazhi i gabimit tregon shumën e saktë që mbetet.
+- **PDF-ja e faturës me sigurim** tregon:
+  - te totalet: "Covered by insurance", "Patient share" dhe "Patient balance due";
+  - një kuti "Health insurance" me siguruesin, planin, numrin e policës, numrin dhe statusin e kërkesës, si dhe sa ka paguar secila palë.
+- **Pagesa e grupuar nga siguruesi (remittance):**
+  - butoni "Insurer transfer" te faqja e kërkesave regjistron **një transfertë bankare për disa kërkesa njëherësh**;
+  - shuma shpërndahet automatikisht mbi kërkesat e miratuara të atij siguruesi, nga vendimi më i vjetër te më i riu;
+  - mund të jepet edhe shpërndarja manuale (API: `POST /api/insurance/remittances` me `allocations`);
+  - pjesa që nuk përputhet me asnjë kërkesë raportohet ("not matched"), në vend që të humbasë.
+- **Verifikimi:**
+  - **67 teste**, të gjitha kalojnë (të reja: këstet, pagesa e grupuar me renditjen nga më e vjetra, PDF-ja me ndarjen);
+  - me SQL Server, një transfertë 75 € u shpërnda mbi 2 kërkesa (70 €) dhe 5 € u raportuan si të pashpërndara;
+  - PDF-ja e faturës me sigurim u gjenerua pa gabime (80 KB). **Faqja e PDF-së nuk u pa vizualisht**, sepse mungojnë mjetet për ta kthyer në imazh.
