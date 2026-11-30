@@ -6,6 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HrmsH.Application.Patients.Queries;
 
+/// <summary>Patient details.</summary>
+/// <remarks>
+/// Deliberately NOT limited to the doctor's own patients (hospital decision, 2026-12-01): colleagues need each
+/// other's records for continuity of care. Lists are limited (ICurrentClinician); opening a record by id is not.
+/// The hospital filter still applies, so records of other hospitals stay invisible.
+/// </remarks>
 public sealed class GetPatientByIdQueryHandler : IRequestHandler<GetPatientByIdQuery, PatientDto>
 {
     private readonly IHrmsDbContext _db;
