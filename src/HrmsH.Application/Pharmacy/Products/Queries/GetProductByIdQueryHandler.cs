@@ -25,6 +25,7 @@ public sealed class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQ
             Strength = entity.Strength,
             Unit = entity.Unit,
             DefaultSalePrice = entity.DefaultSalePrice,
+            ReorderLevel = entity.ReorderLevel,
             IsActive = entity.IsActive
         };
     }

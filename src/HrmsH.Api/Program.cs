@@ -51,6 +51,8 @@ builder.Services.AddRateLimiter(options =>
 
 builder.Services.AddHealthChecks();
 
+builder.Services.AddHostedService<HrmsH.Api.Services.AppointmentReminderWorker>();
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 

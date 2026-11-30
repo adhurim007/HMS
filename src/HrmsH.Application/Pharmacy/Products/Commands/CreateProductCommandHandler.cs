@@ -26,6 +26,7 @@ public sealed class CreateProductCommandHandler : IRequestHandler<CreateProductC
             Strength = request.Strength,
             Unit = request.Unit,
             DefaultSalePrice = request.DefaultSalePrice,
+            ReorderLevel = request.ReorderLevel,
             IsActive = true
         };
         _db.Products.Add(entity);
@@ -40,6 +41,7 @@ public sealed class CreateProductCommandHandler : IRequestHandler<CreateProductC
             Strength = entity.Strength,
             Unit = entity.Unit,
             DefaultSalePrice = entity.DefaultSalePrice,
+            ReorderLevel = entity.ReorderLevel,
             IsActive = entity.IsActive
         };
     }

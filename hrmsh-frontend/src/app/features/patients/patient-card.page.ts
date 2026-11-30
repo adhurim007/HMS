@@ -1,3 +1,4 @@
+import { PatientTimelineComponent } from './patient-timeline.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -16,7 +17,7 @@ import { AuthService } from '../../core/services/auth.service';
 @Component({
   selector: 'app-patient-card-page',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, PatientTimelineComponent],
   templateUrl: './patient-card.page.html',
   styleUrl: './patient-card.page.scss',
 })
@@ -37,8 +38,8 @@ export class PatientCardPage implements OnInit {
   prescriptionsLoading = false;
 
   // UI state
-  activeTab: 'visits' | 'appointments' | 'prescriptions' | 'invoices' =
-    'visits';
+  activeTab: 'timeline' | 'visits' | 'appointments' | 'prescriptions' | 'invoices' =
+    'timeline';
 
   error = '';
 
@@ -184,7 +185,7 @@ export class PatientCardPage implements OnInit {
       });
   }
 
-  setTab(tab: 'visits' | 'appointments' | 'prescriptions' | 'invoices'): void {
+  setTab(tab: 'timeline' | 'visits' | 'appointments' | 'prescriptions' | 'invoices'): void {
     this.activeTab = tab;
   }
 

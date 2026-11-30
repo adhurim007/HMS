@@ -6,6 +6,7 @@ export interface ProductDto {
   strength?: string | null;
   unit?: string | null;
   defaultSalePrice?: number | null;
+  reorderLevel?: number | null;
   isActive: boolean;
 }
 
@@ -17,6 +18,9 @@ export interface ProductListDto {
   unit?: string | null;
   defaultSalePrice?: number | null;
   isActive: boolean;
+  reorderLevel?: number | null;
+  onHand?: number;
+  isLowStock?: boolean;
 }
 
 export interface StockBatchDto {

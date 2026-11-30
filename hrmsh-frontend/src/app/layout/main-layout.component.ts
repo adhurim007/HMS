@@ -71,7 +71,7 @@ export class MainLayoutComponent implements OnInit {
 
   ngOnInit(): void {
     document.documentElement.setAttribute('data-layout', 'vertical');
-    document.documentElement.setAttribute('data-layout-mode', 'light');
+    this.applyTheme(this.theme);
     document.documentElement.setAttribute('data-layout-width', 'fluid');
     document.documentElement.setAttribute('data-sidebar-size', 'lg');
     this.userEmail = this.auth.getEmail();
@@ -81,6 +81,23 @@ export class MainLayoutComponent implements OnInit {
       this.loadNavigationMenus();
       this.refreshUnreadCount();
     }
+  }
+
+  /** Light / dark theme, remembered per browser and defaulting to the OS preference. */
+  theme: 'light' | 'dark' =
+    (localStorage.getItem('theme') as 'light' | 'dark' | null) ??
+    (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
+  toggleTheme(): void {
+    this.applyTheme(this.theme === 'dark' ? 'light' : 'dark');
+  }
+
+  private applyTheme(theme: 'light' | 'dark'): void {
+    this.theme = theme;
+    localStorage.setItem('theme', theme);
+    document.documentElement.setAttribute('data-bs-theme', theme);
+    document.documentElement.setAttribute('data-layout-mode', theme);
+    document.documentElement.setAttribute('data-topbar', theme === 'dark' ? 'dark' : 'light');
   }
 
   toggleNotificationsDropdown(): void {

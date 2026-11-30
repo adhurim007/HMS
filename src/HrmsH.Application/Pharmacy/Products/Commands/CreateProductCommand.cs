@@ -9,4 +9,5 @@ public sealed record CreateProductCommand(
     string? GenericName,
     string? Strength,
     string? Unit,
-    decimal? DefaultSalePrice) : IRequest<ProductDto>;
+    decimal? DefaultSalePrice,
+    int? ReorderLevel = null) : IRequest<ProductDto>;

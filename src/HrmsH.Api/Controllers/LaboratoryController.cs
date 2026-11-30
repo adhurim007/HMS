@@ -498,6 +498,16 @@ public sealed class LaboratoryController : ControllerBase
         public LaboratoryOrderStatus Status { get; init; }
     }
 
+    /// <summary>Printable laboratory results report (PDF); "PRELIMINARY" until validated.</summary>
+    [HttpGet("orders/{orderId:int}/report")]
+    [Authorize(Roles = "Laboratory,Laboratori,Doctor,Reception,Nurse,Manager,SuperAdmin,HospitalAdmin")]
+    public async Task<IActionResult> Report([FromRoute] int orderId,
+        [FromServices] MediatR.IMediator mediator)
+    {
+        var pdf = await mediator.Send(new HrmsH.Application.Diagnostics.Documents.GetLabReportPdfQuery(orderId));
+        return File(pdf.Content, "application/pdf", pdf.FileName);
+    }
+
     [HttpGet("patient-history/{patientId:int}")]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<PatientLabHistoryRowDto>>>> GetPatientHistory([FromRoute] int patientId)
     {

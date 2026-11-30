@@ -1,5 +1,7 @@
 using System.Globalization;
 using HrmsH.Application.Billing.Documents;
+using HrmsH.Application.Diagnostics.Documents;
+using HrmsH.Domain.Diagnostics;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -10,7 +12,7 @@ namespace HrmsH.Infrastructure.Documents;
 /// A4 invoice and A5 payment receipt rendered with QuestPDF.
 /// QuestPDF is free under its Community license for organisations below USD 1M annual revenue.
 /// </summary>
-public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer
+public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer, ILabReportRenderer
 {
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("de-DE"); // 1.234,56 number format
     private const string Accent = "#405189";
@@ -143,6 +145,98 @@ public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer
                     {
                         c.Item().LineHorizontal(0.5f);
                         c.Item().AlignCenter().Text("Patient").FontSize(8).FontColor(Colors.Grey.Darken1);
+                    });
+                });
+            });
+
+            page.Footer().Element(c => Footer(c, m.PrintedAt, m.PrintedBy));
+        })).GeneratePdf();
+
+    public byte[] RenderLabReport(LabReportModel m) =>
+        Document.Create(doc => doc.Page(page =>
+        {
+            page.Size(PageSizes.A4);
+            page.Margin(36);
+            page.DefaultTextStyle(x => x.FontSize(10));
+
+            page.Header().Element(c => Header(c, m.Header, "LABORATORY REPORT", $"Order #{m.OrderId}", m.OrderedAt));
+
+            page.Content().PaddingVertical(14).Column(col =>
+            {
+                col.Spacing(12);
+
+                if (!m.IsValidated)
+                {
+                    col.Item().Background(Colors.Orange.Lighten4).Padding(6).AlignCenter()
+                        .Text("PRELIMINARY – results not yet validated").SemiBold().FontColor(Colors.Orange.Darken3);
+                }
+
+                col.Item().Element(c => PatientBlock(c, m.Patient, m.Gender ?? ""));
+
+                col.Item().Row(r =>
+                {
+                    r.RelativeItem().Column(c =>
+                    {
+                        c.Item().Text($"Referring doctor: {m.ReferringDoctor ?? "—"}").FontSize(9);
+                        if (!string.IsNullOrWhiteSpace(m.ClinicalIndication))
+                            c.Item().Text($"Clinical indication: {m.ClinicalIndication}").FontSize(9);
+                    });
+                    r.RelativeItem().AlignRight().Column(c =>
+                    {
+                        c.Item().AlignRight().Text($"Sample collected: {(m.SampleCollectedAt is DateTime s ? s.ToString("dd.MM.yyyy HH:mm") : "—")}").FontSize(9);
+                        if (!string.IsNullOrWhiteSpace(m.SampleBarcodes))
+                            c.Item().AlignRight().Text($"Barcode: {m.SampleBarcodes}").FontSize(9);
+                    });
+                });
+
+                col.Item().Table(table =>
+                {
+                    table.ColumnsDefinition(c =>
+                    {
+                        c.RelativeColumn(5);
+                        c.RelativeColumn(2.5f);
+                        c.RelativeColumn(1.6f);
+                        c.RelativeColumn(2.6f);
+                        c.RelativeColumn(1.6f);
+                    });
+                    table.Header(h =>
+                    {
+                        foreach (var title in new[] { "Test", "Result", "Unit", "Reference range", "Flag" })
+                            h.Cell().Background(Accent).Padding(5).Text(title).FontColor(Colors.White).SemiBold();
+                    });
+
+                    var i = 0;
+                    foreach (var row in m.Rows)
+                    {
+                        var abnormal = row.Flag != LaboratoryResultFlag.Normal;
+                        var bg = row.Flag == LaboratoryResultFlag.Critical ? Colors.Red.Lighten4
+                               : abnormal ? Colors.Orange.Lighten5
+                               : i++ % 2 == 1 ? Colors.Grey.Lighten4 : Colors.White;
+
+                        table.Cell().Background(bg).Padding(5).Text(row.Test);
+                        var value = table.Cell().Background(bg).Padding(5).Text(row.Value);
+                        if (abnormal) value.Bold().FontColor(Colors.Red.Darken2);
+                        table.Cell().Background(bg).Padding(5).Text(row.Unit ?? "");
+                        table.Cell().Background(bg).Padding(5).Text(row.ReferenceRange ?? "");
+                        table.Cell().Background(bg).Padding(5).Text(row.Flag switch
+                        {
+                            LaboratoryResultFlag.High => "↑ High",
+                            LaboratoryResultFlag.Low => "↓ Low",
+                            LaboratoryResultFlag.Critical => "‼ Critical",
+                            _ => ""
+                        }).FontColor(abnormal ? Colors.Red.Darken2 : Colors.Black);
+                    }
+                });
+
+                col.Item().PaddingTop(20).Row(r =>
+                {
+                    r.RelativeItem().Text(m.IsValidated
+                        ? $"Validated by {m.ValidatedBy ?? "—"}{(m.ValidatedAt is DateTime v ? " on " + v.ToString("dd.MM.yyyy HH:mm") : "")}"
+                        : "Not validated").FontSize(9);
+                    r.ConstantItem(180).Column(c =>
+                    {
+                        c.Item().PaddingTop(18).LineHorizontal(0.5f);
+                        c.Item().AlignCenter().Text("Signature / stamp").FontSize(8).FontColor(Colors.Grey.Darken1);
                     });
                 });
             });

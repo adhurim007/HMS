@@ -20,4 +20,8 @@ public sealed class ProductListDto
     public string? Unit { get; init; }
     public decimal? DefaultSalePrice { get; init; }
     public bool IsActive { get; init; }
+    public int? ReorderLevel { get; init; }
+    /// <summary>Quantity in non-expired batches.</summary>
+    public int OnHand { get; init; }
+    public bool IsLowStock => ReorderLevel.HasValue && OnHand <= ReorderLevel.Value;
 }

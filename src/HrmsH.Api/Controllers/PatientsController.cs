@@ -182,7 +182,15 @@ namespace HrmsH.Api.Controllers;
         return Ok(ApiResponse<PatientDto>.Ok(dto));
     }
 
-    [HttpGet("{id:int}")]
+    /// <summary>Chronological history of the patient (visits, appointments, lab, prescriptions, billing).</summary>
+    [HttpGet("{id:int}/timeline")]
+    public async Task<ActionResult<ApiResponse<HrmsH.Application.Patients.Timeline.PatientTimelineDto>>> Timeline([FromRoute] int id)
+    {
+        var dto = await _mediator.Send(new HrmsH.Application.Patients.Timeline.GetPatientTimelineQuery(id));
+        return Ok(ApiResponse<HrmsH.Application.Patients.Timeline.PatientTimelineDto>.Ok(dto));
+    }
+
+        [HttpGet("{id:int}")]
     public async Task<ActionResult<ApiResponse<PatientDto>>> GetById([FromRoute] int id)
     {
         var dto = await _mediator.Send(new GetPatientByIdQuery(id));

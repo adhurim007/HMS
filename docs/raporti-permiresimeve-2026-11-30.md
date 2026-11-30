@@ -190,3 +190,63 @@ Branch-i: `feature/platform-improvements`. Ndërtohet mbi `fix/security-hardenin
 
 ### Migrimet e reja
 - `QueueTickets`. API e aplikon automatikisht në startup.
+
+## 11. Faza 4: timeline, raporti i laboratorit, stoku minimal, rikujtimet, dark mode
+
+### 11.1 Timeline e pacientit (tab i ri te kartela e pacientit, hapet i pari)
+- **Një pamje kronologjike** me vizitat, terminet, porositë e laboratorit, recetat, faturat dhe pagesat. Ngjarjet grupohen sipas muajit dhe filtrohen sipas llojit.
+- **Në krye shfaqen:**
+  - alergjitë (në të kuqe),
+  - numri i vizitave dhe vizita e fundit,
+  - rezultatet jonormale të laboratorit,
+  - borxhi i papaguar,
+  - sëmundjet kronike.
+- **Ngjyrat:** porositë e laboratorit me rezultate kritike shënohen me të kuqe, ato me rezultate jonormale me të verdhë.
+- **Të dhënat financiare** (faturat, pagesat, borxhi) i shohin vetëm financa, recepsioni dhe adminët. Doktori sheh vetëm historinë klinike.
+- **API:** `GET /api/patients/{id}/timeline`.
+
+### 11.2 Raporti PDF i laboratorit
+- `GET /api/laboratory/orders/{id}/report`. Përmban:
+  - të dhënat e pacientit, mjekun referues dhe indikacionin klinik;
+  - kampionin (koha e marrjes, barkodi);
+  - tabelën e rezultateve, me vlerat jonormale të theksuara (↑ High, ↓ Low, ‼ Critical);
+  - validimin dhe vendin për nënshkrim.
+- Porositë e pavalidueshme ende dalin me shiritin **"PRELIMINARY"**.
+- **Rregullim sigurie:** printimi i vjetër në faqen e laboratorit ndërtonte HTML me `document.write` nga vlera të pa-escape-uara (rrezik XSS) dhe tregonte vetëm ID-në e pacientit. U zëvendësua me PDF-në nga serveri.
+
+### 11.3 Farmacia: niveli minimal i stokut
+- **Fusha e re "Reorder level"** te produkti, me validim (≥ 0). Edhe çmimi i shitjes duhet tani të jetë ≥ 0.
+- **Lista e produkteve** tregon sasinë në stok, duke llogaritur vetëm batch-et e paskaduara, dhe etiketën **"Low"** kur sasia bie në nivelin minimal ose poshtë tij.
+- **Dashboard-i i farmacisë** tregon numrin e produkteve nën nivelin minimal.
+
+### 11.4 Rikujtimet për terminet (email)
+- **Puna në sfond** (`AppointmentReminderWorker`):
+  - çdo 10 minuta krijon rikujtime për terminet e nesërme (në pritje ose të konfirmuara) të pacientëve që kanë email;
+  - i dërgon ato përmes SMTP-së.
+- **Outbox (`OutboundMessages`):** çdo mesazh ruhet para dërgimit.
+  - Për një termin nuk krijohet kurrë rikujtim i dyfishtë (indeks unik).
+  - Dështimet riprovohen deri në 3 herë, pastaj mesazhi shënohet "Failed" bashkë me gabimin.
+  - Nëse kanali s'është i konfiguruar, mesazhi shënohet "Skipped".
+- **Teksti i mesazhit** është në shqip: data, ora, mjeku, vendi dhe udhëzimi për anulim.
+- **Monitorimi:** `GET /api/messages` (adminët) dhe `POST /api/messages/run-reminders` për ekzekutim manual.
+- **Është i çaktivizuar si parazgjedhje**, sepse dërgon email te pacientët. Për ta aktivizuar:
+  ```
+  dotnet user-secrets set "Reminders:Enabled" "true" --project src/HrmsH.Api
+  dotnet user-secrets set "Messaging:Smtp:Host" "smtp.example.com" --project src/HrmsH.Api
+  dotnet user-secrets set "Messaging:Smtp:From" "klinika@example.com" --project src/HrmsH.Api
+  dotnet user-secrets set "Messaging:Smtp:User" "..." --project src/HrmsH.Api
+  dotnet user-secrets set "Messaging:Smtp:Password" "..." --project src/HrmsH.Api
+  ```
+- **SMS:** ndërfaqja `IMessageSender` është gati për kanalin SMS (p.sh. Infobip/Twilio); mjafton të shtohet një implementim i ri.
+
+### 11.5 Dark mode
+- **Butoni ☾/☀** në topbar e ndërron temën.
+- **Ruajtja:** zgjedhja ruhet në browser. Herën e parë merret tema e sistemit operativ.
+
+### 11.6 Teste dhe migrime
+- **26 teste, të gjitha kalojnë.** Të rejat mbulojnë:
+  - renditjen e timeline-it dhe fshehjen e parave për doktorin;
+  - rikujtimet: vetëm një për termin, dërgimi, "Skipped", riprovat dhe "Failed";
+  - PDF-në e laboratorit;
+  - stokun pa batch-et e skaduara dhe etiketën "Low".
+- **Migrimi i ri:** `RemindersAndReorderLevel`.

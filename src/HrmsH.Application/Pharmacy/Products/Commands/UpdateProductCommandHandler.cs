@@ -23,6 +23,7 @@ public sealed class UpdateProductCommandHandler : IRequestHandler<UpdateProductC
         entity.Strength = request.Strength;
         entity.Unit = request.Unit;
         entity.DefaultSalePrice = request.DefaultSalePrice;
+        entity.ReorderLevel = request.ReorderLevel;
         entity.IsActive = request.IsActive;
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -35,6 +36,7 @@ public sealed class UpdateProductCommandHandler : IRequestHandler<UpdateProductC
             Strength = entity.Strength,
             Unit = entity.Unit,
             DefaultSalePrice = entity.DefaultSalePrice,
+            ReorderLevel = entity.ReorderLevel,
             IsActive = entity.IsActive
         };
     }

@@ -216,6 +216,9 @@
             </form>
             <hr />
             <button type="button" class="btn btn-soft-primary btn-sm me-2" (click)="loadLabPatientHistory(lab.patientId)">Load patient history</button>
+            <button type="button" class="btn btn-soft-info btn-sm me-2" (click)="printLabReport(lab)" [disabled]="lab.results.length === 0">
+              <i class="ri-printer-line"></i> Print report
+            </button>
             <a *ngIf="canOpenBillingFromLab" class="btn btn-soft-success btn-sm" [routerLink]="['/billing']" [queryParams]="{ source: 'laboratory', patientId: lab.patientId }">
               Create invoice
             </a>

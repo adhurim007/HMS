@@ -16,6 +16,10 @@
           <span class="d-none d-xl-inline-block fw-medium">{{ 'layout.brand' | t }}</span>
           @if (isAuthenticated()) {
             <app-global-search></app-global-search>
+            <button type="button" class="btn btn-soft-secondary btn-sm" (click)="toggleTheme()"
+                    [title]="theme === 'dark' ? 'Light mode' : 'Dark mode'" [attr.aria-label]="theme === 'dark' ? 'Light mode' : 'Dark mode'">
+              <i class="fs-16" [class]="theme === 'dark' ? 'ri-sun-line' : 'ri-moon-line'"></i>
+            </button>
             @if (facilities.length) {
               <div class="d-flex flex-column me-2" style="min-width: 240px">
                 <input

@@ -19,8 +19,14 @@ public static class DependencyInjection
 
         services.AddScoped<IDateTime, DateTimeService>();
 
-        services.AddSingleton<HrmsH.Application.Billing.Documents.IBillingDocumentRenderer,
-            HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>();
+        services.AddScoped<HrmsH.Application.Messaging.AppointmentReminderProcessor>();
+        services.AddSingleton<HrmsH.Application.Messaging.IMessageSender, HrmsH.Infrastructure.Messaging.SmtpEmailSender>();
+
+        services.AddSingleton<HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>();
+        services.AddSingleton<HrmsH.Application.Billing.Documents.IBillingDocumentRenderer>(sp =>
+            sp.GetRequiredService<HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>());
+        services.AddSingleton<HrmsH.Application.Diagnostics.Documents.ILabReportRenderer>(sp =>
+            sp.GetRequiredService<HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>());
 
         return services;
     }

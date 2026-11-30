@@ -10,4 +10,5 @@ public sealed record UpdateProductCommand(
     string? Strength,
     string? Unit,
     decimal? DefaultSalePrice,
-    bool IsActive) : IRequest<ProductDto>;
+    bool IsActive,
+    int? ReorderLevel = null) : IRequest<ProductDto>;

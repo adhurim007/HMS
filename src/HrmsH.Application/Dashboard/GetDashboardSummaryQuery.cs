@@ -37,6 +37,7 @@ public sealed class DashboardSummaryDto
     public int? BatchesExpiringIn30Days { get; init; }
     public int? ExpiredBatchesWithStock { get; init; }
     public int? PrescriptionsAwaitingDispense { get; init; }
+    public int? LowStockProducts { get; init; }
 
     // Doctor
     public IReadOnlyList<DashboardAppointmentDto>? MyAppointmentsToday { get; init; }
@@ -183,6 +184,10 @@ public sealed class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboa
                     x.QuantityOnHand > 0 && x.ExpiryDate < todayStart, ct),
                 PrescriptionsAwaitingDispense = await _db.Prescriptions.CountAsync(x =>
                     x.Status == Domain.Patients.PrescriptionStatus.Issued, ct),
+                LowStockProducts = await _db.Products.CountAsync(p =>
+                    p.IsActive && p.ReorderLevel != null &&
+                    (p.Batches.Where(b => b.ExpiryDate == null || b.ExpiryDate >= todayStart)
+                        .Sum(b => (int?)b.QuantityOnHand) ?? 0) <= p.ReorderLevel, ct),
             });
         }
 
@@ -238,6 +243,7 @@ public sealed class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboa
         BatchesExpiringIn30Days = extra.BatchesExpiringIn30Days ?? baseDto.BatchesExpiringIn30Days,
         ExpiredBatchesWithStock = extra.ExpiredBatchesWithStock ?? baseDto.ExpiredBatchesWithStock,
         PrescriptionsAwaitingDispense = extra.PrescriptionsAwaitingDispense ?? baseDto.PrescriptionsAwaitingDispense,
+        LowStockProducts = extra.LowStockProducts ?? baseDto.LowStockProducts,
         MyAppointmentsToday = extra.MyAppointmentsToday ?? baseDto.MyAppointmentsToday,
         HasOpenCashShift = extra.HasOpenCashShift ?? baseDto.HasOpenCashShift,
     };

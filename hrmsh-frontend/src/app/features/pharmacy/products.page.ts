@@ -35,6 +35,7 @@ export class PharmacyProductsPage implements OnInit {
     strength: [''],
     unit: [''],
     defaultSalePrice: [0],
+    reorderLevel: [null as number | null],
     isActive: [true],
   });
 
@@ -104,6 +105,7 @@ export class PharmacyProductsPage implements OnInit {
       strength: '',
       unit: '',
       defaultSalePrice: 0,
+      reorderLevel: null,
       isActive: true,
     });
   }
@@ -117,6 +119,7 @@ export class PharmacyProductsPage implements OnInit {
       strength: '',
       unit: p.unit ?? '',
       defaultSalePrice: p.defaultSalePrice ?? 0,
+      reorderLevel: (p as any).reorderLevel ?? null,
       isActive: p.isActive,
     });
   }
@@ -143,6 +146,10 @@ export class PharmacyProductsPage implements OnInit {
             v.defaultSalePrice != null
               ? Number(v.defaultSalePrice)
               : null,
+          reorderLevel:
+            v.reorderLevel != null && String(v.reorderLevel) !== ''
+              ? Number(v.reorderLevel)
+              : null,
         })
         .subscribe({
           next: () => {
@@ -160,6 +167,10 @@ export class PharmacyProductsPage implements OnInit {
           defaultSalePrice:
             v.defaultSalePrice != null
               ? Number(v.defaultSalePrice)
+              : null,
+          reorderLevel:
+            v.reorderLevel != null && String(v.reorderLevel) !== ''
+              ? Number(v.reorderLevel)
               : null,
           isActive: !!v.isActive,
         })

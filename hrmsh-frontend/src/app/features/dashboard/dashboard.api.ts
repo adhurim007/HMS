@@ -70,6 +70,7 @@ export interface DashboardSummaryDto {
   batchesExpiringIn30Days?: number | null;
   expiredBatchesWithStock?: number | null;
   prescriptionsAwaitingDispense?: number | null;
+  lowStockProducts?: number | null;
   myAppointmentsToday?: DashboardAppointmentDto[] | null;
   hasOpenCashShift?: boolean | null;
 }

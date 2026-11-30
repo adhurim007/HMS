@@ -1,3 +1,4 @@
+import { PdfService } from '../../core/services/pdf.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
@@ -103,6 +104,7 @@ export class DiagnosticsPage implements OnInit {
   ];
 
   constructor(
+    private readonly pdf: PdfService,
     private readonly diagnostics: DiagnosticsService,
     private readonly patientsService: PatientsService,
     private readonly doctorsService: DoctorsService,
@@ -599,27 +601,11 @@ export class DiagnosticsPage implements OnInit {
     this.patientLabHistory = [];
   }
 
+  /** Opens the server-generated PDF report (patient details, flags, validation, PRELIMINARY banner). */
   printLabReport(order: LaboratoryOrderDto): void {
-    const rows = order.results
-      .map((r) => {
-        const item = order.items.find((i) => i.id === r.laboratoryOrderItemId);
-        return `<tr><td>${item?.testName ?? r.laboratoryOrderItemId}</td><td>${r.value}</td><td>${r.unit ?? '-'}</td><td>${r.referenceRange ?? '-'}</td><td>${r.flag}</td></tr>`;
-      })
-      .join('');
-
-    const win = window.open('', '_blank', 'width=900,height=700');
-    if (!win) return;
-    win.document.write(`
-      <html><head><title>Laboratory Report #${order.id}</title>
-      <style>body { font-family: Arial, sans-serif; margin: 24px; color: #1f2937; } table { width: 100%; border-collapse: collapse; margin-top: 12px; } th, td { border: 1px solid #d1d5db; padding: 8px; text-align: left; }</style>
-      </head><body><h1>Laboratory Report</h1>
-      <div>Order ID: #${order.id}<br/>Patient ID: ${order.patientId}<br/>Date: ${new Date(order.orderedAt).toLocaleString()}<br/>Status: ${order.status}</div>
-      <table><thead><tr><th>Test</th><th>Value</th><th>Unit</th><th>Reference</th><th>Flag</th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="5">No results entered.</td></tr>'}</tbody></table>
-      </body></html>`);
-    win.document.close();
-    win.focus();
-    setTimeout(() => win.print(), 200);
+    this.pdf.labReport(order.id).subscribe({
+      error: () => alert('Could not generate the laboratory report.'),
+    });
   }
 
   get canValidateLabResults(): boolean {

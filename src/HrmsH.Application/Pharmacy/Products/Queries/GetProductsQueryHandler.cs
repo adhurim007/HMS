@@ -13,6 +13,7 @@ public sealed class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, 
 
     public async Task<PagedResult<ProductListDto>> Handle(GetProductsQuery request, CancellationToken cancellationToken)
     {
+        var today = DateTime.UtcNow.Date;
         var query = _db.Products.AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(request.Search))
@@ -42,7 +43,11 @@ public sealed class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, 
                 GenericName = x.GenericName,
                 Unit = x.Unit,
                 DefaultSalePrice = x.DefaultSalePrice,
-                IsActive = x.IsActive
+                IsActive = x.IsActive,
+                ReorderLevel = x.ReorderLevel,
+                OnHand = x.Batches
+                    .Where(b => b.ExpiryDate == null || b.ExpiryDate >= today)
+                    .Sum(b => (int?)b.QuantityOnHand) ?? 0
             })
             .ToListAsync(cancellationToken);
 

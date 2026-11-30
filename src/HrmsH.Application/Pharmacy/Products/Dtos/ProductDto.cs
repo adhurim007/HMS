@@ -9,5 +9,6 @@ public sealed class ProductDto
     public string? Strength { get; init; }
     public string? Unit { get; init; }
     public decimal? DefaultSalePrice { get; init; }
+    public int? ReorderLevel { get; init; }
     public bool IsActive { get; init; }
 }

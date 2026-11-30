@@ -36,6 +36,10 @@ export class PdfService {
     return this.open(`Invoices/${invoiceId}/pdf`);
   }
 
+  labReport(orderId: number): Observable<Blob> {
+    return this.open(`Laboratory/orders/${orderId}/report`);
+  }
+
   receipt(paymentId: number): Observable<Blob> {
     return this.open(`Payments/${paymentId}/receipt`);
   }
