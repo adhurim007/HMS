@@ -1,6 +1,7 @@
 using HrmsH.Application.Abstractions;
 using HrmsH.Application.Common.Models;
 using HrmsH.Application.Patients.Dtos;
+using HrmsH.Application.Common.Security;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,10 +10,12 @@ namespace HrmsH.Application.Patients.Queries;
 public sealed class GetPatientsQueryHandler : IRequestHandler<GetPatientsQuery, PagedResult<PatientDto>>
 {
     private readonly IHrmsDbContext _db;
+    private readonly ICurrentClinician _clinician;
 
-    public GetPatientsQueryHandler(IHrmsDbContext db)
+    public GetPatientsQueryHandler(IHrmsDbContext db, ICurrentClinician clinician)
     {
         _db = db;
+        _clinician = clinician;
     }
 
     public async Task<PagedResult<PatientDto>> Handle(GetPatientsQuery request, CancellationToken cancellationToken)
@@ -20,6 +23,15 @@ public sealed class GetPatientsQueryHandler : IRequestHandler<GetPatientsQuery, 
         var p = request.Pagination;
 
         var query = _db.Patients.AsNoTracking();
+
+        // Doctor-only users see the patients they have seen or are booked to see (a subquery, not an id list in memory).
+        if (await _clinician.ScopeAsync(cancellationToken) is { } me)
+        {
+            var staffId = me.StaffMemberId;
+            query = query.Where(x =>
+                _db.Visits.Any(v => v.PatientId == x.Id && v.DoctorId == staffId) ||
+                _db.Appointments.Any(a => a.PatientId == x.Id && a.DoctorId == staffId));
+        }
 
         if (!string.IsNullOrWhiteSpace(p.Search))
         {

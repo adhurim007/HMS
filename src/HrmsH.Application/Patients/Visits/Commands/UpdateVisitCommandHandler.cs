@@ -3,6 +3,7 @@ using HrmsH.Application.Common.Exceptions;
 using HrmsH.Application.Common.Interfaces;
 using HrmsH.Application.Patients.Visits.Dtos;
 using HrmsH.Domain.Patients;
+using HrmsH.Application.Common.Security;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,10 +12,12 @@ namespace HrmsH.Application.Patients.Visits.Commands;
 public sealed class UpdateVisitCommandHandler : IRequestHandler<UpdateVisitCommand, VisitDto>
 {
     private readonly IHrmsDbContext _db;
+    private readonly ICurrentClinician _clinician;
     private readonly IFacilityContextService _facilityContext;
 
-    public UpdateVisitCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext)
+    public UpdateVisitCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext, ICurrentClinician clinician)
     {
+        _clinician = clinician;
         _db = db;
         _facilityContext = facilityContext;
     }
@@ -24,6 +27,10 @@ public sealed class UpdateVisitCommandHandler : IRequestHandler<UpdateVisitComma
         var entity = await _db.Visits.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
         if (entity is null)
             throw new NotFoundException("Visit not found.");
+
+        await _clinician.EnsureOwnsAsync(entity.DoctorId, "visit", cancellationToken);
+        if (await _clinician.ScopeAsync(cancellationToken) is { } me)
+            request = request with { DoctorId = me.StaffMemberId };
 
         var facilityId = request.FacilityId ?? _facilityContext.ActiveFacilityId ?? entity.FacilityId;
         if (request.DoctorId.HasValue && facilityId.HasValue)

@@ -1,6 +1,7 @@
 using HrmsH.Application.Abstractions;
 using HrmsH.Application.Common.Models;
 using HrmsH.Application.Common.Interfaces;
+using HrmsH.Application.Common.Security;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,16 +10,21 @@ namespace HrmsH.Application.Patients.Visits.Queries;
 public sealed class GetVisitsQueryHandler : IRequestHandler<GetVisitsQuery, PagedResult<VisitListDto>>
 {
     private readonly IHrmsDbContext _db;
+    private readonly ICurrentClinician _clinician;
     private readonly IFacilityContextService _facilityContext;
 
-    public GetVisitsQueryHandler(IHrmsDbContext db, IFacilityContextService facilityContext)
+    public GetVisitsQueryHandler(IHrmsDbContext db, IFacilityContextService facilityContext, ICurrentClinician clinician)
     {
+        _clinician = clinician;
         _db = db;
         _facilityContext = facilityContext;
     }
 
     public async Task<PagedResult<VisitListDto>> Handle(GetVisitsQuery request, CancellationToken cancellationToken)
     {
+        var doctorFilter = request.DoctorId;
+        if (await _clinician.ScopeAsync(cancellationToken) is { } me) doctorFilter = me.StaffMemberId;
+
         var query = _db.Visits.AsNoTracking();
         var effectiveFacilityId = request.FacilityId ?? _facilityContext.ActiveFacilityId;
         if (effectiveFacilityId.HasValue)
@@ -26,8 +32,8 @@ public sealed class GetVisitsQueryHandler : IRequestHandler<GetVisitsQuery, Page
 
         if (request.PatientId.HasValue)
             query = query.Where(x => x.PatientId == request.PatientId.Value);
-        if (request.DoctorId.HasValue)
-            query = query.Where(x => x.DoctorId == request.DoctorId.Value);
+        if (doctorFilter is int doctorId)
+            query = query.Where(x => x.DoctorId == doctorId);
         if (request.From.HasValue)
             query = query.Where(x => x.VisitDate >= request.From.Value);
         if (request.To.HasValue)

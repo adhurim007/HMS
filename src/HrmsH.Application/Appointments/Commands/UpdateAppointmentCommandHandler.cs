@@ -3,6 +3,7 @@ using HrmsH.Application.Appointments.Dtos;
 using HrmsH.Application.Common.Interfaces;
 using HrmsH.Application.Common.Exceptions;
 using HrmsH.Domain.Appointments;
+using HrmsH.Application.Common.Security;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,10 +12,12 @@ namespace HrmsH.Application.Appointments.Commands;
 public sealed class UpdateAppointmentCommandHandler : IRequestHandler<UpdateAppointmentCommand, AppointmentDto>
 {
     private readonly IHrmsDbContext _db;
+    private readonly ICurrentClinician _clinician;
     private readonly IFacilityContextService _facilityContext;
 
-    public UpdateAppointmentCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext)
+    public UpdateAppointmentCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext, ICurrentClinician clinician)
     {
+        _clinician = clinician;
         _db = db;
         _facilityContext = facilityContext;
     }
@@ -26,6 +29,12 @@ public sealed class UpdateAppointmentCommandHandler : IRequestHandler<UpdateAppo
 
         if (entity is null)
             throw new NotFoundException("Appointment not found.");
+
+        await _clinician.EnsureOwnsAsync(entity.DoctorId, "appointment", cancellationToken);
+        if (await _clinician.ScopeAsync(cancellationToken) is { } me)
+            request = request with { DoctorId = me.StaffMemberId, DepartmentId = me.DepartmentId };
+        if (entity.Status is AppointmentStatus.Completed or AppointmentStatus.Cancelled)
+            throw new InvalidOperationException($"A {entity.Status.ToString().ToLowerInvariant()} appointment can no longer be changed.");
 
         var effectiveScheduledEnd = request.ScheduledEnd;
         var minDurationMinutes = 30;

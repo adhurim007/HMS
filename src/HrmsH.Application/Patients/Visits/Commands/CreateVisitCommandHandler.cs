@@ -3,6 +3,7 @@ using HrmsH.Application.Common.Exceptions;
 using HrmsH.Application.Common.Interfaces;
 using HrmsH.Application.Patients.Visits.Dtos;
 using HrmsH.Domain.Patients;
+using HrmsH.Application.Common.Security;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,16 +12,21 @@ namespace HrmsH.Application.Patients.Visits.Commands;
 public sealed class CreateVisitCommandHandler : IRequestHandler<CreateVisitCommand, VisitDto>
 {
     private readonly IHrmsDbContext _db;
+    private readonly ICurrentClinician _clinician;
     private readonly IFacilityContextService _facilityContext;
 
-    public CreateVisitCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext)
+    public CreateVisitCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext, ICurrentClinician clinician)
     {
+        _clinician = clinician;
         _db = db;
         _facilityContext = facilityContext;
     }
 
     public async Task<VisitDto> Handle(CreateVisitCommand request, CancellationToken cancellationToken)
     {
+        if (await _clinician.ScopeAsync(cancellationToken) is { } me)
+            request = request with { DoctorId = me.StaffMemberId };
+
         var patientExists = await _db.Patients.AnyAsync(x => x.Id == request.PatientId, cancellationToken);
         if (!patientExists)
             throw new NotFoundException("Patient not found.");

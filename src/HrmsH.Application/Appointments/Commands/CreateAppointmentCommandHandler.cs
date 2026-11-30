@@ -3,6 +3,7 @@ using HrmsH.Application.Appointments.Dtos;
 using HrmsH.Application.Common.Interfaces;
 using HrmsH.Application.Common.Exceptions;
 using HrmsH.Domain.Appointments;
+using HrmsH.Application.Common.Security;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,16 +12,22 @@ namespace HrmsH.Application.Appointments.Commands;
 public sealed class CreateAppointmentCommandHandler : IRequestHandler<CreateAppointmentCommand, AppointmentDto>
 {
     private readonly IHrmsDbContext _db;
+    private readonly ICurrentClinician _clinician;
     private readonly IFacilityContextService _facilityContext;
 
-    public CreateAppointmentCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext)
+    public CreateAppointmentCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext, ICurrentClinician clinician)
     {
+        _clinician = clinician;
         _db = db;
         _facilityContext = facilityContext;
     }
 
     public async Task<AppointmentDto> Handle(CreateAppointmentCommand request, CancellationToken cancellationToken)
     {
+        // A doctor-only user books into their own diary and department.
+        if (await _clinician.ScopeAsync(cancellationToken) is { } me)
+            request = request with { DoctorId = me.StaffMemberId, DepartmentId = me.DepartmentId };
+
         var patientExists = await _db.Patients
             .AnyAsync(x => x.Id == request.PatientId, cancellationToken);
 

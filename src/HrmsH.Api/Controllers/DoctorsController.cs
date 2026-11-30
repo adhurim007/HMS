@@ -1,152 +1,42 @@
 using HrmsH.Api.Models;
-using HrmsH.Application.Abstractions;
-using HrmsH.Application.Common.Interfaces;
 using HrmsH.Application.Common.Models;
-using HrmsH.Application.Staff.Commands;
+using HrmsH.Application.Staff.Doctors;
 using HrmsH.Application.Staff.Doctors.Commands;
-using HrmsH.Application.Staff.Doctors.Queries;
 using HrmsH.Application.Staff.Doctors.Dtos;
+using HrmsH.Application.Staff.Doctors.Queries;
 using HrmsH.Application.Staff.Dtos;
-using HrmsH.Domain.Staff;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using HrmsH.Infrastructure.Persistence;
 
 namespace HrmsH.Api.Controllers;
 
+/// <summary>
+/// Doctors: profile, visit settings, weekly schedule and bookable slots. Requests about one doctor implement
+/// IDoctorOwnedRequest, so a doctor-only user can read and change only their own (DoctorOwnershipBehavior).
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Doctor,Reception")]
 public sealed class DoctorsController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly UserManager<ApplicationUser> _userManager;
-    private readonly RoleManager<ApplicationRole> _roleManager;
-    private readonly ICurrentUserService _currentUser;
-    private readonly IHrmsDbContext _db;
 
-    public DoctorsController(
-        IMediator mediator,
-        UserManager<ApplicationUser> userManager,
-        RoleManager<ApplicationRole> roleManager,
-        ICurrentUserService currentUser,
-        IHrmsDbContext db)
-    {
-        _mediator = mediator;
-        _userManager = userManager;
-        _roleManager = roleManager;
-        _currentUser = currentUser;
-        _db = db;
-    }
+    public DoctorsController(IMediator mediator) => _mediator = mediator;
 
     /// <summary>Current logged-in doctor's profile (for appointment form: self + department).</summary>
     [HttpGet("me")]
     [Authorize(Roles = "Doctor")]
-    public async Task<ActionResult<ApiResponse<DoctorMeDto>>> GetMe()
-    {
-        if (_currentUser.UserId is not int uid)
-            return NotFound(ApiResponse<DoctorMeDto>.Fail("User not found."));
+    public async Task<ActionResult<ApiResponse<DoctorMeDto>>> GetMe(CancellationToken ct) =>
+        Ok(ApiResponse<DoctorMeDto>.Ok(await _mediator.Send(new GetCurrentDoctorQuery(), ct)));
 
-        var staff = await _db.StaffMembers
-            .AsNoTracking()
-            .Where(s => s.UserId == uid && s.StaffType == StaffType.Doctor)
-            .Select(s => new { s.Id, s.FullName, s.DepartmentId })
-            .FirstOrDefaultAsync();
-
-        if (staff is null)
-            return NotFound(ApiResponse<DoctorMeDto>.Fail("Current user is not a doctor."));
-
-        string? departmentName = null;
-        if (staff.DepartmentId is int depId)
-        {
-            departmentName = await _db.Departments
-                .AsNoTracking()
-                .Where(d => d.Id == depId)
-                .Select(d => d.Name)
-                .FirstOrDefaultAsync();
-        }
-
-        return Ok(ApiResponse<DoctorMeDto>.Ok(new DoctorMeDto
-        {
-            StaffMemberId = staff.Id,
-            FullName = staff.FullName,
-            DepartmentId = staff.DepartmentId,
-            DepartmentName = departmentName
-        }));
-    }
-
-    /// <summary>Create a new doctor and an Identity account (Doctor role) so they can sign in.</summary>
+    /// <summary>Creates a doctor with a sign-in account (Doctor role) in one transaction.</summary>
     [HttpPost("with-account")]
     [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager")]
-    public async Task<ActionResult<ApiResponse<DoctorDto>>> CreateDoctorWithAccount(
-        [FromBody] CreateDoctorWithAccountRequest request)
+    public async Task<ActionResult<ApiResponse<DoctorDto>>> CreateDoctorWithAccount([FromBody] CreateDoctorWithAccountCommand command, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
-            return BadRequest(ApiResponse<DoctorDto>.Fail("Email and password are required."));
-
-        var existingUser = await _userManager.FindByEmailAsync(request.Email.Trim());
-        if (existingUser is not null)
-            return BadRequest(ApiResponse<DoctorDto>.Fail("A user with this email already exists."));
-
-        var user = new ApplicationUser
-        {
-            UserName = request.Email.Trim(),
-            Email = request.Email.Trim()
-        };
-        if (_currentUser.IsSuperAdmin)
-        {
-            if (request.FacilityId is int facilityIdForSuper)
-            {
-                user.HospitalId = await _db.Facilities
-                    .AsNoTracking()
-                    .Where(f => f.Id == facilityIdForSuper)
-                    .Select(f => (int?)f.HospitalId)
-                    .FirstOrDefaultAsync();
-            }
-        }
-        else
-        {
-            user.HospitalId = await _db.Facilities
-                .AsNoTracking()
-                .Where(f => f.Id == request.FacilityId && f.HospitalId == _currentUser.HospitalId)
-                .Select(f => (int?)f.HospitalId)
-                .FirstOrDefaultAsync();
-            if (user.HospitalId is null)
-                return BadRequest(ApiResponse<DoctorDto>.Fail("Invalid facility for your hospital scope."));
-        }
-        var createResult = await _userManager.CreateAsync(user, request.Password);
-        if (!createResult.Succeeded)
-            return BadRequest(ApiResponse<DoctorDto>.Fail("Failed to create account.", createResult.Errors));
-
-        const string doctorRole = "Doctor";
-        if (await _roleManager.RoleExistsAsync(doctorRole))
-        {
-            var roleResult = await _userManager.AddToRoleAsync(user, doctorRole);
-            if (!roleResult.Succeeded)
-                return BadRequest(ApiResponse<DoctorDto>.Fail("Failed to assign Doctor role.", roleResult.Errors));
-        }
-
-        var staffCommand = new CreateStaffMemberCommand(
-            request.FullName.Trim(),
-            StaffType.Doctor,
-            string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim(),
-            request.Email.Trim(),
-            request.DepartmentId,
-            user.Id,
-            request.FacilityId is int facilityId ? new[] { facilityId } : null);
-
-        var staffDto = await _mediator.Send(staffCommand);
-        var profileCommand = new UpsertDoctorProfileCommand(
-            staffDto.Id,
-            string.IsNullOrWhiteSpace(request.Specialty) ? null : request.Specialty.Trim(),
-            string.IsNullOrWhiteSpace(request.LicenseNumber) ? null : request.LicenseNumber.Trim());
-
-        var doctorDto = await _mediator.Send(profileCommand);
-        return CreatedAtAction(nameof(GetById), new { staffMemberId = doctorDto.StaffMemberId },
-            ApiResponse<DoctorDto>.Ok(doctorDto));
+        var dto = await _mediator.Send(command, ct);
+        return CreatedAtAction(nameof(GetById), new { staffMemberId = dto.StaffMemberId }, ApiResponse<DoctorDto>.Ok(dto));
     }
 
     [HttpGet]
@@ -157,198 +47,65 @@ public sealed class DoctorsController : ControllerBase
         [FromQuery] bool sortDesc = false,
         [FromQuery] string? search = null,
         [FromQuery] int? departmentId = null,
-        [FromQuery] bool? isActive = null)
+        [FromQuery] bool? isActive = null,
+        CancellationToken ct = default)
     {
         var result = await _mediator.Send(new GetDoctorsQuery(
-            new PaginationParams
-            {
-                PageNumber = pageNumber,
-                PageSize = pageSize,
-                SortBy = sortBy,
-                SortDesc = sortDesc,
-                Search = search
-            },
-            departmentId,
-            isActive));
-
-        return Ok(new PagedApiResponse<DoctorDto>
-        {
-            Success = true,
-            Items = result.Items,
-            TotalCount = result.TotalCount
-        });
+            new PaginationParams { PageNumber = pageNumber, PageSize = pageSize, SortBy = sortBy, SortDesc = sortDesc, Search = search },
+            departmentId, isActive), ct);
+        return Ok(new PagedApiResponse<DoctorDto> { Success = true, Items = result.Items, TotalCount = result.TotalCount });
     }
 
     [HttpGet("{staffMemberId:int}")]
-    public async Task<ActionResult<ApiResponse<DoctorDto>>> GetById(int staffMemberId)
-    {
-        var dto = await _mediator.Send(new GetDoctorByIdQuery(staffMemberId));
-        return Ok(ApiResponse<DoctorDto>.Ok(dto));
-    }
+    public async Task<ActionResult<ApiResponse<DoctorDto>>> GetById(int staffMemberId, CancellationToken ct) =>
+        Ok(ApiResponse<DoctorDto>.Ok(await _mediator.Send(new GetDoctorByIdQuery(staffMemberId), ct)));
 
     [HttpPost("{staffMemberId:int}/profile")]
-    public async Task<ActionResult<ApiResponse<DoctorDto>>> UpsertProfile(
-        int staffMemberId,
-        [FromBody] UpsertDoctorProfileCommand body)
+    public async Task<ActionResult<ApiResponse<DoctorDto>>> UpsertProfile(int staffMemberId, [FromBody] UpsertDoctorProfileCommand body, CancellationToken ct)
     {
         if (staffMemberId != body.StaffMemberId)
             return BadRequest(ApiResponse<DoctorDto>.Fail("Route staffMemberId does not match body."));
-
-        var dto = await _mediator.Send(body);
-        return Ok(ApiResponse<DoctorDto>.Ok(dto));
+        return Ok(ApiResponse<DoctorDto>.Ok(await _mediator.Send(body, ct)));
     }
 
     /// <summary>Get doctor's visit settings (min duration minutes).</summary>
     [HttpGet("{staffMemberId:int}/visit-settings")]
-    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Doctor,Reception")]
-    public async Task<ActionResult<ApiResponse<DoctorVisitSettingsDto?>>> GetVisitSettings(
-        int staffMemberId,
-        CancellationToken cancellationToken)
-    {
-        // Doctors can only access their own schedule settings.
-        if (User.IsInRole("Doctor") && !User.IsInRole("SuperAdmin") && _currentUser.UserId is int uid)
-        {
-            var staffId = await _db.StaffMembers
-                .AsNoTracking()
-                .Where(s => s.UserId == uid && s.StaffType == StaffType.Doctor)
-                .Select(s => s.Id)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (staffId != staffMemberId)
-                return Forbid();
-        }
-
-        var dto = await _mediator.Send(
-            new GetDoctorVisitSettingsByDoctorIdQuery(staffMemberId),
-            cancellationToken);
-
-        return Ok(ApiResponse<DoctorVisitSettingsDto?>.Ok(dto));
-    }
+    public async Task<ActionResult<ApiResponse<DoctorVisitSettingsDto?>>> GetVisitSettings(int staffMemberId, CancellationToken ct) =>
+        Ok(ApiResponse<DoctorVisitSettingsDto?>.Ok(await _mediator.Send(new GetDoctorVisitSettingsByDoctorIdQuery(staffMemberId), ct)));
 
     /// <summary>Upsert doctor's visit settings (min duration minutes).</summary>
     [HttpPost("{staffMemberId:int}/visit-settings")]
-    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Doctor,Reception")]
     public async Task<ActionResult<ApiResponse<DoctorVisitSettingsDto>>> UpsertVisitSettings(
-        int staffMemberId,
-        [FromBody] UpsertDoctorVisitSettingsCommand body,
-        CancellationToken cancellationToken)
+        int staffMemberId, [FromBody] UpsertDoctorVisitSettingsCommand body, CancellationToken ct)
     {
         if (staffMemberId != body.StaffMemberId)
             return BadRequest(ApiResponse<DoctorVisitSettingsDto>.Fail("Route staffMemberId does not match body.StaffMemberId."));
-
-        // Doctors can only access their own schedule settings.
-        if (User.IsInRole("Doctor") && !User.IsInRole("SuperAdmin") && _currentUser.UserId is int uid)
-        {
-            var staffId = await _db.StaffMembers
-                .AsNoTracking()
-                .Where(s => s.UserId == uid && s.StaffType == StaffType.Doctor)
-                .Select(s => s.Id)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (staffId != staffMemberId)
-                return Forbid();
-        }
-
-        var dto = await _mediator.Send(body with { StaffMemberId = staffMemberId }, cancellationToken);
-        return Ok(ApiResponse<DoctorVisitSettingsDto>.Ok(dto));
+        return Ok(ApiResponse<DoctorVisitSettingsDto>.Ok(await _mediator.Send(body, ct)));
     }
 
     /// <summary>Get doctor's weekly schedule (working days + hours).</summary>
     [HttpGet("{staffMemberId:int}/weekly-schedule")]
-    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Doctor,Reception")]
-    public async Task<ActionResult<ApiResponse<DoctorWeeklyScheduleDto>>> GetWeeklySchedule(
-        int staffMemberId,
-        CancellationToken cancellationToken)
-    {
-        if (User.IsInRole("Doctor") && !User.IsInRole("SuperAdmin") && _currentUser.UserId is int uid)
-        {
-            var staffId = await _db.StaffMembers
-                .AsNoTracking()
-                .Where(s => s.UserId == uid && s.StaffType == StaffType.Doctor)
-                .Select(s => s.Id)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (staffId != staffMemberId)
-                return Forbid();
-        }
-
-        var dto = await _mediator.Send(new GetDoctorWeeklyScheduleByDoctorIdQuery(staffMemberId), cancellationToken);
-        return Ok(ApiResponse<DoctorWeeklyScheduleDto>.Ok(dto));
-    }
+    public async Task<ActionResult<ApiResponse<DoctorWeeklyScheduleDto>>> GetWeeklySchedule(int staffMemberId, CancellationToken ct) =>
+        Ok(ApiResponse<DoctorWeeklyScheduleDto>.Ok(await _mediator.Send(new GetDoctorWeeklyScheduleByDoctorIdQuery(staffMemberId), ct)));
 
     /// <summary>Upsert doctor's weekly schedule (working days + hours).</summary>
     [HttpPost("{staffMemberId:int}/weekly-schedule")]
-    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Doctor,Reception")]
     public async Task<ActionResult<ApiResponse<bool>>> UpsertWeeklySchedule(
-        int staffMemberId,
-        [FromBody] UpsertDoctorWeeklyScheduleCommand body,
-        CancellationToken cancellationToken)
+        int staffMemberId, [FromBody] UpsertDoctorWeeklyScheduleCommand body, CancellationToken ct)
     {
         if (staffMemberId != body.StaffMemberId)
             return BadRequest(ApiResponse<bool>.Fail("Route staffMemberId does not match body.StaffMemberId."));
-
-        if (User.IsInRole("Doctor") && !User.IsInRole("SuperAdmin") && _currentUser.UserId is int uid)
-        {
-            var staffId = await _db.StaffMembers
-                .AsNoTracking()
-                .Where(s => s.UserId == uid && s.StaffType == StaffType.Doctor)
-                .Select(s => s.Id)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (staffId != staffMemberId)
-                return Forbid();
-        }
-
-        var ok = await _mediator.Send(body with { StaffMemberId = staffMemberId }, cancellationToken);
-        return Ok(ApiResponse<bool>.Ok(ok));
+        return Ok(ApiResponse<bool>.Ok(await _mediator.Send(body, ct)));
     }
 
-    /// <summary>Available calendar slots for a doctor in a date range.</summary>
+    /// <summary>Available calendar slots for a doctor in a date range (at most 62 days).</summary>
     [HttpGet("{staffMemberId:int}/available-slots")]
-    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Doctor,Reception")]
     public async Task<ActionResult<ApiResponse<GetDoctorCalendarSlotsDto>>> GetAvailableSlots(
-        int staffMemberId,
-        [FromQuery] DateTime from,
-        [FromQuery] DateTime to,
-        CancellationToken cancellationToken)
+        int staffMemberId, [FromQuery] DateTime from, [FromQuery] DateTime to, CancellationToken ct)
     {
-        if (User.IsInRole("Doctor") && !User.IsInRole("SuperAdmin") && _currentUser.UserId is int uid)
-        {
-            var staffId = await _db.StaffMembers
-                .AsNoTracking()
-                .Where(s => s.UserId == uid && s.StaffType == StaffType.Doctor)
-                .Select(s => s.Id)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (staffId != staffMemberId)
-                return Forbid();
-        }
-
-        var dto = await _mediator.Send(
-            new GetDoctorCalendarSlotsByDoctorIdQuery(staffMemberId, from.Date, to.Date),
-            cancellationToken);
-
-        return Ok(ApiResponse<GetDoctorCalendarSlotsDto>.Ok(dto));
+        if (to < from || (to - from).TotalDays > 62)
+            return BadRequest(ApiResponse<GetDoctorCalendarSlotsDto>.Fail("Choose a range of at most 62 days, ending after it starts."));
+        return Ok(ApiResponse<GetDoctorCalendarSlotsDto>.Ok(
+            await _mediator.Send(new GetDoctorCalendarSlotsByDoctorIdQuery(staffMemberId, from.Date, to.Date), ct)));
     }
 }
-
-public sealed class DoctorMeDto
-{
-    public int StaffMemberId { get; init; }
-    public required string FullName { get; init; }
-    public int? DepartmentId { get; init; }
-    public string? DepartmentName { get; init; }
-}
-
-public sealed class CreateDoctorWithAccountRequest
-{
-    public required string Email { get; init; }
-    public required string Password { get; init; }
-    public required string FullName { get; init; }
-    public string? Phone { get; init; }
-    public int? FacilityId { get; init; }
-    public int? DepartmentId { get; init; }
-    public string? Specialty { get; init; }
-    public string? LicenseNumber { get; init; }
-}
-

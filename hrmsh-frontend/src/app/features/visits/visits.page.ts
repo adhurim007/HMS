@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { apiErrorMessage } from '../../core/utils/api-error';
 import { VisitSummaryFieldsComponent } from './clinical-forms/visit-summary-fields.component';
 import { VisitPediatricsFormComponent } from './clinical-forms/visit-pediatrics-form.component';
 import { VisitGynecologyFormComponent } from './clinical-forms/visit-gynecology-form.component';
@@ -579,10 +580,17 @@ export class VisitsPage implements OnInit {
     }
   }
 
+  /** Matches the API: reception, nurses and the lab may no longer delete visits. */
+  get canDeleteVisit(): boolean {
+    return ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Doctor'].some((r) => this.auth.hasRole(r));
+  }
+
   deleteVisit(v: VisitListDto): void {
     if (!confirm('Delete this visit?')) return;
     this.visitsService.deleteVisit(v.id).subscribe({
       next: () => this.load(),
+      // e.g. "This visit has billed services and cannot be deleted."
+      error: (err) => alert(apiErrorMessage(err)),
     });
   }
 

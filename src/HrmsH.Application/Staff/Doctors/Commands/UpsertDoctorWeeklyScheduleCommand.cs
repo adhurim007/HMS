@@ -11,5 +11,5 @@ public sealed record DoctorWeeklyScheduleDayInput(
 
 public sealed record UpsertDoctorWeeklyScheduleCommand(
     int StaffMemberId,
-    IReadOnlyList<DoctorWeeklyScheduleDayInput> Days) : IRequest<bool>;
+    IReadOnlyList<DoctorWeeklyScheduleDayInput> Days) : IRequest<bool>, HrmsH.Application.Common.Security.IDoctorOwnedRequest;
 

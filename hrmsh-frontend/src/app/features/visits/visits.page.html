@@ -527,9 +527,11 @@
                     <i class="ri-edit-line"></i>
                   </button>
                   <button
+                    *ngIf="canDeleteVisit"
                     type="button"
                     class="btn btn-soft-danger"
                     (click)="deleteVisit(v)"
+                    aria-label="Delete visit"
                   >
                     <i class="ri-delete-bin-line"></i>
                   </button>

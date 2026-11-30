@@ -3,6 +3,7 @@ using HrmsH.Application.Appointments.Dtos;
 using HrmsH.Application.Common.Interfaces;
 using HrmsH.Application.Common.Models;
 using HrmsH.Domain.Appointments;
+using HrmsH.Application.Common.Security;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,10 +12,12 @@ namespace HrmsH.Application.Appointments.Queries;
 public sealed class GetAppointmentsQueryHandler : IRequestHandler<GetAppointmentsQuery, PagedResult<AppointmentDto>>
 {
     private readonly IHrmsDbContext _db;
+    private readonly ICurrentClinician _clinician;
     private readonly IFacilityContextService _facilityContext;
 
-    public GetAppointmentsQueryHandler(IHrmsDbContext db, IFacilityContextService facilityContext)
+    public GetAppointmentsQueryHandler(IHrmsDbContext db, IFacilityContextService facilityContext, ICurrentClinician clinician)
     {
+        _clinician = clinician;
         _db = db;
         _facilityContext = facilityContext;
     }
@@ -22,6 +25,10 @@ public sealed class GetAppointmentsQueryHandler : IRequestHandler<GetAppointment
     public async Task<PagedResult<AppointmentDto>> Handle(GetAppointmentsQuery request, CancellationToken cancellationToken)
     {
         var p = request.Pagination;
+
+        // Doctor-only users always see their own diary, whatever doctor filter was sent.
+        var doctorFilter = request.DoctorId;
+        if (await _clinician.ScopeAsync(cancellationToken) is { } me) doctorFilter = me.StaffMemberId;
 
         var query = _db.Appointments.AsNoTracking();
         var effectiveFacilityId = request.FacilityId ?? _facilityContext.ActiveFacilityId;
@@ -31,7 +38,7 @@ public sealed class GetAppointmentsQueryHandler : IRequestHandler<GetAppointment
         if (request.PatientId is int patientId)
             query = query.Where(x => x.PatientId == patientId);
 
-        if (request.DoctorId is int doctorId)
+        if (doctorFilter is int doctorId)
             query = query.Where(x => x.DoctorId == doctorId);
 
         if (request.DepartmentId is int depId)

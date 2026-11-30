@@ -13,7 +13,10 @@ public static class DependencyInjection
 
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
 
+        services.AddScoped<HrmsH.Application.Common.Security.ICurrentClinician, HrmsH.Application.Common.Security.CurrentClinician>();
+
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(FacilityAccessBehavior<,>));
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(HrmsH.Application.Common.Security.DoctorOwnershipBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
 

@@ -665,3 +665,57 @@ Te `ServicesController`, krijimi, ndryshimi dhe fshirja e shërbimeve (pra **çm
   - kalendari i mjekut (terminet në ditën e duhur);
   - katalogu i shërbimeve.
 - Nuk ka migrim të ri.
+
+## 20. Faza 13: controller-at e mbetur kalojnë në MediatR (me rregullime sigurie)
+
+Pesë controller-at që ende e mbanin logjikën brenda vetes u bënë "përkthyes" të hollë HTTP → MediatR:
+
+| Controller | Para | Pas |
+|---|---|---|
+| `DoctorsController` | 354 | 111 |
+| `PatientsController` | 225 | 75 |
+| `ServicesController` | 206 | 108 |
+| `AppointmentsController` | 176 | 73 |
+| `VisitsController` | 122 | 71 |
+
+### 20.1 Rregulla "mjeku sheh vetëm të dhënat e veta" në një vend
+- Rregulli ishte i kopjuar rreth **15 herë** në controller-a, dhe secila kopje ndryshonte pak nga tjetra. Tani gjendet në një shërbim të vetëm, `ICurrentClinician`, dhe zbatohet brenda handler-ave. Kështu vlen për çdo thirrje, jo vetëm për ato që vijnë nga HTTP.
+- **Gabimi i parë, "fail-open":** një llogari me rolin Doctor pa profil stafi i shihte **të gjithë pacientët dhe të gjitha terminet**, sepse kontrolli e anashkalonte rastin kur nuk gjendej stafi. Tani llogaria merr 403 me mesazhin "Your account is not linked to a staff profile".
+- **Gabimi i dytë, rolet e kombinuara:** një përdorues me rolet Doctor + Reception shihte në frontend pamjen e recepsionit, por backend-i ia kufizonte listën vetëm te terminet e veta. Tani "vetëm mjek" do të thotë rolin Doctor **pa** SuperAdmin, HospitalAdmin, Manager ose Reception, njësoj si në frontend.
+- **Profili, orari, cilësimet e vizitës dhe oraret e lira të mjekut** shënohen me `IDoctorOwnedRequest`, dhe rregullin e zbaton një pipeline behavior (`DoctorOwnershipBehavior`). Më parë profili (specialiteti, licenca) **nuk kontrollohej fare**, kështu që çdo mjek mund ta ndryshonte profilin e një kolegu.
+
+### 20.2 Gabime dhe rreziqe të tjera që u rregulluan
+- **Krijimi i mjekut me llogari** ishte në tri hapa të veçantë: llogaria, stafi, profili. Nëse dështonte hapi i dytë, mbetej një llogari jetime. Tani është një komandë e vetme në një transaksion. Identity përdor të njëjtin DbContext, prandaj edhe llogaria kthehet mbrapsht. Kjo u verifikua në SQL Server: një fjalëkalim i dobët nuk la asnjë mbetje.
+- **Caktimi i shërbimeve për departamente dhe mjekë:** departamentet dhe stafi nuk filtrohen sipas spitalit, kështu që një HospitalAdmin mund të lexonte ose të mbishkruante caktimet e **një spitali tjetër** duke hamendësuar ID-të. Tani spitali kontrollohet në mënyrë eksplicite dhe ID-të e huaja japin 404. Edhe ID-të e shërbimeve që nuk ekzistojnë refuzohen. Ruajtja bëhet me "diff": rreshtat që nuk ndryshojnë mbeten, në vend që të fshihen dhe të krijohen sërish.
+- **Fshirja e vizitave:**
+  - më parë mund ta bënin edhe recepsioni, infermierët dhe laboratori; tani vetëm SuperAdmin, HospitalAdmin, Manager dhe mjeku për vizitat e veta;
+  - vizita nuk fshihet nëse ka shërbime të faturuara, recetë të dhënë ose porosi laboratori;
+  - në frontend butoni fshihet për rolet e tjera, dhe arsyeja e refuzimit shfaqet në ekran.
+- **Statusi i terminit:** një termin "Completed" ose "Cancelled" mund të kthehej në "Pending". Tani këto statuse janë përfundimtare. Edhe vlerat e panjohura të statusit refuzohen, dhe një termin përfundimtar nuk mund të ndryshohet më.
+- **Lista e pacientëve për mjekun:** më parë ngarkonte në memorie të gjitha ID-të e pacientëve dhe i dërgonte në SQL si listë `IN (...)`, gjë që bëhej e rëndë me shumë pacientë. Tani është një nën-query (`EXISTS`) në SQL. Kjo u verifikua në SQL Server.
+- **Faqosja:** `PageSize` nuk kishte kufi, kështu që `?pageSize=1000000` ngarkonte gjithçka. Tani kufiri është 1000, që është sa kërkojnë listat e referencës në frontend. Oraret e lira të mjekut kufizohen në 62 ditë për një kërkesë.
+
+### 20.3 Verifikimi
+- **95 teste**, të gjitha kalojnë; 10 janë të reja:
+  - kufizimi i mjekut, edhe kur kërkon me `doctorId` të një tjetri;
+  - rolet e kombinuara;
+  - "fail-closed" për llogarinë pa staf;
+  - termini, vizita dhe orari i një mjeku tjetër;
+  - statuset përfundimtare;
+  - vizita e faturuar;
+  - kufiri i faqes;
+  - departamenti i spitalit tjetër dhe ruajtja me "diff";
+  - krijimi i mjekut vetëm në spitalin e vet.
+- Me SQL Server (LocalDB), nga fillimi deri në fund:
+  - u krijua një mjek testues me llogari dhe u hyrë me të;
+  - pa asnjë termin, ai shihte 0 pacientë dhe 0 termine, edhe kur kërkonte `doctorId=1`;
+  - termini që rezervoi u kalua automatikisht te vetja, dhe pas kësaj pacienti u shfaq në listën e tij;
+  - termini i një mjeku tjetër, orari i tij dhe fshirja e vizitës së tij u refuzuan me 403;
+  - termini "Completed" nuk u rihap dot;
+  - ID-të e panjohura të departamentit dhe të shërbimit u refuzuan.
+- Build-i i frontend-it për production kaloi pa gabime. Nuk ka migrim të ri.
+
+### 20.4 Çfarë mbetet
+- **`DiagnosticsController`, `DoctorRevenueSharesController`, `MessagesController` dhe `ProfileController`** kanë ende pak logjikë brenda vetes. Janë të vegjël dhe me rrezik të ulët.
+- **Stafi dhe departamentet nuk filtrohen globalisht sipas spitalit**, ashtu siç filtrohen pacientët. Te caktimi i shërbimeve kjo u mbyll me kontrolle eksplicite, por listat e mjekëve dhe të departamenteve duhen parë si hap më vete.
+- **Detajet e pacientit dhe të vizitës:** lista e mjekut është e kufizuar, por hapja e një pacienti ose vizite me ID nuk kufizohet, për të mos bllokuar vazhdimësinë e kujdesit mes kolegëve. Këtë rregull duhet ta vendosë spitali.

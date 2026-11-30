@@ -1,31 +1,22 @@
 using HrmsH.Api.Models;
-using HrmsH.Application.Abstractions;
-using HrmsH.Application.Common.Interfaces;
 using HrmsH.Application.Patients.Visits.Commands;
 using HrmsH.Application.Patients.Visits.Dtos;
 using HrmsH.Application.Patients.Visits.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace HrmsH.Api.Controllers;
 
+/// <summary>Visits. The doctor-ownership rule lives in the handlers (ICurrentClinician).</summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "SuperAdmin,HospitalAdmin,Reception,Doctor,Nurse,Manager,Laboratory")]
 public sealed class VisitsController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly ICurrentUserService _currentUser;
-    private readonly IHrmsDbContext _db;
 
-    public VisitsController(IMediator mediator, ICurrentUserService currentUser, IHrmsDbContext db)
-    {
-        _mediator = mediator;
-        _currentUser = currentUser;
-        _db = db;
-    }
+    public VisitsController(IMediator mediator) => _mediator = mediator;
 
     [HttpGet]
     public async Task<ActionResult<PagedApiResponse<VisitListDto>>> GetList(
@@ -37,86 +28,44 @@ public sealed class VisitsController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         [FromQuery] string? sortBy = null,
-        [FromQuery] bool sortDescending = true)
+        [FromQuery] bool sortDescending = true,
+        CancellationToken ct = default)
     {
-        if (!User.IsInRole("SuperAdmin") && User.IsInRole("Doctor") && _currentUser.UserId is int uid)
-        {
-            var staffId = await _db.StaffMembers
-                .AsNoTracking()
-                .Where(s => s.UserId == uid)
-                .Select(s => s.Id)
-                .FirstOrDefaultAsync();
-            if (staffId != 0)
-                doctorId = staffId;
-        }
-
-        var result = await _mediator.Send(new GetVisitsQuery(facilityId, patientId, doctorId, from, to, page, pageSize, sortBy, sortDescending));
-        return Ok(new PagedApiResponse<VisitListDto>
-        {
-            Success = true,
-            Items = result.Items,
-            TotalCount = result.TotalCount
-        });
+        var result = await _mediator.Send(new GetVisitsQuery(facilityId, patientId, doctorId, from, to,
+            Math.Max(1, page), Math.Clamp(pageSize, 1, 500), sortBy, sortDescending), ct);
+        return Ok(new PagedApiResponse<VisitListDto> { Success = true, Items = result.Items, TotalCount = result.TotalCount });
     }
 
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<ApiResponse<VisitDto>>> GetById([FromRoute] int id)
+    public async Task<ActionResult<ApiResponse<VisitDto>>> GetById([FromRoute] int id, CancellationToken ct)
     {
-        var dto = await _mediator.Send(new GetVisitByIdQuery(id));
-        if (dto is null)
-            return NotFound(ApiResponse<VisitDto>.Fail("Visit not found."));
-        return Ok(ApiResponse<VisitDto>.Ok(dto));
+        var dto = await _mediator.Send(new GetVisitByIdQuery(id), ct);
+        return dto is null
+            ? NotFound(ApiResponse<VisitDto>.Fail("Visit not found."))
+            : Ok(ApiResponse<VisitDto>.Ok(dto));
     }
 
     [HttpPost]
-    public async Task<ActionResult<ApiResponse<VisitDto>>> Create([FromBody] CreateVisitCommand command)
+    public async Task<ActionResult<ApiResponse<VisitDto>>> Create([FromBody] CreateVisitCommand command, CancellationToken ct)
     {
-        if (User.IsInRole("Doctor") && !User.IsInRole("SuperAdmin") && _currentUser.UserId is int uid)
-        {
-            var staffId = await _db.StaffMembers
-                .AsNoTracking()
-                .Where(s => s.UserId == uid)
-                .Select(s => s.Id)
-                .FirstOrDefaultAsync();
-            if (staffId != 0)
-                command = command with { DoctorId = staffId };
-        }
-        var dto = await _mediator.Send(command);
+        var dto = await _mediator.Send(command, ct);
         return CreatedAtAction(nameof(GetById), new { id = dto.Id }, ApiResponse<VisitDto>.Ok(dto));
     }
 
     [HttpPut("{id:int}")]
-    public async Task<ActionResult<ApiResponse<VisitDto>>> Update([FromRoute] int id, [FromBody] UpdateVisitCommand command)
+    public async Task<ActionResult<ApiResponse<VisitDto>>> Update([FromRoute] int id, [FromBody] UpdateVisitCommand command, CancellationToken ct)
     {
         if (id != command.Id)
             return BadRequest(ApiResponse<VisitDto>.Fail("Route id does not match body id."));
-        if (User.IsInRole("Doctor") && !User.IsInRole("SuperAdmin") && _currentUser.UserId is int uid)
-        {
-            var staffId = await _db.StaffMembers
-                .AsNoTracking()
-                .Where(s => s.UserId == uid)
-                .Select(s => s.Id)
-                .FirstOrDefaultAsync();
-            if (staffId != 0)
-            {
-                var existingDoctorId = await _db.Visits
-                    .AsNoTracking()
-                    .Where(v => v.Id == id)
-                    .Select(v => (int?)v.DoctorId)
-                    .FirstOrDefaultAsync();
-                if (existingDoctorId.HasValue && existingDoctorId.Value != staffId)
-                    return Forbid();
-                command = command with { DoctorId = staffId };
-            }
-        }
-        var dto = await _mediator.Send(command);
-        return Ok(ApiResponse<VisitDto>.Ok(dto));
+        return Ok(ApiResponse<VisitDto>.Ok(await _mediator.Send(command, ct)));
     }
 
+    /// <summary>Soft-deletes a visit (refused when it has billed services, a dispensed prescription or lab orders).</summary>
     [HttpDelete("{id:int}")]
-    public async Task<ActionResult<ApiResponse<object>>> Delete([FromRoute] int id)
+    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Doctor")]
+    public async Task<ActionResult<ApiResponse<object>>> Delete([FromRoute] int id, CancellationToken ct)
     {
-        await _mediator.Send(new DeleteVisitCommand(id));
+        await _mediator.Send(new DeleteVisitCommand(id), ct);
         return Ok(ApiResponse<object>.Ok(new { }));
     }
 }

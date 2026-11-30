@@ -1,14 +1,11 @@
 using HrmsH.Api.Models;
-using HrmsH.Application.Abstractions;
 using HrmsH.Application.Billing.Dtos;
 using HrmsH.Application.Billing.Services.Commands;
+using HrmsH.Application.Billing.Services;
 using HrmsH.Application.Billing.Services.Queries;
-using HrmsH.Application.Common.Interfaces;
-using HrmsH.Domain.Billing;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace HrmsH.Api.Controllers;
 
@@ -18,15 +15,8 @@ namespace HrmsH.Api.Controllers;
 public sealed class ServicesController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly IHrmsDbContext _db;
-    private readonly ICurrentUserService _currentUser;
 
-    public ServicesController(IMediator mediator, IHrmsDbContext db, ICurrentUserService currentUser)
-    {
-        _mediator = mediator;
-        _db = db;
-        _currentUser = currentUser;
-    }
+    public ServicesController(IMediator mediator) => _mediator = mediator;
 
     [HttpGet]
     public async Task<ActionResult<PagedApiResponse<ServiceItemListDto>>> GetList(
@@ -87,125 +77,32 @@ public sealed class ServicesController : ControllerBase
     }
 
     [HttpGet("department/{departmentId:int}")]
-    public async Task<ActionResult<ApiResponse<IReadOnlyList<int>>>> GetForDepartment(int departmentId)
-    {
-        var ids = await _db.DepartmentServices
-            .AsNoTracking()
-            .Where(x => x.DepartmentId == departmentId)
-            .Select(x => x.ServiceItemId)
-            .ToListAsync();
-
-        return Ok(ApiResponse<IReadOnlyList<int>>.Ok(ids));
-    }
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<int>>>> GetForDepartment(int departmentId, CancellationToken ct) =>
+        Ok(ApiResponse<IReadOnlyList<int>>.Ok(await _mediator.Send(new GetDepartmentServicesQuery(departmentId), ct)));
 
     [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager")]
     [HttpPut("department/{departmentId:int}")]
-    public async Task<ActionResult<ApiResponse<object>>> UpdateForDepartment(
-        int departmentId,
-        [FromBody] UpdateServiceAssignmentsRequest request)
+    public async Task<ActionResult<ApiResponse<object>>> UpdateForDepartment(int departmentId, [FromBody] UpdateServiceAssignmentsRequest request, CancellationToken ct)
     {
-        var newIds = (request.ServiceItemIds ?? Array.Empty<int>()).ToHashSet();
-
-        var existing = await _db.DepartmentServices
-            .Where(x => x.DepartmentId == departmentId)
-            .ToListAsync();
-
-        _db.DepartmentServices.RemoveRange(existing);
-        foreach (var id in newIds)
-        {
-            _db.DepartmentServices.Add(new DepartmentService
-            {
-                DepartmentId = departmentId,
-                ServiceItemId = id,
-            });
-        }
-
-        await _db.SaveChangesAsync();
+        await _mediator.Send(new SetDepartmentServicesCommand(departmentId, request.ServiceItemIds), ct);
         return Ok(ApiResponse<object>.Ok(new { }));
     }
 
     [HttpGet("doctor/{staffMemberId:int}")]
-    public async Task<ActionResult<ApiResponse<IReadOnlyList<int>>>> GetForDoctor(int staffMemberId)
-    {
-        var ids = await _db.DoctorServices
-            .AsNoTracking()
-            .Where(x => x.StaffMemberId == staffMemberId)
-            .Select(x => x.ServiceItemId)
-            .ToListAsync();
-
-        return Ok(ApiResponse<IReadOnlyList<int>>.Ok(ids));
-    }
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<int>>>> GetForDoctor(int staffMemberId, CancellationToken ct) =>
+        Ok(ApiResponse<IReadOnlyList<int>>.Ok(await _mediator.Send(new GetDoctorServicesQuery(staffMemberId), ct)));
 
     [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager")]
     [HttpPut("doctor/{staffMemberId:int}")]
-    public async Task<ActionResult<ApiResponse<object>>> UpdateForDoctor(
-        int staffMemberId,
-        [FromBody] UpdateServiceAssignmentsRequest request)
+    public async Task<ActionResult<ApiResponse<object>>> UpdateForDoctor(int staffMemberId, [FromBody] UpdateServiceAssignmentsRequest request, CancellationToken ct)
     {
-        var newIds = (request.ServiceItemIds ?? Array.Empty<int>()).ToHashSet();
-
-        var existing = await _db.DoctorServices
-            .Where(x => x.StaffMemberId == staffMemberId)
-            .ToListAsync();
-
-        _db.DoctorServices.RemoveRange(existing);
-        foreach (var id in newIds)
-        {
-            _db.DoctorServices.Add(new DoctorService
-            {
-                StaffMemberId = staffMemberId,
-                ServiceItemId = id,
-            });
-        }
-
-        await _db.SaveChangesAsync();
+        await _mediator.Send(new SetDoctorServicesCommand(staffMemberId, request.ServiceItemIds), ct);
         return Ok(ApiResponse<object>.Ok(new { }));
     }
 
+    /// <summary>Services the signed-in doctor may record (own list + department list).</summary>
     [HttpGet("for-me")]
     [Authorize(Roles = "Doctor")]
-    public async Task<ActionResult<ApiResponse<IReadOnlyList<ServiceItemListDto>>>> GetForMe()
-    {
-        if (_currentUser.UserId is not int uid)
-            return Ok(ApiResponse<IReadOnlyList<ServiceItemListDto>>.Ok(Array.Empty<ServiceItemListDto>()));
-
-        var staff = await _db.StaffMembers.AsNoTracking()
-            .Where(s => s.UserId == uid)
-            .Select(s => new { s.Id, s.DepartmentId })
-            .FirstOrDefaultAsync();
-
-        if (staff is null)
-            return Ok(ApiResponse<IReadOnlyList<ServiceItemListDto>>.Ok(Array.Empty<ServiceItemListDto>()));
-
-        var doctorIds = await _db.DoctorServices
-            .AsNoTracking()
-            .Where(x => x.StaffMemberId == staff.Id)
-            .Select(x => x.ServiceItemId)
-            .ToListAsync();
-
-        var deptIds = staff.DepartmentId is int depId
-            ? await _db.DepartmentServices.AsNoTracking()
-                .Where(x => x.DepartmentId == depId)
-                .Select(x => x.ServiceItemId)
-                .ToListAsync()
-            : new List<int>();
-
-        var allowedIds = doctorIds.Concat(deptIds).Distinct().ToList();
-
-        var items = await _db.ServiceItems
-            .AsNoTracking()
-            .Where(x => allowedIds.Contains(x.Id) && x.IsActive)
-            .OrderBy(x => x.Name)
-            .Select(x => new ServiceItemListDto
-            {
-                Id = x.Id,
-                Code = x.Code,
-                Name = x.Name,
-                Price = x.Price,
-                IsActive = x.IsActive,
-            })
-            .ToListAsync();
-
-        return Ok(ApiResponse<IReadOnlyList<ServiceItemListDto>>.Ok(items));
-    }
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<ServiceItemListDto>>>> GetForMe(CancellationToken ct) =>
+        Ok(ApiResponse<IReadOnlyList<ServiceItemListDto>>.Ok(await _mediator.Send(new GetMyServicesQuery(), ct)));
 }

@@ -6,5 +6,5 @@ namespace HrmsH.Application.Staff.Doctors.Commands;
 public sealed record UpsertDoctorVisitSettingsCommand(
     int? Id,
     int StaffMemberId,
-    int MinVisitDurationMinutes) : IRequest<DoctorVisitSettingsDto>;
+    int MinVisitDurationMinutes) : IRequest<DoctorVisitSettingsDto>, HrmsH.Application.Common.Security.IDoctorOwnedRequest;
 
