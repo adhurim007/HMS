@@ -13,4 +13,5 @@ public sealed record CreateVisitCommand(
     string? Notes,
     string? Diagnosis,
     string? ClinicalDataJson,
-    IReadOnlyList<VisitServiceInput>? Services) : IFacilityScopedRequest, IRequest<VisitDto>;
+    IReadOnlyList<VisitServiceInput>? Services,
+    string? DiagnosisCode = null) : IFacilityScopedRequest, IRequest<VisitDto>;

@@ -14,6 +14,8 @@ public class Visit : BaseEntity
     public string? ChiefComplaint { get; set; }
     public string? Notes { get; set; }
     public string? Diagnosis { get; set; }
+    /// <summary>ICD-10 code for the diagnosis (optional).</summary>
+    public string? DiagnosisCode { get; set; }
 
     public string VisitFormTemplate { get; set; } = VisitFormTemplates.General;
     public string? ClinicalDataJson { get; set; }

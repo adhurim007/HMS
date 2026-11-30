@@ -37,6 +37,8 @@ public sealed class VisitConfiguration : IEntityTypeConfiguration<Visit>
     {
         builder.Property(x => x.ChiefComplaint).HasMaxLength(2000);
         builder.Property(x => x.Diagnosis).HasMaxLength(2000);
+        builder.Property(x => x.DiagnosisCode).HasMaxLength(10);
+        builder.HasIndex(x => x.DiagnosisCode);
         builder.Property(x => x.VisitFormTemplate).IsRequired().HasMaxLength(32);
         builder.Property(x => x.ClinicalDataJson).HasColumnType("nvarchar(max)");
 

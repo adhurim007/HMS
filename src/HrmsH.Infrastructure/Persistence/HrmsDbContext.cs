@@ -69,6 +69,10 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<HrmsH.Domain.Inpatient.Admission> Admissions => Set<HrmsH.Domain.Inpatient.Admission>();
     public DbSet<HrmsH.Domain.Inpatient.BedMovement> BedMovements => Set<HrmsH.Domain.Inpatient.BedMovement>();
     public DbSet<HrmsH.Domain.Clinical.VitalSigns> VitalSigns => Set<HrmsH.Domain.Clinical.VitalSigns>();
+    public DbSet<HrmsH.Domain.Clinical.Icd10Code> Icd10Codes => Set<HrmsH.Domain.Clinical.Icd10Code>();
+    public DbSet<HrmsH.Domain.Inpatient.MedicationOrder> MedicationOrders => Set<HrmsH.Domain.Inpatient.MedicationOrder>();
+    public DbSet<HrmsH.Domain.Inpatient.MedicationAdministration> MedicationAdministrations => Set<HrmsH.Domain.Inpatient.MedicationAdministration>();
+    public DbSet<HrmsH.Domain.Inpatient.NursingNote> NursingNotes => Set<HrmsH.Domain.Inpatient.NursingNote>();
     public DbSet<InstallmentPlan> InstallmentPlans => Set<InstallmentPlan>();
     public DbSet<InstallmentItem> InstallmentItems => Set<InstallmentItem>();
     public DbSet<Product> Products => Set<Product>();
@@ -96,7 +100,9 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
         {
             typeof(Patient), typeof(Visit), typeof(Appointment), typeof(Invoice),
             typeof(LaboratoryOrder), typeof(Prescription), typeof(HrmsH.Domain.Queue.QueueTicket),
-            typeof(HrmsH.Domain.Inpatient.Admission), typeof(HrmsH.Domain.Clinical.VitalSigns)
+            typeof(HrmsH.Domain.Inpatient.Admission), typeof(HrmsH.Domain.Clinical.VitalSigns),
+            typeof(HrmsH.Domain.Inpatient.MedicationOrder), typeof(HrmsH.Domain.Inpatient.MedicationAdministration),
+            typeof(HrmsH.Domain.Inpatient.NursingNote)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -157,6 +163,23 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
         builder.Entity<HrmsH.Domain.Clinical.VitalSigns>().HasQueryFilter(v =>
             !v.IsDeleted && (HospitalScope == null ||
                 Set<Patient>().Any(p => p.Id == v.PatientId && p.HospitalId == HospitalScope)));
+
+        // Inpatient care records follow their admission's patient.
+        builder.Entity<HrmsH.Domain.Inpatient.MedicationOrder>().HasQueryFilter(m =>
+            !m.IsDeleted && (HospitalScope == null ||
+                Set<HrmsH.Domain.Inpatient.Admission>().Any(a => a.Id == m.AdmissionId &&
+                    Set<Patient>().Any(p => p.Id == a.PatientId && p.HospitalId == HospitalScope))));
+
+        builder.Entity<HrmsH.Domain.Inpatient.MedicationAdministration>().HasQueryFilter(x =>
+            !x.IsDeleted && (HospitalScope == null ||
+                Set<HrmsH.Domain.Inpatient.MedicationOrder>().Any(o => o.Id == x.MedicationOrderId &&
+                    Set<HrmsH.Domain.Inpatient.Admission>().Any(a => a.Id == o.AdmissionId &&
+                        Set<Patient>().Any(p => p.Id == a.PatientId && p.HospitalId == HospitalScope)))));
+
+        builder.Entity<HrmsH.Domain.Inpatient.NursingNote>().HasQueryFilter(n =>
+            !n.IsDeleted && (HospitalScope == null ||
+                Set<HrmsH.Domain.Inpatient.Admission>().Any(a => a.Id == n.AdmissionId &&
+                    Set<Patient>().Any(p => p.Id == a.PatientId && p.HospitalId == HospitalScope))));
 
         builder.Entity<Prescription>().HasQueryFilter(r =>
             !r.IsDeleted && (HospitalScope == null ||

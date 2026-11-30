@@ -48,6 +48,7 @@ public sealed class CreateVisitCommandHandler : IRequestHandler<CreateVisitComma
             ChiefComplaint = request.ChiefComplaint,
             Notes = request.Notes,
             Diagnosis = request.Diagnosis,
+            DiagnosisCode = await HrmsH.Application.Clinical.Icd10.ValidateAsync(_db, request.DiagnosisCode, cancellationToken),
             VisitFormTemplate = template,
             ClinicalDataJson = clinicalJson
         };

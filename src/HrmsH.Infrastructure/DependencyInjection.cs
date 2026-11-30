@@ -13,7 +13,10 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddDbContext<HrmsDbContext>(options =>
-            options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
+            options.UseSqlServer(configuration.GetConnectionString("DefaultConnection"))
+                // Commands run inside one explicit transaction (TransactionBehavior) that is rolled back as a whole
+                // on failure, so EF's per-SaveChanges savepoints are not needed when MARS disables them.
+                .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.SqlServerEventId.SavepointsDisabledBecauseOfMARS)));
 
         services.AddScoped<IHrmsDbContext>(sp => sp.GetRequiredService<HrmsDbContext>());
 
@@ -22,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<HrmsH.Application.Messaging.AppointmentReminderProcessor>();
         services.AddSingleton<HrmsH.Application.Messaging.IMessageSender, HrmsH.Infrastructure.Messaging.SmtpEmailSender>();
 
+        services.AddSingleton<HrmsH.Application.Inpatient.IDischargeLetterRenderer, HrmsH.Infrastructure.Documents.QuestPdfDischargeLetterRenderer>();
         services.AddSingleton<HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>();
         services.AddSingleton<HrmsH.Application.Billing.Documents.IBillingDocumentRenderer>(sp =>
             sp.GetRequiredService<HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>());

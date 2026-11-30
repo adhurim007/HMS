@@ -41,6 +41,7 @@ public sealed class UpdateVisitCommandHandler : IRequestHandler<UpdateVisitComma
         entity.ChiefComplaint = request.ChiefComplaint;
         entity.Notes = request.Notes;
         entity.Diagnosis = request.Diagnosis;
+        entity.DiagnosisCode = await HrmsH.Application.Clinical.Icd10.ValidateAsync(_db, request.DiagnosisCode, cancellationToken);
 
         if (entity.VisitFormTemplate == VisitFormTemplates.General)
             entity.ClinicalDataJson = null;

@@ -373,3 +373,72 @@ Kandidatët e vlerësuar, sipas vlerës dhe kompleksitetit:
   - dashboard-in e doktorit të lidhur me profilin e tij;
   - ardhjet e vonuara te recepsioni.
 - **Nuk u pa vizualisht:** dashboard-et e doktorit, recepsionit dhe laboratorit (të dhënat e tyre u kontrolluan vetëm përmes API-së).
+
+
+## 14. Faza 7: ICD-10, barnat e të shtruarve (MAR), shënimet e infermierit dhe Epikriza
+
+### 14.1 Katalogu ICD-10
+- **Tabela `Icd10Codes`** (Klasifikimi Ndërkombëtar i Sëmundjeve, WHO).
+  - Mbushet automatikisht me **105 kodet më të përdorura** në mjekësinë familjare dhe në repartet e përgjithshme: hipertension, diabet, pneumoni, infeksione urinare, fraktura etj.
+  - Adminët importojnë listën e plotë zyrtare me `POST /api/icd10/import`. Formati: "KODI;Titulli;Titulli shqip" për rresht. Kodet ekzistuese përditësohen, rreshtat e gabuar anashkalohen.
+- **Kërkimi:** `GET /api/icd10?q=...` kërkon sipas kodit (`J18`) ose sipas fjalës (`pneumonia`), dhe kodet që përputhen dalin të parat.
+- **Kodet te diagnozat** (opsionale, por të validuara: kodi duhet të ekzistojë në katalog):
+  - diagnoza e pranimit,
+  - diagnoza përfundimtare në dalje,
+  - diagnoza e vizitës.
+- **Zgjedhësi `hms-icd10-picker`:** kërkim i shpejtë me tastierë. Përdoret te pranimi dhe te dalja; zgjedhja e kodit plotëson tekstin e diagnozës kur ai është bosh.
+
+### 14.2 Barnat e të shtruarve dhe administrimi i tyre (MAR)
+- **Porositë e barnave** (vetëm doktori):
+  - barna, doza, rruga (PO, IV, IM, SC, inhalim etj.) dhe oraret (p.sh. `06:00,14:00,22:00`, me butona të shpejtë 1×/2×/3×/4× në ditë);
+  - ose PRN ("sipas nevojës"), plus udhëzimet.
+- **MAR-i ditor** tregon çdo dozë me statusin e vet:
+  - **e dhënë** ✓, **duhet dhënë tani** (±60 min), **e vonuar**, **e refuzuar / e mbajtur**, **e ardhshme**;
+  - çdo status ka ikonë dhe orë, jo vetëm ngjyrë.
+- **Regjistrimi i dozës** (infermieri ose doktori): "Given", "Refused" ose "Held", me shënim të detyrueshëm për refuzimin dhe mbajtjen.
+  - Sistemi nuk lejon regjistrimin e një doze që s'është ende në kohë, të një ore që s'është në orar, apo regjistrimin e dyfishtë (garantohet edhe në DB me indeks unik).
+- **Doza PRN** regjistrohet me butonin "Give dose".
+- **Ndalimi i porosisë:** doktori e ndal me arsye. Në dalje, të gjitha porositë aktive mbyllen automatikisht.
+- **Lundrimi:** MAR-i mund të shihet për çdo ditë (‹ ›) dhe rifreskohet çdo minutë.
+- **Dashboard-i i infermierit** ka KPI-në e re "Medication doses due", që tregon edhe sa janë të vonuara.
+
+### 14.3 Shënimet e infermierit
+- **Kategoritë:** vëzhgim, kujdes, dorëzim turni, incident.
+- **Të dhënat:** autori dhe ora ruhen automatikisht.
+- **Kur mbyllet:** pas daljes së pacientit, shënimet nuk mund të ndryshohen më.
+
+### 14.4 Kartela e shtrimit (`/inpatient/admissions/{id}`)
+- **Hapja:** nga tabela e shtretërve, me butonin "Open inpatient record".
+- **Koka:** pacienti, dita e shtrimit, reparti dhe shtrati, mjeku, alergjitë (banner i kuq), diagnoza e pranimit me kod ICD-10 dhe NEWS2-ja e fundit.
+- **Tab-et:** barnat (MAR), shënimet e infermierit, shenjat vitale dhe historiku i lëvizjeve mes shtretërve.
+
+### 14.5 Letra e daljes (Epikriza) në PDF
+- **Endpoint:** `GET /api/inpatient/admissions/{id}/discharge-letter`. Para daljes letra del si **DRAFT**.
+- **Përmbajtja:**
+  - pacienti, alergjitë dhe të dhënat e qëndrimit;
+  - diagnozat përfundimtare dhe të pranimit me kod ICD-10;
+  - arsyeja e shtrimit dhe ecuria klinike;
+  - **barnat gjatë qëndrimit**;
+  - **rezultatet jonormale të laboratorit** gjatë qëndrimit;
+  - shenjat vitale në dalje;
+  - mënyra e daljes dhe **rekomandimet**;
+  - vendi për nënshkrimin e mjekut.
+- **Formulari i daljes** ka tani edhe diagnozën përfundimtare (me ICD-10) dhe rekomandimet.
+
+### 14.6 Gabime të gjetura gjatë verifikimit
+- **Mesazhet e gabimit nuk shfaqeshin askund në aplikacion.** `ExceptionHandlingMiddleware` e kthente JSON-in në PascalCase (`Message`, `Errors`), ndërsa frontend-i lexonte `message` / `errors`. Prandaj përdoruesi shihte vetëm "Something went wrong" në vend të mesazhit të validimit (p.sh. "Payment amount exceeds the outstanding balance"). Tani middleware përdor camelCase si pjesa tjetër e API-së. **Ky rregullim vlen për të gjitha format.**
+- **Dozat e regjistruara para fillimit të porosisë** dilnin në MAR. Tani pranohet vetëm 15 minuta tolerancë.
+- **Warning-u për "savepoints/MARS"** në çdo transaksion u hoq, sepse transaksioni i komandës kthehet i tëri mbrapsht në rast gabimi.
+
+### 14.7 Verifikimi
+- **Teste:** **59 teste, të gjitha kalojnë.** Të rejat mbulojnë:
+  - ICD-10: kërkimin, validimin dhe importin;
+  - oraret e MAR-it dhe statuset e dozave;
+  - refuzimin e dozave të pakohshme dhe të dyfishta;
+  - arsyen e detyrueshme për refuzimin;
+  - mbylljen e porosive dhe ruajtjen e kodeve në dalje;
+  - fshehjen e të dhënave të spitaleve të tjera;
+  - PDF-në e Epikrizës.
+- **Me SQL Server (LocalDB):** të gjitha endpoint-et u provuan me sukses: kërkimi ICD-10, porositë, MAR-i, regjistrimi i dozave (duplikati u refuzua me 409), PRN, shënimet, Epikriza (PDF 76 KB) dhe dashboard-i i infermierit.
+- **Në browser:** u provua kartela e shtrimit (MAR me doza të dhëna, të vonuara dhe në kohë), regjistrimi i një doze të refuzuar dhe shfaqja e gabimit të validimit brenda modalit.
+- **Migrimi i ri:** `Icd10AndInpatientCare`.

@@ -53,6 +53,10 @@ public interface IHrmsDbContext
     DbSet<HrmsH.Domain.Inpatient.Admission> Admissions { get; }
     DbSet<HrmsH.Domain.Inpatient.BedMovement> BedMovements { get; }
     DbSet<HrmsH.Domain.Clinical.VitalSigns> VitalSigns { get; }
+    DbSet<HrmsH.Domain.Clinical.Icd10Code> Icd10Codes { get; }
+    DbSet<HrmsH.Domain.Inpatient.MedicationOrder> MedicationOrders { get; }
+    DbSet<HrmsH.Domain.Inpatient.MedicationAdministration> MedicationAdministrations { get; }
+    DbSet<HrmsH.Domain.Inpatient.NursingNote> NursingNotes { get; }
     DbSet<InstallmentPlan> InstallmentPlans { get; }
     DbSet<InstallmentItem> InstallmentItems { get; }
 

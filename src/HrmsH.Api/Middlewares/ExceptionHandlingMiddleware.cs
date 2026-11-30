@@ -55,6 +55,9 @@ public sealed class ExceptionHandlingMiddleware
         }
     }
 
+    // Same casing as the rest of the API (camelCase); the frontend reads `message` / `errors`.
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     private static async Task WriteError(
         HttpContext context,
         HttpStatusCode statusCode,
@@ -65,7 +68,7 @@ public sealed class ExceptionHandlingMiddleware
         context.Response.ContentType = "application/json";
 
         var payload = ApiResponse<object>.Fail(message, errors);
-        await context.Response.WriteAsync(JsonSerializer.Serialize(payload));
+        await context.Response.WriteAsync(JsonSerializer.Serialize(payload, JsonOptions));
     }
 }
 

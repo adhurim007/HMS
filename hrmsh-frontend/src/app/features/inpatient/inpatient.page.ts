@@ -20,6 +20,7 @@ import { DoctorsService } from '../doctors/doctors.service';
 import { DoctorDto } from '../doctors/doctors.api';
 import { AuthService } from '../../core/services/auth.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { Icd10PickerComponent } from '../../shared/icd10-picker.component';
 
 type Dialog =
   | { kind: 'admit'; bed: BedBoardBedDto; ward: BedBoardWardDto }
@@ -35,7 +36,7 @@ type Dialog =
 @Component({
   selector: 'app-inpatient-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, Icd10PickerComponent],
   templateUrl: './inpatient.page.html',
   styleUrl: './inpatient.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +76,7 @@ export class InpatientPage implements OnInit {
   admitDoctorId: number | null = null;
   admitReason = '';
   admitDiagnosis = '';
+  admitDiagnosisCode: string | null = null;
 
   // Occupied-bed actions
   transferBedId: number | null = null;
@@ -82,6 +84,9 @@ export class InpatientPage implements OnInit {
   dischargeDisposition = DischargeDisposition.Home;
   dischargeSummary = '';
   createStayInvoice = true;
+  dischargeDiagnosis = '';
+  dischargeDiagnosisCode: string | null = null;
+  followUp = '';
 
   // Ward admin
   wardName = '';
@@ -159,6 +164,9 @@ export class InpatientPage implements OnInit {
       this.dischargeDisposition = DischargeDisposition.Home;
       this.dischargeSummary = '';
       this.createStayInvoice = ward.dailyRate > 0;
+      this.dischargeDiagnosis = bed.occupant.diagnosis ?? '';
+      this.dischargeDiagnosisCode = null;
+      this.followUp = '';
       this.dialog.set({ kind: 'occupied', bed, ward });
     } else if (bed.status === BedStatus.Available) {
       this.selectedPatient.set(null);
@@ -167,6 +175,7 @@ export class InpatientPage implements OnInit {
       this.admitDoctorId = null;
       this.admitReason = '';
       this.admitDiagnosis = '';
+      this.admitDiagnosisCode = null;
       this.dialog.set({ kind: 'admit', bed, ward });
     } else {
       this.dialog.set({ kind: 'bed', bed, ward });
@@ -196,6 +205,7 @@ export class InpatientPage implements OnInit {
         attendingDoctorId: this.admitDoctorId,
         reason: this.admitReason || null,
         diagnosis: this.admitDiagnosis || null,
+        diagnosisCode: this.admitDiagnosisCode,
       }),
     );
   }
@@ -211,8 +221,21 @@ export class InpatientPage implements OnInit {
     if (d?.kind !== 'occupied' || !d.bed.occupant) return;
     if (!confirm(`Discharge ${d.bed.occupant.patientName}?`)) return;
     this.run(
-      this.service.discharge(d.bed.occupant.admissionId, this.dischargeDisposition, this.dischargeSummary || null, this.createStayInvoice),
+      this.service.discharge(d.bed.occupant.admissionId, this.dischargeDisposition, this.dischargeSummary || null, this.createStayInvoice, {
+        dischargeDiagnosis: this.dischargeDiagnosis || null,
+        dischargeDiagnosisCode: this.dischargeDiagnosisCode,
+        followUpInstructions: this.followUp || null,
+      }),
     );
+  }
+
+  /** Picking an ICD-10 code fills an empty diagnosis text with the code's title. */
+  onAdmitIcd(code: { code: string; title: string } | null): void {
+    if (code && !this.admitDiagnosis.trim()) this.admitDiagnosis = code.title;
+  }
+
+  onDischargeIcd(code: { code: string; title: string } | null): void {
+    if (code && !this.dischargeDiagnosis.trim()) this.dischargeDiagnosis = code.title;
   }
 
   setStatus(bed: BedBoardBedDto, status: BedStatus): void {

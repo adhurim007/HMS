@@ -44,6 +44,7 @@ internal static class VisitDtoFactory
             ChiefComplaint = entity.ChiefComplaint,
             Notes = entity.Notes,
             Diagnosis = entity.Diagnosis,
+            DiagnosisCode = entity.DiagnosisCode,
             Services = services
         };
     }

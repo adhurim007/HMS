@@ -35,6 +35,10 @@ public sealed class AdmissionConfiguration : IEntityTypeConfiguration<Admission>
         builder.Property(x => x.AdmissionReason).HasMaxLength(1000);
         builder.Property(x => x.AdmittingDiagnosis).HasMaxLength(1000);
         builder.Property(x => x.DischargeSummary).HasMaxLength(4000);
+        builder.Property(x => x.AdmittingDiagnosisCode).HasMaxLength(10);
+        builder.Property(x => x.DischargeDiagnosis).HasMaxLength(1000);
+        builder.Property(x => x.DischargeDiagnosisCode).HasMaxLength(10);
+        builder.Property(x => x.FollowUpInstructions).HasMaxLength(2000);
         builder.Property(x => x.RowVersion).IsRowVersion();
 
         builder.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);

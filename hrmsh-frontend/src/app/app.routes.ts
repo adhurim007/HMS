@@ -115,6 +115,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'inpatient/admissions/:id',
+        loadComponent: () =>
+          import('./features/inpatient/admission.page').then((m) => m.AdmissionPage),
+      },
+      {
         path: 'inpatient',
         loadComponent: () =>
           import('./features/inpatient/inpatient.page').then((m) => m.InpatientPage),

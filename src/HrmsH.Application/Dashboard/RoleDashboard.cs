@@ -7,6 +7,7 @@ using HrmsH.Domain.Clinical;
 using HrmsH.Domain.Diagnostics;
 using HrmsH.Domain.Identity;
 using HrmsH.Domain.Inpatient;
+using HrmsH.Application.Inpatient;
 using HrmsH.Domain.Queue;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -466,7 +467,30 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
         var overdue = inpatients.Count(i => i.Latest is null || i.Latest.RecordedAt < c.NowUtc.AddHours(-8));
         var waiting = await TodayQueue(c).CountAsync(t => t.Status == QueueTicketStatus.Waiting, ct);
 
+        // Medication doses due now / overdue today across current admissions.
+        var admissionIds = await CurrentAdmissions(c).Select(a => a.Id).ToListAsync(ct);
+        var activeOrders = await _db.MedicationOrders.AsNoTracking()
+            .Where(o => admissionIds.Contains(o.AdmissionId) && o.Status == MedicationOrderStatus.Active && !o.IsPrn)
+            .ToListAsync(ct);
+        var orderIds = activeOrders.Select(o => o.Id).ToList();
+        var dayStart = c.UtcStartOf(c.Today);
+        var answered = (await _db.MedicationAdministrations.AsNoTracking()
+                .Where(x => orderIds.Contains(x.MedicationOrderId) && x.ScheduledFor >= dayStart)
+                .Select(x => new { x.MedicationOrderId, x.ScheduledFor })
+                .ToListAsync(ct))
+            .Select(x => (x.MedicationOrderId, x.ScheduledFor!.Value)).ToHashSet();
+        var openSlots = activeOrders
+            .SelectMany(o => Inpatient.MarSchedule.SlotsOn(o, c.Today, c.Tz).Select(s => (o.Id, s)))
+            .Where(x => !answered.Contains(x))
+            .Select(x => Inpatient.MarSchedule.SlotState(x.s, c.NowUtc, null))
+            .ToList();
+        var dosesDue = openSlots.Count(s => s == "Due");
+        var dosesOverdue = openSlots.Count(s => s == "Overdue");
+
         d.Kpis.Add(new KpiDto { Key = "inpatients", Label = "Inpatients", Value = inpatients.Count, Icon = "ri-hotel-bed-line", Route = "/inpatient" });
+        d.Kpis.Add(new KpiDto { Key = "meds", Label = "Medication doses due", Value = dosesDue + dosesOverdue,
+            Hint = dosesOverdue > 0 ? $"{dosesOverdue} overdue" : "none overdue",
+            Tone = dosesOverdue > 0 ? "critical" : dosesDue > 0 ? "warning" : "good", Icon = "ri-capsule-line", Route = "/inpatient" });
         d.Kpis.Add(new KpiDto { Key = "atRisk", Label = "NEWS2 ≥ 5", Value = atRisk, Tone = atRisk > 0 ? "critical" : "good",
             Hint = "Urgent clinical review", Icon = "ri-alarm-warning-line", Route = "/inpatient" });
         d.Kpis.Add(new KpiDto { Key = "overdue", Label = "Observations due (> 8 h)", Value = overdue, Tone = overdue > 0 ? "warning" : "good",

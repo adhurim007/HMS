@@ -1,0 +1,244 @@
+@if (detail(); as d) {
+  <!-- Header -->
+  <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+    <div>
+      <a routerLink="/inpatient" class="small text-muted"><i class="ri-arrow-left-line"></i> Bed board</a>
+      <h4 class="mb-0 mt-1">
+        {{ d.admission.patientName }}
+        @if (isOpen()) {
+          <span class="badge bg-primary-subtle text-primary fs-12 align-middle">Admitted · day {{ d.admission.lengthOfStayDays }}</span>
+        } @else {
+          <span class="badge bg-secondary-subtle text-secondary fs-12 align-middle">Discharged {{ d.admission.dischargedAt | date: 'dd.MM.yyyy' }}</span>
+        }
+      </h4>
+      <small class="text-muted">
+        MRN {{ d.medicalRecordNumber }} · {{ d.admission.wardName }} · bed {{ d.admission.bedCode }}
+        @if (d.admission.doctorName) { · {{ d.admission.doctorName }} }
+      </small>
+    </div>
+    <div class="d-flex gap-2 mt-2 mt-sm-0">
+      <a [routerLink]="['/patients', d.admission.patientId, 'card']" class="btn btn-sm btn-soft-secondary"><i class="ri-user-line"></i> Patient card</a>
+      <button type="button" class="btn btn-sm btn-soft-primary" (click)="printDischargeLetter()">
+        <i class="ri-file-text-line"></i> Discharge letter{{ isOpen() ? ' (draft)' : '' }}
+      </button>
+    </div>
+  </div>
+
+  @if (d.allergies) {
+    <div class="alert alert-danger py-2"><i class="ri-alert-line me-1"></i><strong>Allergies:</strong> {{ d.allergies }}</div>
+  }
+
+  <div class="row g-2 mb-3 small">
+    <div class="col-md-4"><div class="card mb-0"><div class="card-body py-2">
+      <span class="text-muted d-block">Admitting diagnosis</span>
+      @if (d.admittingDiagnosisCode) { <strong class="me-1">{{ d.admittingDiagnosisCode }}</strong> }{{ d.admission.admittingDiagnosis || '—' }}
+    </div></div></div>
+    <div class="col-md-4"><div class="card mb-0"><div class="card-body py-2">
+      <span class="text-muted d-block">Admitted</span>{{ d.admission.admittedAt | date: 'dd.MM.yyyy HH:mm' }}
+      @if (d.admission.admissionReason) { <span class="text-muted"> · {{ d.admission.admissionReason }}</span> }
+    </div></div></div>
+    <div class="col-md-4"><div class="card mb-0"><div class="card-body py-2">
+      <span class="text-muted d-block">Latest NEWS2</span>
+      @if (d.latestVitals?.news2Score != null) {
+        <span class="badge" [class]="news2Meta[d.latestVitals!.news2Risk!].css">{{ d.latestVitals!.news2Score }} · {{ news2Meta[d.latestVitals!.news2Risk!].label }}</span>
+        <span class="text-muted ms-1">{{ d.latestVitals!.recordedAt | date: 'dd.MM HH:mm' }}</span>
+      } @else { No observations yet }
+    </div></div></div>
+  </div>
+}
+
+@if (error()) {
+  <div class="alert alert-danger alert-dismissible py-2">
+    {{ error() }} <button type="button" class="btn-close" aria-label="Close" (click)="error.set(null)"></button>
+  </div>
+}
+
+<div class="card">
+  <div class="card-header border-bottom-0 pb-0">
+    <ul class="nav nav-tabs card-header-tabs" role="tablist">
+      <li class="nav-item"><button type="button" class="nav-link" [class.active]="tab() === 'mar'" (click)="tab.set('mar')">
+        <i class="ri-capsule-line me-1"></i>Medications
+        @if ((mar()?.overdueCount ?? 0) > 0) { <span class="badge bg-danger ms-1">{{ mar()!.overdueCount }}</span> }
+        @else if ((mar()?.dueCount ?? 0) > 0) { <span class="badge bg-warning ms-1">{{ mar()!.dueCount }}</span> }
+      </button></li>
+      <li class="nav-item"><button type="button" class="nav-link" [class.active]="tab() === 'notes'" (click)="tab.set('notes')">
+        <i class="ri-sticky-note-line me-1"></i>Nursing notes <span class="badge bg-light text-body ms-1">{{ notes().length }}</span>
+      </button></li>
+      <li class="nav-item"><button type="button" class="nav-link" [class.active]="tab() === 'vitals'" (click)="tab.set('vitals')">
+        <i class="ri-heart-pulse-line me-1"></i>Vital signs
+      </button></li>
+      <li class="nav-item"><button type="button" class="nav-link" [class.active]="tab() === 'history'" (click)="tab.set('history')">
+        <i class="ri-route-line me-1"></i>Bed history
+      </button></li>
+    </ul>
+  </div>
+  <div class="card-body">
+    @switch (tab()) {
+      <!-- ================= MAR ================= -->
+      @case ('mar') {
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-light" (click)="shiftDay(-1)" aria-label="Previous day"><i class="ri-arrow-left-s-line"></i></button>
+            <span class="btn btn-light disabled">{{ marDate() | date: 'EEE dd.MM.yyyy' }}{{ isToday() ? ' · today' : '' }}</span>
+            <button type="button" class="btn btn-light" (click)="shiftDay(1)" aria-label="Next day"><i class="ri-arrow-right-s-line"></i></button>
+          </div>
+          <span class="small text-muted ms-2">
+            <span class="legend slot-given"></span> given
+            <span class="legend slot-due ms-2"></span> due
+            <span class="legend slot-overdue ms-2"></span> overdue
+            <span class="legend slot-refused ms-2"></span> refused/held
+          </span>
+          @if (isDoctor && isOpen()) {
+            <button type="button" class="btn btn-sm btn-primary ms-auto" (click)="showOrderForm.set(!showOrderForm())">
+              <i [class]="showOrderForm() ? 'ri-close-line' : 'ri-add-line'"></i> {{ showOrderForm() ? 'Cancel' : 'New medication order' }}
+            </button>
+          }
+        </div>
+
+        @if (showOrderForm()) {
+          <form class="border rounded p-3 mb-3" (ngSubmit)="saveOrder()">
+            <div class="row g-2">
+              <div class="col-md-4"><label class="form-label small" for="oDrug">Drug</label>
+                <input id="oDrug" class="form-control form-control-sm" name="drug" [(ngModel)]="order.drugName" required maxlength="200" placeholder="e.g. Ceftriaxone" /></div>
+              <div class="col-md-2"><label class="form-label small" for="oDose">Dose</label>
+                <input id="oDose" class="form-control form-control-sm" name="dose" [(ngModel)]="order.dose" required maxlength="100" placeholder="1 g" /></div>
+              <div class="col-md-2"><label class="form-label small" for="oRoute">Route</label>
+                <select id="oRoute" class="form-select form-select-sm" name="route" [(ngModel)]="order.route">
+                  @for (r of routes; track r) { <option [ngValue]="r">{{ routeLabels[r] }}</option> }
+                </select></div>
+              <div class="col-md-4"><label class="form-label small" for="oTimes">Times (HH:mm)</label>
+                <input id="oTimes" class="form-control form-control-sm" name="times" [(ngModel)]="order.scheduleTimes" [disabled]="order.isPrn" placeholder="08:00,20:00" />
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                  <button type="button" class="btn btn-xs btn-light py-0" (click)="applyFrequency('08:00')">1×/day</button>
+                  <button type="button" class="btn btn-xs btn-light py-0" (click)="applyFrequency('08:00,20:00')">2×</button>
+                  <button type="button" class="btn btn-xs btn-light py-0" (click)="applyFrequency('06:00,14:00,22:00')">3× (8 h)</button>
+                  <button type="button" class="btn btn-xs btn-light py-0" (click)="applyFrequency('06:00,12:00,18:00,00:00')">4× (6 h)</button>
+                </div></div>
+              <div class="col-md-8"><label class="form-label small" for="oInstr">Instructions</label>
+                <input id="oInstr" class="form-control form-control-sm" name="instr" [(ngModel)]="order.instructions" maxlength="500" placeholder="e.g. after meals, infuse over 30 min" /></div>
+              <div class="col-md-2 d-flex align-items-end"><div class="form-check mb-1">
+                <input id="oPrn" type="checkbox" class="form-check-input" name="prn" [(ngModel)]="order.isPrn" />
+                <label class="form-check-label small" for="oPrn">PRN (as needed)</label></div></div>
+              <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-sm btn-success w-100" [disabled]="busy() || !order.drugName.trim() || !order.dose.trim()">Save order</button>
+              </div>
+            </div>
+          </form>
+        }
+
+        @if (mar(); as m) {
+          @for (row of m.orders; track row.order.id) {
+            <div class="mar-row" [class.stopped]="row.order.status !== 0">
+              <div class="mar-drug">
+                <div class="fw-semibold">{{ row.order.drugName }} <span class="text-muted fw-normal">{{ row.order.dose }} · {{ routeLabels[row.order.route] }}</span></div>
+                <div class="small text-muted">
+                  {{ row.order.isPrn ? 'PRN – as needed' : row.order.scheduleTimes }}
+                  @if (row.order.instructions) { · {{ row.order.instructions }} }
+                  @if (row.order.status !== 0) { · <span class="text-danger">stopped{{ row.order.stopReason ? ': ' + row.order.stopReason : '' }}</span> }
+                </div>
+              </div>
+              <div class="mar-slots">
+                @for (s of row.slots; track s.scheduledFor) {
+                  <button type="button" class="slot" [ngClass]="slotClass(s.state)" [disabled]="!canChartSlot(s)"
+                          (click)="openChart(row.order, s)"
+                          [title]="s.state + (s.recordedByName ? ' by ' + s.recordedByName + ' at ' + (s.recordedAt | date: 'HH:mm') : '') + (s.notes ? ' – ' + s.notes : '')">
+                    <i [class]="slotIcon(s.state)"></i> {{ s.localTime }}
+                  </button>
+                }
+                @for (p of row.prnDoses; track p.scheduledFor) {
+                  <span class="slot slot-given" [title]="'PRN given by ' + p.recordedByName">
+                    <i class="ri-check-line"></i> {{ p.localTime }}
+                  </span>
+                }
+                @if (row.order.isPrn && row.order.status === 0 && canChart && isOpen() && isToday()) {
+                  <button type="button" class="slot slot-upcoming" (click)="openChart(row.order, null)"><i class="ri-add-line"></i> Give dose</button>
+                }
+              </div>
+              @if (isDoctor && row.order.status === 0 && isOpen()) {
+                <button type="button" class="btn btn-sm btn-ghost-danger" (click)="stop(row.order)" title="Stop order"><i class="ri-stop-circle-line"></i></button>
+              }
+            </div>
+          } @empty {
+            <p class="text-muted text-center py-4 mb-0">No medication orders for this day.</p>
+          }
+        }
+      }
+
+      <!-- ================= Notes ================= -->
+      @case ('notes') {
+        @if (canChart && isOpen()) {
+          <form class="mb-3" (ngSubmit)="addNote()">
+            <div class="d-flex gap-2 mb-2">
+              @for (c of categories; track c.value) {
+                <button type="button" class="btn btn-sm" [class]="noteCategory === c.value ? 'btn-primary' : 'btn-light'" (click)="noteCategory = c.value">{{ c.label }}</button>
+              }
+            </div>
+            <textarea class="form-control mb-2" rows="3" name="note" [(ngModel)]="noteText" maxlength="4000"
+                      placeholder="Observations, care given, handover for the next shift…" aria-label="Nursing note"></textarea>
+            <div class="text-end"><button type="submit" class="btn btn-sm btn-success" [disabled]="busy() || !noteText.trim()">Add note</button></div>
+          </form>
+        }
+        <ul class="list-unstyled mb-0 notes">
+          @for (n of notes(); track n.id) {
+            <li class="note">
+              <div class="d-flex justify-content-between small">
+                <span><span class="badge" [ngClass]="categoryMeta(n.category).css">{{ categoryMeta(n.category).label }}</span>
+                  <span class="text-muted ms-1">{{ n.authorName }}</span></span>
+                <span class="text-muted">{{ n.writtenAt | date: 'dd.MM.yyyy HH:mm' }}</span>
+              </div>
+              <p class="mb-0 mt-1 note-text">{{ n.text }}</p>
+            </li>
+          } @empty {
+            <li class="text-muted text-center py-4">No nursing notes yet.</li>
+          }
+        </ul>
+      }
+
+      <!-- ================= Vitals ================= -->
+      @case ('vitals') {
+        @if (detail(); as d) { <app-patient-vitals [patientId]="d.admission.patientId"></app-patient-vitals> }
+      }
+
+      <!-- ================= History ================= -->
+      @case ('history') {
+        @if (detail(); as d) {
+          <ul class="list-group list-group-flush">
+            @for (mv of d.movements; track mv.movedAt) {
+              <li class="list-group-item d-flex gap-3">
+                <span class="text-muted small text-nowrap">{{ mv.movedAt | date: 'dd.MM.yyyy HH:mm' }}</span>
+                <span>{{ mv.fromBed ? mv.fromBed + ' → ' : 'Admitted to ' }}<strong>{{ mv.toBed }}</strong>
+                  @if (mv.reason) { <span class="text-muted"> · {{ mv.reason }}</span> }</span>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </div>
+</div>
+
+<!-- Chart a dose -->
+@if (charting(); as c) {
+  <div class="modal-backdrop fade show"></div>
+  <div class="modal fade show d-block" tabindex="-1" role="dialog" (click)="charting.set(null)">
+    <div class="modal-dialog modal-dialog-centered modal-sm" role="document" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header"><h6 class="modal-title">{{ c.order.drugName }} {{ c.order.dose }}{{ c.slot ? ' · ' + c.slot.localTime : ' · PRN' }}</h6>
+          <button type="button" class="btn-close" aria-label="Close" (click)="charting.set(null)"></button></div>
+        <div class="modal-body">
+          <p class="small text-muted mb-2">{{ routeLabels[c.order.route] }}{{ c.order.instructions ? ' · ' + c.order.instructions : '' }}</p>
+          <label class="form-label small" for="chartNotes">Note (required if refused or held)</label>
+          <input id="chartNotes" class="form-control form-control-sm" [(ngModel)]="chartNotes" maxlength="500" />
+          @if (error()) { <div class="text-danger small mt-2" role="alert">{{ error() }}</div> }
+        </div>
+        <div class="modal-footer d-flex">
+          @if (c.slot) {
+            <button type="button" class="btn btn-sm btn-light" (click)="record(Status.Held)" [disabled]="busy()">Held</button>
+            <button type="button" class="btn btn-sm btn-soft-danger" (click)="record(Status.Refused)" [disabled]="busy()">Refused</button>
+          }
+          <button type="button" class="btn btn-sm btn-success ms-auto" (click)="record(Status.Given)" [disabled]="busy()"><i class="ri-check-line"></i> Given</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

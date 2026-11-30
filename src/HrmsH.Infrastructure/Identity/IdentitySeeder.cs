@@ -114,6 +114,12 @@ public static class IdentitySeeder
             roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager,
                     SystemRoles.Reception, SystemRoles.Nurse, SystemRoles.Doctor, SystemRoles.Laboratory]);
 
+        if (!await context.Icd10Codes.AnyAsync())
+        {
+            context.Icd10Codes.AddRange(Icd10Seed.Codes.Select(c => new HrmsH.Domain.Clinical.Icd10Code { Code = c.Code, Title = c.Title }));
+            await context.SaveChangesAsync();
+        }
+
         await EnsureMenuAsync(context, roleManager,
             name: "Inpatient",
             menuKey: "menu.inpatient",

@@ -117,7 +117,7 @@ export class InpatientService {
     return this.api.put<ApiResponse<BedStatus>>(`inpatient/beds/${bedId}/status`, { status }).pipe(map((r) => r.data as BedStatus));
   }
 
-  admit(body: { patientId: number; bedId: number; attendingDoctorId?: number | null; reason?: string | null; diagnosis?: string | null }): Observable<AdmissionDto> {
+  admit(body: { patientId: number; bedId: number; attendingDoctorId?: number | null; reason?: string | null; diagnosis?: string | null; diagnosisCode?: string | null }): Observable<AdmissionDto> {
     return this.api.post<ApiResponse<AdmissionDto>>('inpatient/admissions', body).pipe(map((r) => r.data as AdmissionDto));
   }
 
@@ -127,11 +127,156 @@ export class InpatientService {
       .pipe(map((r) => r.data as AdmissionDto));
   }
 
-  discharge(admissionId: number, disposition: DischargeDisposition, summary: string | null, createStayInvoice: boolean): Observable<AdmissionDto> {
+  discharge(
+    admissionId: number,
+    disposition: DischargeDisposition,
+    summary: string | null,
+    createStayInvoice: boolean,
+    extra: { dischargeDiagnosis?: string | null; dischargeDiagnosisCode?: string | null; followUpInstructions?: string | null } = {},
+  ): Observable<AdmissionDto> {
     return this.api
-      .post<ApiResponse<AdmissionDto>>(`inpatient/admissions/${admissionId}/discharge`, { disposition, summary, createStayInvoice })
+      .post<ApiResponse<AdmissionDto>>(`inpatient/admissions/${admissionId}/discharge`, { disposition, summary, createStayInvoice, ...extra })
       .pipe(map((r) => r.data as AdmissionDto));
   }
+
+  admission(id: number): Observable<AdmissionDetailDto> {
+    return this.api.get<ApiResponse<AdmissionDetailDto>>(`inpatient/admissions/${id}`).pipe(map((r) => r.data as AdmissionDetailDto));
+  }
+
+  mar(admissionId: number, date?: string | null): Observable<MarDto> {
+    const params: Record<string, string> = date ? { date } : {};
+    return this.api.get<ApiResponse<MarDto>>(`inpatient/admissions/${admissionId}/mar`, params).pipe(map((r) => r.data as MarDto));
+  }
+
+  createOrder(admissionId: number, body: {
+    productId?: number | null; drugName: string; dose: string; route: MedicationRoute;
+    scheduleTimes?: string | null; isPrn: boolean; instructions?: string | null;
+  }): Observable<MedicationOrderDto> {
+    return this.api.post<ApiResponse<MedicationOrderDto>>(`inpatient/admissions/${admissionId}/medication-orders`, body)
+      .pipe(map((r) => r.data as MedicationOrderDto));
+  }
+
+  stopOrder(orderId: number, reason: string | null): Observable<MedicationOrderDto> {
+    return this.api.post<ApiResponse<MedicationOrderDto>>(`inpatient/medication-orders/${orderId}/stop`, { reason })
+      .pipe(map((r) => r.data as MedicationOrderDto));
+  }
+
+  administer(orderId: number, scheduledFor: string | null, status: AdministrationStatus, notes: string | null): Observable<MarSlotDto> {
+    return this.api.post<ApiResponse<MarSlotDto>>(`inpatient/medication-orders/${orderId}/administrations`, { scheduledFor, status, notes })
+      .pipe(map((r) => r.data as MarSlotDto));
+  }
+
+  notes(admissionId: number): Observable<NursingNoteDto[]> {
+    return this.api.get<ApiResponse<NursingNoteDto[]>>(`inpatient/admissions/${admissionId}/notes`).pipe(map((r) => r.data ?? []));
+  }
+
+  addNote(admissionId: number, category: NursingNoteCategory, text: string): Observable<NursingNoteDto> {
+    return this.api.post<ApiResponse<NursingNoteDto>>(`inpatient/admissions/${admissionId}/notes`, { category, text })
+      .pipe(map((r) => r.data as NursingNoteDto));
+  }
+}
+
+export enum MedicationRoute {
+  Oral = 0,
+  Intravenous = 1,
+  Intramuscular = 2,
+  Subcutaneous = 3,
+  Inhalation = 4,
+  Topical = 5,
+  Rectal = 6,
+  Sublingual = 7,
+  Other = 8,
+}
+
+export const ROUTE_LABELS: Record<MedicationRoute, string> = {
+  [MedicationRoute.Oral]: 'PO (oral)',
+  [MedicationRoute.Intravenous]: 'IV',
+  [MedicationRoute.Intramuscular]: 'IM',
+  [MedicationRoute.Subcutaneous]: 'SC',
+  [MedicationRoute.Inhalation]: 'Inhaled',
+  [MedicationRoute.Topical]: 'Topical',
+  [MedicationRoute.Rectal]: 'PR (rectal)',
+  [MedicationRoute.Sublingual]: 'SL',
+  [MedicationRoute.Other]: 'Other',
+};
+
+export enum AdministrationStatus {
+  Given = 0,
+  Refused = 1,
+  Held = 2,
+  Missed = 3,
+}
+
+export enum NursingNoteCategory {
+  Observation = 0,
+  Care = 1,
+  Handover = 2,
+  Incident = 3,
+}
+
+export interface MedicationOrderDto {
+  id: number;
+  admissionId: number;
+  productId?: number | null;
+  drugName: string;
+  dose: string;
+  route: MedicationRoute;
+  scheduleTimes?: string | null;
+  isPrn: boolean;
+  instructions?: string | null;
+  startAt: string;
+  endAt?: string | null;
+  status: number; // 0 active, 1 stopped, 2 completed
+  orderedByName?: string | null;
+  stoppedAt?: string | null;
+  stopReason?: string | null;
+}
+
+export interface MarSlotDto {
+  scheduledFor: string;
+  localTime: string;
+  state: 'Given' | 'Refused' | 'Held' | 'Missed' | 'Due' | 'Overdue' | 'Upcoming' | string;
+  recordedByName?: string | null;
+  recordedAt?: string | null;
+  notes?: string | null;
+}
+
+export interface MarDto {
+  admissionId: number;
+  date: string;
+  orders: { order: MedicationOrderDto; slots: MarSlotDto[]; prnDoses: MarSlotDto[] }[];
+  dueCount: number;
+  overdueCount: number;
+}
+
+export interface NursingNoteDto {
+  id: number;
+  writtenAt: string;
+  authorName?: string | null;
+  category: NursingNoteCategory;
+  text: string;
+}
+
+export interface AdmissionDetailDto {
+  admission: AdmissionDto & {
+    admissionReason?: string | null;
+    admittingDiagnosis?: string | null;
+    attendingDoctorId?: number | null;
+    disposition?: number | null;
+    dischargeSummary?: string | null;
+    wardId: number;
+    bedId: number;
+  };
+  medicalRecordNumber?: string | null;
+  dateOfBirth?: string | null;
+  allergies?: string | null;
+  chronicConditions?: string | null;
+  admittingDiagnosisCode?: string | null;
+  dischargeDiagnosis?: string | null;
+  dischargeDiagnosisCode?: string | null;
+  followUpInstructions?: string | null;
+  movements: { movedAt: string; fromBed?: string | null; toBed: string; reason?: string | null }[];
+  latestVitals?: { news2Score?: number | null; news2Risk?: News2Risk | null; recordedAt: string } | null;
 }
 
 export const NEWS2_META: Record<News2Risk, { label: string; css: string }> = {

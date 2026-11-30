@@ -26,6 +26,7 @@ public sealed class VisitDto
     public string? ChiefComplaint { get; init; }
     public string? Notes { get; init; }
     public string? Diagnosis { get; init; }
+    public string? DiagnosisCode { get; init; }
 
     public IReadOnlyList<VisitServiceDto> Services { get; init; } = Array.Empty<VisitServiceDto>();
 }

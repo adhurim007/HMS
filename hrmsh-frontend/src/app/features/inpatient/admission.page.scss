@@ -1,0 +1,93 @@
+.mar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--vz-border-color, #e9ebec);
+
+  &.stopped .mar-drug {
+    opacity: 0.55;
+  }
+}
+
+.mar-drug {
+  min-width: 240px;
+  flex: 0 0 34%;
+}
+
+.mar-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+}
+
+.slot {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--vz-light, #f3f6f9);
+  color: var(--vz-body-color, #212529);
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+/* Status colours always come with an icon and the time text (never colour alone). */
+.slot-given {
+  background: rgba(12, 163, 12, 0.14);
+  color: #0a7d0a;
+  border-color: rgba(12, 163, 12, 0.35);
+}
+.slot-due {
+  background: rgba(250, 178, 25, 0.18);
+  color: #9a6a00;
+  border-color: #fab219;
+}
+.slot-overdue {
+  background: rgba(208, 59, 59, 0.14);
+  color: #b02a2a;
+  border-color: #d03b3b;
+}
+.slot-refused,
+.slot-held {
+  background: rgba(135, 138, 153, 0.15);
+  color: var(--vz-secondary-color, #878a99);
+  text-decoration: line-through;
+}
+.slot-upcoming {
+  border-style: dashed;
+  border-color: var(--vz-border-color, #ced4da);
+}
+
+[data-bs-theme='dark'] {
+  .slot-given { color: #5fd45f; }
+  .slot-due { color: #fab219; }
+  .slot-overdue { color: #f07272; }
+}
+
+.legend {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  vertical-align: middle;
+  border: 1px solid;
+}
+
+.notes .note {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--vz-border-color, #e9ebec);
+}
+
+.note-text {
+  white-space: pre-wrap;
+}
+
+.modal.d-block {
+  background: transparent;
+}

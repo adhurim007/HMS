@@ -158,7 +158,8 @@
                 </div>
                 <div class="mb-0">
                   <label class="form-label" for="admDx">Admitting diagnosis</label>
-                  <input id="admDx" type="text" class="form-control" [(ngModel)]="admitDiagnosis" maxlength="1000" />
+                  <hms-icd10-picker class="d-block mb-1" inputId="admIcd" [(code)]="admitDiagnosisCode" (picked)="onAdmitIcd($event)"></hms-icd10-picker>
+                  <input id="admDx" type="text" class="form-control" [(ngModel)]="admitDiagnosis" maxlength="1000" placeholder="Diagnosis text" />
                 </div>
               </div>
               <div class="modal-footer">
@@ -186,9 +187,14 @@
                   </div>
                   @if (o.diagnosis) { <div class="col-12"><span class="text-muted">Diagnosis:</span> {{ o.diagnosis }}</div> }
                 </div>
-                <a [routerLink]="['/patients', o.patientId, 'card']" [queryParams]="{ tab: 'vitals' }" (click)="close()" class="btn btn-sm btn-soft-primary mb-3">
-                  <i class="ri-heart-pulse-line"></i> Patient card &amp; vital signs
-                </a>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <a [routerLink]="['/inpatient/admissions', o.admissionId]" (click)="close()" class="btn btn-sm btn-primary">
+                    <i class="ri-file-list-3-line"></i> Open inpatient record (medications, notes)
+                  </a>
+                  <a [routerLink]="['/patients', o.patientId, 'card']" [queryParams]="{ tab: 'vitals' }" (click)="close()" class="btn btn-sm btn-soft-primary">
+                    <i class="ri-heart-pulse-line"></i> Vital signs
+                  </a>
+                </div>
 
                 <div class="row g-3">
                   <div class="col-md-6">
@@ -209,7 +215,10 @@
                         <select class="form-select form-select-sm mb-2" [(ngModel)]="dischargeDisposition" aria-label="Disposition">
                           @for (x of dispositions; track x.value) { <option [ngValue]="x.value">{{ x.label }}</option> }
                         </select>
-                        <textarea class="form-control form-control-sm mb-2" rows="2" placeholder="Discharge summary" [(ngModel)]="dischargeSummary"></textarea>
+                        <hms-icd10-picker class="d-block mb-1" inputId="disIcd" placeholder="Final diagnosis (ICD-10)…" [(code)]="dischargeDiagnosisCode" (picked)="onDischargeIcd($event)"></hms-icd10-picker>
+                        <input type="text" class="form-control form-control-sm mb-2" placeholder="Final diagnosis" [(ngModel)]="dischargeDiagnosis" maxlength="1000" aria-label="Final diagnosis" />
+                        <textarea class="form-control form-control-sm mb-2" rows="2" placeholder="Clinical course / discharge summary" [(ngModel)]="dischargeSummary" aria-label="Discharge summary"></textarea>
+                        <textarea class="form-control form-control-sm mb-2" rows="2" placeholder="Follow-up advice (printed on the discharge letter)" [(ngModel)]="followUp" maxlength="2000" aria-label="Follow-up advice"></textarea>
                         @if (d.ward.dailyRate > 0) {
                           <div class="form-check mb-2">
                             <input id="stayInv" type="checkbox" class="form-check-input" [(ngModel)]="createStayInvoice" />

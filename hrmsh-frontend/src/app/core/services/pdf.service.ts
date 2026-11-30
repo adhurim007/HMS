@@ -40,6 +40,10 @@ export class PdfService {
     return this.open(`Laboratory/orders/${orderId}/report`);
   }
 
+  dischargeLetter(admissionId: number): Observable<Blob> {
+    return this.open(`inpatient/admissions/${admissionId}/discharge-letter`);
+  }
+
   receipt(paymentId: number): Observable<Blob> {
     return this.open(`Payments/${paymentId}/receipt`);
   }

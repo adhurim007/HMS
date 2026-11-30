@@ -313,7 +313,7 @@ public sealed class SetBedStatusCommandHandler : IRequestHandler<SetBedStatusCom
 
 // ============================== Admit / transfer / discharge ==============================
 
-public sealed record AdmitPatientCommand(int PatientId, int BedId, int? AttendingDoctorId, string? Reason, string? Diagnosis) : IRequest<AdmissionDto>;
+public sealed record AdmitPatientCommand(int PatientId, int BedId, int? AttendingDoctorId, string? Reason, string? Diagnosis, string? DiagnosisCode = null) : IRequest<AdmissionDto>;
 
 public sealed class AdmitPatientCommandValidator : AbstractValidator<AdmitPatientCommand>
 {
@@ -350,6 +350,7 @@ public sealed class AdmitPatientCommandHandler : IRequestHandler<AdmitPatientCom
         var bed = await InpatientHelpers.LoadBedForUpdateAsync(_db, _access, r.BedId, ct);
         if (bed.Status != BedStatus.Available)
             throw new InvalidOperationException($"Bed {bed.Code} is {bed.Status}.");
+        var diagnosisCode = await Clinical.Icd10.ValidateAsync(_db, r.DiagnosisCode, ct);
 
         var now = _clock.UtcNow;
         var admission = new Admission
@@ -362,6 +363,7 @@ public sealed class AdmitPatientCommandHandler : IRequestHandler<AdmitPatientCom
             AdmittedAt = now,
             AdmissionReason = r.Reason?.Trim(),
             AdmittingDiagnosis = r.Diagnosis?.Trim(),
+            AdmittingDiagnosisCode = diagnosisCode,
             Status = AdmissionStatus.Admitted
         };
         admission.Movements.Add(new BedMovement { ToBedId = bed.Id, MovedAt = now, Reason = "Admission" });
@@ -420,7 +422,14 @@ public sealed class TransferPatientCommandHandler : IRequestHandler<TransferPati
     }
 }
 
-public sealed record DischargePatientCommand(int AdmissionId, DischargeDisposition Disposition, string? Summary, bool CreateStayInvoice) : IRequest<AdmissionDto>;
+public sealed record DischargePatientCommand(
+    int AdmissionId,
+    DischargeDisposition Disposition,
+    string? Summary,
+    bool CreateStayInvoice,
+    string? DischargeDiagnosis = null,
+    string? DischargeDiagnosisCode = null,
+    string? FollowUpInstructions = null) : IRequest<AdmissionDto>;
 
 public sealed class DischargePatientCommandValidator : AbstractValidator<DischargePatientCommand>
 {
@@ -428,6 +437,8 @@ public sealed class DischargePatientCommandValidator : AbstractValidator<Dischar
     {
         RuleFor(x => x.Disposition).IsInEnum();
         RuleFor(x => x.Summary).MaximumLength(4000);
+        RuleFor(x => x.DischargeDiagnosis).MaximumLength(1000);
+        RuleFor(x => x.FollowUpInstructions).MaximumLength(2000);
     }
 }
 
@@ -449,9 +460,25 @@ public sealed class DischargePatientCommandHandler : IRequestHandler<DischargePa
         if (admission.Status != AdmissionStatus.Admitted)
             throw new InvalidOperationException("The patient has already been discharged.");
 
+        var dischargeCode = await Clinical.Icd10.ValidateAsync(_db, r.DischargeDiagnosisCode, ct);
         var now = _clock.UtcNow;
         var bed = await _db.Beds.Include(b => b.Ward).FirstAsync(b => b.Id == admission.BedId, ct);
         bed.Status = BedStatus.Cleaning;
+
+        admission.DischargeDiagnosis = r.DischargeDiagnosis?.Trim();
+        admission.DischargeDiagnosisCode = dischargeCode;
+        admission.FollowUpInstructions = r.FollowUpInstructions?.Trim();
+
+        // Inpatient medication orders end with the stay.
+        var activeOrders = await _db.MedicationOrders
+            .Where(o => o.AdmissionId == admission.Id && o.Status == MedicationOrderStatus.Active)
+            .ToListAsync(ct);
+        foreach (var order in activeOrders)
+        {
+            order.Status = MedicationOrderStatus.Completed;
+            order.StoppedAt = now;
+            order.StopReason = "Discharged";
+        }
 
         admission.Status = AdmissionStatus.Discharged;
         admission.DischargedAt = now;

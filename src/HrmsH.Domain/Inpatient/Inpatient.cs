@@ -51,6 +51,13 @@ public class Admission : BaseEntity
     public DateTime AdmittedAt { get; set; }
     public string? AdmissionReason { get; set; }
     public string? AdmittingDiagnosis { get; set; }
+    /// <summary>ICD-10 code of the admitting diagnosis.</summary>
+    public string? AdmittingDiagnosisCode { get; set; }
+    /// <summary>Final (discharge) diagnosis, text and ICD-10 code.</summary>
+    public string? DischargeDiagnosis { get; set; }
+    public string? DischargeDiagnosisCode { get; set; }
+    /// <summary>Follow-up advice printed on the discharge letter.</summary>
+    public string? FollowUpInstructions { get; set; }
 
     public AdmissionStatus Status { get; set; } = AdmissionStatus.Admitted;
     public DateTime? DischargedAt { get; set; }
