@@ -1,27 +1,39 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { interval } from 'rxjs';
 import { DashboardService } from './dashboard.service';
-import { DashboardSummaryDto, StockExpiryAlertRow } from './dashboard.api';
+import { ChartDto, KpiDto, RoleDashboardDto, RoleDashboardKey } from './dashboard.api';
+import { ROLE_META, ROLE_SHORTCUTS } from './dashboard-shortcuts';
 import { AuthService } from '../../core/services/auth.service';
+import { apiErrorMessage } from '../../core/utils/api-error';
+import { AreaChartComponent } from '../../shared/charts/area-chart.component';
+import { BarChartComponent } from '../../shared/charts/bar-chart.component';
+import { HBarChartComponent } from '../../shared/charts/hbar-chart.component';
+import { DonutChartComponent } from '../../shared/charts/donut-chart.component';
+import { SparklineComponent } from '../../shared/charts/sparkline.component';
+import { formatValue } from '../../shared/charts/chart-utils';
 
-interface Bar {
-  label: string;
-  amount: number;
-  heightPct: number;
-  isToday: boolean;
-}
+const ROLE_KEY = 'dashboard.role';
 
 /**
- * Home dashboard. One request (`dashboard/summary`) returns the KPIs the user's roles may see:
- * front desk, finance (revenue, outstanding, cash shift), pharmacy (expiry, dispensing) and,
- * for doctors, today's own appointment list.
+ * Role-based home dashboard. The server decides which dashboards the user may open
+ * (management, doctor, nurse, reception, finance, pharmacy, laboratory) and returns KPI tiles,
+ * charts and work lists; each role also gets shortcuts to the modules it uses most.
  */
 @Component({
   selector: 'app-dashboard-page',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [
+    CommonModule,
+    RouterLink,
+    AreaChartComponent,
+    BarChartComponent,
+    HBarChartComponent,
+    DonutChartComponent,
+    SparklineComponent,
+  ],
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,69 +41,135 @@ interface Bar {
 export class DashboardPage implements OnInit {
   private readonly dashboard = inject(DashboardService);
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly roleMeta = ROLE_META;
+  readonly roles = signal<RoleDashboardKey[]>([]);
+  readonly role = signal<RoleDashboardKey | null>(null);
+  readonly data = signal<RoleDashboardDto | null>(null);
   readonly loading = signal(true);
-  readonly summary = signal<DashboardSummaryDto | null>(null);
-  readonly stockAlerts = signal<StockExpiryAlertRow[]>([]);
+  readonly error = signal<string | null>(null);
+  readonly tableView = signal<Record<string, boolean>>({});
+  readonly lastUpdated = signal<Date | null>(null);
+
   readonly today = new Date();
   readonly greeting = this.buildGreeting();
   readonly userName = (this.auth.getEmail() ?? '').split('@')[0];
 
-  readonly appointmentStatus: Record<number, { label: string; css: string }> = {
-    1: { label: 'Pending', css: 'bg-warning-subtle text-warning' },
-    2: { label: 'Confirmed', css: 'bg-info-subtle text-info' },
-    3: { label: 'Completed', css: 'bg-success-subtle text-success' },
-    4: { label: 'Cancelled', css: 'bg-danger-subtle text-danger' },
-    5: { label: 'No-show', css: 'bg-dark-subtle text-body' },
-  };
-
-  /** Bar chart data for the last 14 days of revenue (pure CSS, no chart library needed). */
-  readonly revenueBars = computed<Bar[]>(() => {
-    const series = this.summary()?.revenueLast14Days ?? [];
-    const max = Math.max(1, ...series.map((d) => d.amount));
-    const todayKey = this.today.toDateString();
-    return series.map((d) => {
-      const date = new Date(d.date);
-      return {
-        label: date.toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' }),
-        amount: d.amount,
-        heightPct: Math.max(2, Math.round((d.amount / max) * 100)),
-        isToday: date.toDateString() === todayKey,
-      };
-    });
-  });
-
-  readonly revenue14Total = computed(() =>
-    (this.summary()?.revenueLast14Days ?? []).reduce((sum, d) => sum + d.amount, 0),
-  );
-
-  readonly attendanceRate = computed(() => {
-    const s = this.summary();
-    if (!s) return null;
-    const finished = s.appointmentsCompletedToday + s.appointmentsNoShowToday;
-    return finished === 0 ? null : Math.round((s.appointmentsCompletedToday / finished) * 100);
-  });
+  readonly shortcuts = computed(() => (this.role() ? ROLE_SHORTCUTS[this.role()!] : []));
 
   ngOnInit(): void {
-    this.reload();
-  }
-
-  reload(): void {
-    this.loading.set(true);
     this.dashboard
-      .getSummary()
+      .getRoleDashboards()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((s) => {
-        this.summary.set(s);
-        this.loading.set(false);
-        if (s?.batchesExpiringIn30Days != null) {
-          this.dashboard
-            .getStockExpiryAlerts(30)
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe((rows) => this.stockAlerts.set(rows.slice(0, 8)));
+      .subscribe((list) => {
+        const roles = list.filter((r): r is RoleDashboardKey => r in ROLE_META);
+        this.roles.set(roles);
+        const saved = localStorage.getItem(ROLE_KEY) as RoleDashboardKey | null;
+        const initial = saved && roles.includes(saved) ? saved : roles[0] ?? null;
+        if (initial) {
+          this.select(initial);
+        } else {
+          this.loading.set(false);
+          this.error.set('No dashboard is available for your role yet.');
         }
       });
+
+    // Keep the numbers fresh while the page is open.
+    interval(120_000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.load(true));
+  }
+
+  select(role: RoleDashboardKey): void {
+    this.role.set(role);
+    localStorage.setItem(ROLE_KEY, role);
+    this.data.set(null);
+    this.load();
+  }
+
+  load(silent = false): void {
+    const role = this.role();
+    if (!role) return;
+    if (!silent) this.loading.set(true);
+    this.dashboard
+      .getRoleDashboard(role)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (d) => {
+          this.data.set(d);
+          this.error.set(null);
+          this.loading.set(false);
+          this.lastUpdated.set(new Date());
+        },
+        error: (err) => {
+          this.loading.set(false);
+          if (!silent) this.error.set(apiErrorMessage(err));
+        },
+      });
+  }
+
+  toggleTable(key: string): void {
+    this.tableView.update((t) => ({ ...t, [key]: !t[key] }));
+  }
+
+  colClass(c: ChartDto): string {
+    switch (c.width) {
+      case 12:
+        return 'col-12';
+      case 8:
+        return 'col-xl-8';
+      case 4:
+        return 'col-xl-4 col-md-6';
+      default:
+        return 'col-xl-6';
+    }
+  }
+
+  vals(c: ChartDto): number[] {
+    return c.series.length ? c.series[0].values : [];
+  }
+
+  seriesName(c: ChartDto): string {
+    return c.series.length ? c.series[0].name : c.title;
+  }
+
+  fmt(value: number | null | undefined, format: string): string {
+    return formatValue(value ?? null, format);
+  }
+
+  /** Delta badge colour: up is good unless the KPI says an increase is bad. */
+  deltaClass(k: KpiDto): string {
+    if (k.deltaPercent === null || k.deltaPercent === undefined || k.deltaPercent === 0) return 'bg-light text-body';
+    const up = k.deltaPercent > 0;
+    const good = k.inverseDelta ? !up : up;
+    return good ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger';
+  }
+
+  toneClass(tone: string): string {
+    return (
+      {
+        good: 'tone-good',
+        warning: 'tone-warning',
+        critical: 'tone-critical',
+      } as Record<string, string>
+    )[tone] ?? '';
+  }
+
+  badgeClass(tone: string): string {
+    return (
+      {
+        good: 'bg-success-subtle text-success',
+        warning: 'bg-warning-subtle text-warning',
+        critical: 'bg-danger-subtle text-danger',
+        info: 'bg-info-subtle text-info',
+      } as Record<string, string>
+    )[tone] ?? 'bg-light text-body';
+  }
+
+  open(route: string | null | undefined): void {
+    if (route) this.router.navigateByUrl(route);
   }
 
   private buildGreeting(): string {

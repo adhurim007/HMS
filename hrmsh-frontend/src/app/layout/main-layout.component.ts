@@ -98,6 +98,7 @@ export class MainLayoutComponent implements OnInit {
     document.documentElement.setAttribute('data-bs-theme', theme);
     document.documentElement.setAttribute('data-layout-mode', theme);
     document.documentElement.setAttribute('data-topbar', theme === 'dark' ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-sidebar', theme === 'dark' ? 'dark' : 'light');
   }
 
   toggleNotificationsDropdown(): void {

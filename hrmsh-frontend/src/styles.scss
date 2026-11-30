@@ -1,1 +1,73 @@
 /* You can add global styles to this file, and also import other style files */
+
+/*
+ * Data-visualisation tokens (validated palette: categorical slots pass the CVD / normal-vision
+ * checks in both modes; light slots 3–5 are under 3:1, so every chart ships visible value labels
+ * or a table view). Dark values are separately stepped for the dark surface, not inverted.
+ */
+:root {
+  --viz-1: #2a78d6; /* blue */
+  --viz-2: #eb6834; /* orange */
+  --viz-3: #1baf7a; /* aqua */
+  --viz-4: #eda100; /* yellow */
+  --viz-5: #e87ba4; /* magenta */
+  --viz-6: #008300; /* green */
+
+  --viz-good: #0ca30c;
+  --viz-warning: #fab219;
+  --viz-serious: #ec835a;
+  --viz-critical: #d03b3b;
+  --viz-neutral: #9b9a96;
+
+  --viz-surface: var(--vz-secondary-bg, #ffffff);
+  --viz-grid: rgba(15, 15, 15, 0.07);
+  --viz-axis: rgba(15, 15, 15, 0.18);
+  --viz-text: var(--vz-body-color, #212529);
+  --viz-muted: var(--vz-secondary-color, #6c757d);
+}
+
+[data-bs-theme='dark'] {
+  --viz-1: #3987e5;
+  --viz-2: #d95926;
+  --viz-3: #199e70;
+  --viz-4: #c98500;
+  --viz-5: #d55181;
+  --viz-6: #0ca30c;
+
+  --viz-grid: rgba(255, 255, 255, 0.08);
+  --viz-axis: rgba(255, 255, 255, 0.22);
+}
+
+.viz-tooltip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 5;
+  min-width: 110px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+  background: var(--vz-secondary-bg, #fff);
+  color: var(--viz-text);
+  border: 1px solid var(--vz-border-color, #e9ebec);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  transform: translate(-50%, calc(-100% - 10px));
+
+  strong {
+    display: block;
+    font-size: 14px;
+  }
+
+  .viz-tooltip-label {
+    color: var(--viz-muted);
+  }
+}
+
+.viz-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}

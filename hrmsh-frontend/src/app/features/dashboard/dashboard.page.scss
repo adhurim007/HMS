@@ -1,46 +1,207 @@
-.revenue-chart {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  height: 180px;
-  padding-top: 8px;
-}
-
-.bar-col {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  min-width: 0;
-}
-
-.bar {
-  width: 100%;
-  max-width: 34px;
-  border-radius: 4px 4px 0 0;
-  background: var(--vz-primary-bg-subtle, #dfe6ff);
-  transition: height 0.3s ease;
-
-  &.today {
-    background: var(--vz-primary, #405189);
-  }
-}
-
-.bar-col:hover .bar {
-  background: var(--vz-primary, #405189);
-  opacity: 0.85;
-}
-
-.bar-label {
-  font-size: 10px;
-  color: var(--vz-secondary-color, #878a99);
-  margin-top: 4px;
-  white-space: nowrap;
+.wave {
+  display: inline-block;
 }
 
 kbd {
   font-size: 11px;
   padding: 1px 5px;
+}
+
+.spin {
+  display: inline-block;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Role tabs */
+.role-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--vz-secondary-bg, #fff);
+  border: 1px solid var(--vz-border-color, #e9ebec);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.role-tab {
+  border: 0;
+  background: transparent;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-weight: 500;
+  color: var(--vz-secondary-color, #878a99);
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    color: var(--vz-body-color, #212529);
+  }
+
+  &.active {
+    background: var(--vz-primary, #405189);
+    color: #fff;
+  }
+}
+
+/* Shortcuts */
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.shortcut {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--vz-secondary-bg, #fff);
+  border: 1px solid var(--vz-border-color, #e9ebec);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+
+  &:hover,
+  &:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.07);
+    border-color: var(--vz-primary, #405189);
+
+    .sc-arrow {
+      opacity: 1;
+      transform: translateX(2px);
+    }
+  }
+}
+
+.sc-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.sc-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.sc-label {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-hint {
+  font-size: 12px;
+  color: var(--vz-secondary-color, #878a99);
+}
+
+.sc-arrow {
+  opacity: 0.35;
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+/* KPI tiles */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+
+  .card {
+    margin-bottom: 0;
+  }
+}
+
+.kpi {
+  border-top: 3px solid transparent;
+
+  &.clickable {
+    cursor: pointer;
+  }
+
+  &.tone-good {
+    border-top-color: var(--viz-good);
+  }
+
+  &.tone-warning {
+    border-top-color: var(--viz-warning);
+  }
+
+  &.tone-critical {
+    border-top-color: var(--viz-critical);
+
+    .kpi-value {
+      color: var(--viz-critical);
+    }
+  }
+}
+
+.kpi-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--vz-secondary-color, #878a99);
+  font-weight: 500;
+}
+
+.kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  background: var(--vz-primary-bg-subtle, #e2e5ed);
+  color: var(--vz-primary, #405189);
+}
+
+.kpi-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Charts & lists */
+.chart-card .card-body {
+  min-height: 240px;
+}
+
+.chart-table {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.work-list {
+  .clickable {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--viz-grid);
+    }
+  }
+
+  .meta {
+    min-width: 52px;
+    font-variant-numeric: tabular-nums;
+  }
 }

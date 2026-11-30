@@ -322,3 +322,54 @@ Kandidatët e vlerësuar, sipas vlerës dhe kompleksitetit:
 2. **Furnitorët dhe porositë e blerjes:** porosi automatike nga produktet nën nivelin minimal.
 3. **Kodet ICD-10** te diagnozat e vizitave dhe të shtrimit, pastaj statistikat e sëmundshmërisë.
 4. **Shtrimi:** plani i terapisë dhe administrimi i barnave te shtrati (MAR), shënimet ditore të infermierit dhe PDF-ja e letrës së daljes (Epikriza).
+
+
+## 13. Faza 6: dashboard modern për secilin rol
+
+### 13.1 Si funksionon
+- **Backend:** një motor i vetëm, `GET /api/dashboard/role?role=...`. Për çdo rol kthen KPI (me krahasim me periudhën e kaluar dhe trend), grafikë dhe lista pune.
+- **Lista e dashboard-eve:** `GET /api/dashboard/roles` kthen ato që përdoruesi ka të drejtë t'i hapë. Serveri refuzon një rol që përdoruesi s'e ka.
+- **Ndërruesi i roleve:** përdoruesi me disa role (p.sh. SuperAdmin, ose Doctor + Nurse) i ndërron me një shirit sipër. Zgjedhja ruhet në browser.
+- **Rifreskimi:** automatik çdo 2 minuta, plus butoni "Refresh".
+- **Filtrat:** çdo e dhënë respekton spitalin (filtri global) dhe njësinë e zgjedhur në topbar.
+- **Shkurtoret:** çdo rol ka kartat e moduleve që përdor më shpesh.
+
+### 13.2 Përmbajtja sipas rolit
+
+| Roli | KPI | Grafikë | Lista pune | Shkurtore |
+|---|---|---|---|---|
+| **Menaxhimi** | të ardhurat e muajit (+/- ndaj muajit të kaluar, trend), vizitat e muajit, pacientët e rinj, shkalla e mungesave, zënia e shtretërve | të ardhurat 30 ditë (zonë), vizitat në ditë (shtylla), rezultatet e termineve (donut), pagesat sipas metodës (donut), vizitat sipas departamentit, mjekët më aktivë | – | pacientët, shtretërit, faturimi, raportet, stafi, audit log |
+| **Doktori** | terminet e mia sot, pacientët që më presin, vizitat e mia të muajit, pacientët e mi të shtruar, pjesa ime e të ardhurave | vizitat e mia në ditë, rezultatet e termineve të mia, diagnozat e mia më të shpeshta | orari im i sotëm | thirr pacientin, terminet, vizitat, recetat, laboratori, të shtruarit |
+| **Infermieri** | të shtruarit, NEWS2 ≥ 5 (kritike), vëzhgimet e vonuara (> 8 orë), vitalet e sotme, salla e pritjes | pacientët sipas rrezikut NEWS2 (ngjyrat e statusit), vëzhgimet 14 ditë | lista e pacientëve sipas rrezikut (NEWS2 më i lartë i pari) | shtretërit, radha, vitalet, laboratori, terminet |
+| **Recepsioni** | terminet e sotme, të vonuarit, në pritje, pacientët e rinj, pagesat e sotme | terminet sipas orës, statusi i radhës, rezervimet për 7 ditët e ardhshme | ardhjet e pritura (të vonuarit të parët) | pacient i ri, termin, check-in, faturim, arka, ekrani TV |
+| **Financa** | të arkëtuarat sot dhe këtë muaj (+/-), borxhi, shkalla e arkëtimit, turnet e hapura | arkëtimet 30 ditë, sipas metodës, **borxhi sipas moshës** (0–30 / 31–60 / 61–90 / 90+ ditë, me ngjyrat e statusit), diferencat e arkës | faturat më të mëdha të papaguara | faturimi, arka, këstet, raportet, tarifat |
+| **Farmacia** | shitjet sot, marzha bruto 30 ditë, recetat për t'u dhënë, produktet nën minimum, batch-et e skaduara | shitjet 30 ditë, produktet më të shitura | "porosit tani" dhe "skadojnë brenda 60 ditëve" | shitja, recetat, stoku, blerjet, produktet |
+| **Laboratori** | porositë e hapura, urgjentet, të validuarat sot, koha mesatare porosi → validim, rezultatet kritike | porositë sipas fazës, porositë 14 ditë, analizat më të kërkuara | porositë urgjente | workflow-i, porositë, katalogu |
+
+### 13.3 Grafikët (komponentë të rinj, pa librari të jashtme)
+- **Pa varësi të reja:** `hms-area-chart`, `hms-bar-chart`, `hms-hbar-chart`, `hms-donut-chart` dhe `hms-sparkline` janë SVG e Angular të pastër, pa asnjë paketë npm.
+- **Ngjyrat:** paleta kategorike është **validuar me skript** për daltonizëm dhe kontrast, si në temën e çelur ashtu edhe në të errët. Për dark mode ka hapa të veçantë ngjyrash, jo thjesht përmbysje.
+- **Ngjyrat e statusit** (good / warning / serious / critical) përdoren vetëm për gjendje: mosha e borxhit, rreziku NEWS2, diferencat e arkës.
+- **Ndërveprimi dhe aksesueshmëria:**
+  - tooltip me vijë vertikale te grafiku me zonë, i navigueshëm me shigjetat e tastierës;
+  - tooltip për çdo shtyllë (edhe me fokus nga tastiera);
+  - donut me legjendë që tregon vlerën dhe përqindjen;
+  - shiritat horizontalë me vlerën shkruar pranë.
+- **Pamja tabelare:** çdo grafik kohor ka butonin "Show as table".
+
+### 13.4 Verifikimi
+- **Me të dhëna reale:** API-ja u nis me një databazë të veçantë LocalDB (`HRMSH_Preview`), e mbushur me 80 pacientë, 229 vizita, 259 termine, 10 të shtruar, 70 porosi laboratori, shitje farmacie dhe turne arke. **Të 7 dashboard-et u testuan kundër SQL Server-it**, gjë që vërteton se query-t përkthehen saktë në SQL.
+- **Në browser** u kontrolluan menaxhimi, financa, farmacia dhe infermieri, në light dhe dark mode. U gjetën dhe u rregulluan:
+  - totali në qendër të donut-it dilte jashtë rrethit; tani formatohet kompakt;
+  - etiketat e fundit të boshtit X mbivendoseshin;
+  - kartat e grafikëve në të njëjtin rresht kishin lartësi të ndryshme;
+  - **në dark mode**, shiritat e roleve, shkurtoret dhe tooltip-et mbeteshin të bardha (`--vz-card-bg` nuk është i definuar në root); tani përdorin `--vz-secondary-bg`, dhe sidebar-i bëhet i errët;
+  - **te recepsioni**, lista e ardhjeve fshihte pacientët e vonuar; tani ata dalin të parët.
+- **Teste:** **50 teste, të gjitha kalojnë.** Të rejat mbulojnë:
+  - të drejtat sipas rolit;
+  - të ardhurat e muajit dhe seritë 30-ditore;
+  - moshën e borxheve;
+  - renditjen e pacientëve sipas rrezikut te infermieri;
+  - dashboard-in e doktorit të lidhur me profilin e tij;
+  - ardhjet e vonuara te recepsioni.
+- **Nuk u pa vizualisht:** dashboard-et e doktorit, recepsionit dhe laboratorit (të dhënat e tyre u kontrolluan vetëm përmes API-së).

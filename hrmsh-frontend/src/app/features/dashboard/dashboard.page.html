@@ -1,223 +1,160 @@
-<div class="row">
-  <div class="col-12">
-    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
-      <div>
-        <h4 class="mb-1">{{ greeting }}{{ userName ? ', ' + userName : '' }}</h4>
-        <p class="text-muted mb-0">{{ today | date: 'EEEE, d MMMM yyyy' }}</p>
-      </div>
-      <div class="page-title-right d-flex gap-2 align-items-center">
-        <span class="text-muted small d-none d-md-inline">
-          <kbd>Ctrl</kbd> + <kbd>K</kbd> to search patients
-        </span>
-        <button type="button" class="btn btn-sm btn-soft-secondary" (click)="reload()" [disabled]="loading()">
-          <i class="ri-refresh-line align-middle"></i>
-        </button>
-      </div>
-    </div>
+<!-- Header -->
+<div class="dash-head d-flex flex-wrap align-items-center gap-3 mb-3">
+  <div class="flex-grow-1">
+    <h4 class="mb-1">{{ greeting }}{{ userName ? ', ' + userName : '' }} <span class="wave" aria-hidden="true">👋</span></h4>
+    <p class="text-muted mb-0">
+      {{ today | date: 'EEEE, d MMMM yyyy' }}
+      @if (data(); as d) { · <span class="fw-medium">{{ d.title }}</span> }
+    </p>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <span class="text-muted small d-none d-lg-inline"><kbd>Ctrl</kbd> + <kbd>K</kbd> search</span>
+    @if (lastUpdated()) {
+      <span class="text-muted small d-none d-md-inline">Updated {{ lastUpdated() | date: 'HH:mm' }}</span>
+    }
+    <button type="button" class="btn btn-sm btn-soft-secondary" (click)="load()" [disabled]="loading()" title="Refresh" aria-label="Refresh">
+      <i class="ri-refresh-line" [class.spin]="loading()"></i>
+    </button>
   </div>
 </div>
 
-@if (summary(); as s) {
+<!-- Role switcher (only when the user has more than one dashboard) -->
+@if (roles().length > 1) {
+  <div class="role-tabs mb-3" role="tablist" aria-label="Dashboard">
+    @for (r of roles(); track r) {
+      <button type="button" role="tab" class="role-tab" [class.active]="role() === r" [attr.aria-selected]="role() === r" (click)="select(r)">
+        <i [class]="roleMeta[r].icon"></i> {{ roleMeta[r].label }}
+      </button>
+    }
+  </div>
+}
 
-  <!-- Quick actions -->
-  <div class="d-flex flex-wrap gap-2 mb-3">
-    <a routerLink="/patients" class="btn btn-soft-primary btn-sm"><i class="ri-user-add-line"></i> Patients</a>
-    <a routerLink="/appointments" class="btn btn-soft-info btn-sm"><i class="ri-calendar-event-line"></i> Appointments</a>
-    <a routerLink="/visits" class="btn btn-soft-success btn-sm"><i class="ri-stethoscope-line"></i> Visits</a>
-    @if (s.revenueToday != null) {
-      <a routerLink="/billing" class="btn btn-soft-warning btn-sm"><i class="ri-bill-line"></i> Billing</a>
-      <a routerLink="/cash-register" class="btn btn-soft-dark btn-sm"><i class="ri-safe-2-line"></i> Cash register</a>
+@if (error()) {
+  <div class="alert alert-warning">{{ error() }}</div>
+}
+
+<!-- Shortcuts -->
+@if (shortcuts().length) {
+  <div class="shortcuts mb-4">
+    @for (s of shortcuts(); track s.route + s.label) {
+      <a class="shortcut" [routerLink]="s.route" [queryParams]="s.query ?? null">
+        <span class="sc-icon" [ngClass]="'bg-' + s.accent + '-subtle text-' + s.accent"><i [class]="s.icon"></i></span>
+        <span class="sc-text">
+          <span class="sc-label">{{ s.label }}</span>
+          <span class="sc-hint">{{ s.hint }}</span>
+        </span>
+        <i class="ri-arrow-right-s-line sc-arrow"></i>
+      </a>
+    }
+  </div>
+}
+
+@if (data(); as d) {
+  <!-- KPI tiles -->
+  <div class="kpis mb-2">
+    @for (k of d.kpis; track k.key) {
+      <div class="card kpi card-animate" [ngClass]="toneClass(k.tone)" [class.clickable]="!!k.route"
+           (click)="open(k.route)" (keydown.enter)="open(k.route)" [attr.tabindex]="k.route ? 0 : null"
+           [attr.role]="k.route ? 'link' : null">
+        <div class="card-body">
+          <div class="d-flex align-items-start justify-content-between">
+            <p class="kpi-label mb-2">{{ k.label }}</p>
+            <span class="kpi-icon"><i [class]="k.icon"></i></span>
+          </div>
+          <h3 class="kpi-value mb-1">{{ fmt(k.value, k.format) }}</h3>
+          <div class="d-flex flex-wrap align-items-center gap-1 small">
+            @if (k.deltaPercent != null && k.deltaPercent !== 0) {
+              <span class="badge" [ngClass]="deltaClass(k)">
+                <i [class]="k.deltaPercent >= 0 ? 'ri-arrow-up-line' : 'ri-arrow-down-line'"></i>
+                {{ k.deltaPercent > 0 ? '+' : '' }}{{ k.deltaPercent }}%
+              </span>
+              <span class="text-muted">{{ k.deltaLabel }}</span>
+            } @else if (k.hint) {
+              <span class="text-muted">{{ k.hint }}</span>
+            }
+          </div>
+          @if (k.trend && k.trend.length > 1) {
+            <hms-sparkline class="mt-2" [data]="k.trend"></hms-sparkline>
+          }
+        </div>
+      </div>
     }
   </div>
 
-  @if (s.hasOpenCashShift === false) {
-    <div class="alert alert-info d-flex align-items-center justify-content-between py-2">
-      <span><i class="ri-information-line me-1"></i> You have no open cash register shift. Payments you take will not be linked to a shift.</span>
-      <a routerLink="/cash-register" class="btn btn-sm btn-info">Open shift</a>
-    </div>
-  }
-
-  <!-- Front desk KPIs -->
+  <!-- Charts -->
   <div class="row">
-    <div class="col-xl-3 col-md-6">
-      <div class="card card-animate">
-        <div class="card-body d-flex justify-content-between">
-          <div>
-            <p class="text-uppercase fw-medium text-muted mb-2">Appointments today</p>
-            <h4 class="fs-22 fw-semibold mb-2">{{ s.appointmentsToday }}</h4>
-            <span class="badge bg-warning-subtle text-warning me-1">{{ s.appointmentsPendingToday }} waiting</span>
-            <span class="badge bg-success-subtle text-success">{{ s.appointmentsCompletedToday }} done</span>
-          </div>
-          <div class="avatar-sm"><span class="avatar-title bg-info-subtle text-info rounded fs-3"><i class="ri-calendar-check-line"></i></span></div>
-        </div>
-      </div>
-    </div>
-    <div class="col-xl-3 col-md-6">
-      <div class="card card-animate">
-        <div class="card-body d-flex justify-content-between">
-          <div>
-            <p class="text-uppercase fw-medium text-muted mb-2">Visits today</p>
-            <h4 class="fs-22 fw-semibold mb-2">{{ s.visitsToday }}</h4>
-            @if (attendanceRate() !== null) {
-              <span class="badge bg-light text-body">Attendance {{ attendanceRate() }}%</span>
-            } @else {
-              <span class="badge bg-light text-body">{{ s.appointmentsNoShowToday }} no-show</span>
+    @for (c of d.charts; track c.key) {
+      <div [class]="colClass(c) + ' d-flex'">
+        <div class="card chart-card w-100">
+          <div class="card-header d-flex align-items-center gap-2">
+            <div class="flex-grow-1 min-w-0">
+              <h5 class="card-title mb-0 text-truncate">{{ c.title }}</h5>
+              @if (c.subtitle) { <small class="text-muted">{{ c.subtitle }}</small> }
+            </div>
+            @if (c.type !== 'hbar' && c.type !== 'donut') {
+              <button type="button" class="btn btn-sm btn-ghost-secondary" (click)="toggleTable(c.key)"
+                      [title]="tableView()[c.key] ? 'Show chart' : 'Show as table'" [attr.aria-pressed]="!!tableView()[c.key]">
+                <i [class]="tableView()[c.key] ? 'ri-bar-chart-2-line' : 'ri-table-line'"></i>
+              </button>
             }
-          </div>
-          <div class="avatar-sm"><span class="avatar-title bg-success-subtle text-success rounded fs-3"><i class="ri-stethoscope-line"></i></span></div>
-        </div>
-      </div>
-    </div>
-    <div class="col-xl-3 col-md-6">
-      <div class="card card-animate">
-        <div class="card-body d-flex justify-content-between">
-          <div>
-            <p class="text-uppercase fw-medium text-muted mb-2">Patients</p>
-            <h4 class="fs-22 fw-semibold mb-2">{{ s.patientsTotal | number }}</h4>
-            <span class="badge bg-primary-subtle text-primary">+{{ s.newPatientsToday }} today</span>
-          </div>
-          <div class="avatar-sm"><span class="avatar-title bg-primary-subtle text-primary rounded fs-3"><i class="ri-team-line"></i></span></div>
-        </div>
-      </div>
-    </div>
-    <div class="col-xl-3 col-md-6">
-      <div class="card card-animate">
-        <div class="card-body d-flex justify-content-between">
-          <div>
-            <p class="text-uppercase fw-medium text-muted mb-2">Open lab orders</p>
-            <h4 class="fs-22 fw-semibold mb-2">{{ s.labOrdersOpen }}</h4>
-            @if (s.labOrdersUrgentOpen > 0) {
-              <span class="badge bg-danger">{{ s.labOrdersUrgentOpen }} urgent</span>
-            } @else {
-              <span class="badge bg-light text-body">No urgent orders</span>
+            @if (c.route) {
+              <a [routerLink]="c.route" class="btn btn-sm btn-ghost-primary" title="Open module"><i class="ri-arrow-right-up-line"></i></a>
             }
-          </div>
-          <div class="avatar-sm"><span class="avatar-title bg-danger-subtle text-danger rounded fs-3"><i class="ri-test-tube-line"></i></span></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  @if (s.inpatientsCurrent > 0 || s.inpatientsAtRisk > 0) {
-    <div class="alert d-flex align-items-center justify-content-between py-2"
-         [class]="s.inpatientsAtRisk > 0 ? 'alert-danger' : 'alert-light'">
-      <span>
-        <i class="ri-hotel-bed-line me-1"></i>
-        <strong>{{ s.inpatientsCurrent }}</strong> inpatients
-        @if (s.inpatientsAtRisk > 0) {
-          · <strong>{{ s.inpatientsAtRisk }}</strong> with NEWS2 ≥ 5 need urgent review
-        }
-      </span>
-      <a routerLink="/inpatient" class="btn btn-sm" [class]="s.inpatientsAtRisk > 0 ? 'btn-danger' : 'btn-soft-primary'">Bed board</a>
-    </div>
-  }
-
-  <div class="row">
-    <!-- Finance -->
-    @if (s.revenueToday != null) {
-      <div class="col-xl-8">
-        <div class="card">
-          <div class="card-header d-flex align-items-center">
-            <h5 class="card-title mb-0 flex-grow-1">Revenue · last 14 days</h5>
-            <span class="text-muted small">Total {{ revenue14Total() | number: '1.2-2' }} €</span>
           </div>
           <div class="card-body">
-            <div class="row mb-3 text-center">
-              <div class="col-4">
-                <p class="text-muted mb-1 small">Today</p>
-                <h5 class="mb-0">{{ s.revenueToday | number: '1.2-2' }} €</h5>
+            @if (tableView()[c.key]) {
+              <div class="table-responsive chart-table">
+                <table class="table table-sm mb-0">
+                  <thead class="table-light"><tr><th>{{ c.type === 'area' || c.type === 'bar' ? 'Period' : 'Category' }}</th><th class="text-end">{{ seriesName(c) }}</th></tr></thead>
+                  <tbody>
+                    @for (l of c.labels; track $index) {
+                      <tr><td>{{ l }}</td><td class="text-end">{{ fmt(vals(c)[$index], c.format) }}</td></tr>
+                    }
+                  </tbody>
+                </table>
               </div>
-              <div class="col-4">
-                <p class="text-muted mb-1 small">Outstanding</p>
-                <h5 class="mb-0 text-danger">{{ s.outstandingAmount | number: '1.2-2' }} €</h5>
-              </div>
-              <div class="col-4">
-                <p class="text-muted mb-1 small">Unpaid invoices</p>
-                <h5 class="mb-0">{{ s.outstandingInvoices }}</h5>
-              </div>
-            </div>
-            <div class="revenue-chart" role="img" aria-label="Revenue per day for the last 14 days">
-              @for (b of revenueBars(); track b.label) {
-                <div class="bar-col" [title]="b.label + ': ' + (b.amount | number: '1.2-2') + ' €'">
-                  <div class="bar" [class.today]="b.isToday" [style.height.%]="b.heightPct"></div>
-                  <small class="bar-label">{{ b.label }}</small>
-                </div>
-              }
-            </div>
-            @if (s.revenueTodayByMethod && s.revenueTodayByMethod.length) {
-              <div class="d-flex flex-wrap gap-2 mt-3">
-                @for (m of s.revenueTodayByMethod; track m.method) {
-                  <span class="badge bg-light text-body fs-12">{{ m.method }}: {{ m.amount | number: '1.2-2' }} €</span>
+            } @else {
+              @switch (c.type) {
+                @case ('area') {
+                  <hms-area-chart [labels]="c.labels" [data]="vals(c)" [seriesName]="seriesName(c)" [format]="c.format"></hms-area-chart>
                 }
-              </div>
+                @case ('bar') {
+                  <hms-bar-chart [labels]="c.labels" [data]="vals(c)" [tones]="c.tones ?? null" [seriesName]="seriesName(c)" [format]="c.format"></hms-bar-chart>
+                }
+                @case ('hbar') {
+                  <hms-hbar-chart [labels]="c.labels" [data]="vals(c)" [seriesName]="c.title" [format]="c.format"></hms-hbar-chart>
+                }
+                @case ('donut') {
+                  <hms-donut-chart [labels]="c.labels" [data]="vals(c)" [tones]="c.tones" [seriesName]="c.title" [format]="c.format"></hms-donut-chart>
+                }
+              }
             }
           </div>
         </div>
       </div>
     }
 
-    <!-- Pharmacy -->
-    @if (s.batchesExpiringIn30Days != null) {
-      <div class="col-xl-4">
-        <div class="card">
-          <div class="card-header"><h5 class="card-title mb-0">Pharmacy</h5></div>
-          <div class="card-body">
-            <div class="d-flex justify-content-between border-bottom py-2">
-              <span><i class="ri-error-warning-line text-danger me-1"></i> Expired batches still in stock</span>
-              <span class="fw-semibold" [class.text-danger]="(s.expiredBatchesWithStock ?? 0) > 0">{{ s.expiredBatchesWithStock }}</span>
-            </div>
-            <div class="d-flex justify-content-between border-bottom py-2">
-              <span><i class="ri-time-line text-warning me-1"></i> Expiring in 30 days</span>
-              <span class="fw-semibold">{{ s.batchesExpiringIn30Days }}</span>
-            </div>
-            <div class="d-flex justify-content-between border-bottom py-2">
-              <span><i class="ri-arrow-down-circle-line text-danger me-1"></i> Products below reorder level</span>
-              <a routerLink="/pharmacy/products" class="fw-semibold" [class.text-danger]="(s.lowStockProducts ?? 0) > 0">{{ s.lowStockProducts ?? 0 }}</a>
-            </div>
-            <div class="d-flex justify-content-between py-2">
-              <span><i class="ri-capsule-line text-info me-1"></i> Prescriptions to dispense</span>
-              <span class="fw-semibold">{{ s.prescriptionsAwaitingDispense }}</span>
-            </div>
-            @if (stockAlerts().length) {
-              <table class="table table-sm mt-2 mb-0">
-                <tbody>
-                  @for (a of stockAlerts(); track a.batchId) {
-                    <tr>
-                      <td class="text-truncate" style="max-width: 160px">{{ a.productName }}</td>
-                      <td class="text-muted small">{{ a.expiryDate | date: 'dd.MM.yy' }}</td>
-                      <td class="text-end">{{ a.quantityOnHand }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            }
-            <a routerLink="/pharmacy/stock" class="btn btn-sm btn-soft-primary w-100 mt-2">Open stock</a>
-          </div>
-        </div>
-      </div>
-    }
-
-    <!-- Doctor: my day -->
-    @if (s.myAppointmentsToday) {
+    <!-- Work lists -->
+    @for (l of d.lists; track l.key) {
       <div class="col-xl-6">
         <div class="card">
           <div class="card-header d-flex align-items-center">
-            <h5 class="card-title mb-0 flex-grow-1">My appointments today</h5>
-            <span class="badge bg-primary">{{ s.myAppointmentsToday.length }}</span>
+            <h5 class="card-title mb-0 flex-grow-1">{{ l.title }}</h5>
+            @if (l.route) { <a [routerLink]="l.route" class="small">View all <i class="ri-arrow-right-line"></i></a> }
           </div>
           <div class="card-body p-0">
-            <ul class="list-group list-group-flush">
-              @for (a of s.myAppointmentsToday; track a.id) {
-                <li class="list-group-item d-flex align-items-center">
-                  <span class="fw-semibold me-3" style="min-width: 48px">{{ a.scheduledStart | date: 'HH:mm' }}</span>
-                  <div class="flex-grow-1">
-                    <a [routerLink]="['/patients', a.patientId, 'card']" class="fw-medium">{{ a.patientName }}</a>
-                    @if (a.reason) { <div class="text-muted small text-truncate">{{ a.reason }}</div> }
+            <ul class="list-group list-group-flush work-list">
+              @for (r of l.rows; track $index) {
+                <li class="list-group-item d-flex align-items-center gap-3" [class.clickable]="!!r.route" (click)="open(r.route)">
+                  @if (r.meta) { <span class="meta text-muted small">{{ r.meta }}</span> }
+                  <div class="flex-grow-1 min-w-0">
+                    <div class="fw-medium text-truncate">{{ r.primary }}</div>
+                    @if (r.secondary) { <div class="text-muted small text-truncate">{{ r.secondary }}</div> }
                   </div>
-                  <span class="badge" [class]="appointmentStatus[a.status].css">{{ appointmentStatus[a.status].label }}</span>
+                  @if (r.badge) { <span class="badge" [ngClass]="badgeClass(r.badgeTone)">{{ r.badge }}</span> }
                 </li>
               } @empty {
-                <li class="list-group-item text-muted text-center py-4">No appointments booked for today.</li>
+                <li class="list-group-item text-muted text-center py-4"><i class="ri-checkbox-circle-line me-1"></i>{{ l.emptyText || 'Nothing here.' }}</li>
               }
             </ul>
           </div>
@@ -226,15 +163,16 @@
     }
   </div>
 } @else if (loading()) {
-  <div class="row">
-    @for (i of [1, 2, 3, 4]; track i) {
-      <div class="col-xl-3 col-md-6">
-        <div class="card"><div class="card-body placeholder-glow">
-          <span class="placeholder col-6"></span><h4 class="placeholder col-4 mt-3"></h4>
-        </div></div>
-      </div>
+  <!-- Skeleton -->
+  <div class="kpis mb-3">
+    @for (i of [1, 2, 3, 4, 5]; track i) {
+      <div class="card kpi"><div class="card-body placeholder-glow">
+        <span class="placeholder col-7"></span><h3 class="placeholder col-5 mt-3"></h3>
+      </div></div>
     }
   </div>
-} @else {
-  <div class="alert alert-warning">The dashboard could not be loaded. Try refreshing.</div>
+  <div class="row">
+    <div class="col-xl-8"><div class="card"><div class="card-body placeholder-glow" style="height: 280px"><span class="placeholder col-12 h-100"></span></div></div></div>
+    <div class="col-xl-4"><div class="card"><div class="card-body placeholder-glow" style="height: 280px"><span class="placeholder col-12 h-100"></span></div></div></div>
+  </div>
 }

@@ -76,3 +76,61 @@ export interface DashboardSummaryDto {
   myAppointmentsToday?: DashboardAppointmentDto[] | null;
   hasOpenCashShift?: boolean | null;
 }
+
+// ---------- Role dashboards ----------
+
+export type RoleDashboardKey = 'management' | 'doctor' | 'nurse' | 'reception' | 'finance' | 'pharmacy' | 'laboratory';
+
+export interface KpiDto {
+  key: string;
+  label: string;
+  value?: number | null;
+  format: string;
+  deltaPercent?: number | null;
+  deltaLabel?: string | null;
+  inverseDelta: boolean;
+  hint?: string | null;
+  tone: 'neutral' | 'good' | 'warning' | 'critical' | string;
+  icon: string;
+  route?: string | null;
+  trend?: number[] | null;
+}
+
+export interface ChartDto {
+  key: string;
+  title: string;
+  subtitle?: string | null;
+  type: 'area' | 'bar' | 'hbar' | 'donut' | string;
+  format: string;
+  labels: string[];
+  series: { name: string; values: number[] }[];
+  tones?: string[] | null;
+  route?: string | null;
+  width: number;
+}
+
+export interface ListRowDto {
+  primary: string;
+  secondary?: string | null;
+  meta?: string | null;
+  badge?: string | null;
+  badgeTone: string;
+  route?: string | null;
+}
+
+export interface ListDto {
+  key: string;
+  title: string;
+  route?: string | null;
+  emptyText?: string | null;
+  rows: ListRowDto[];
+}
+
+export interface RoleDashboardDto {
+  role: RoleDashboardKey;
+  title: string;
+  generatedAtUtc: string;
+  kpis: KpiDto[];
+  charts: ChartDto[];
+  lists: ListDto[];
+}

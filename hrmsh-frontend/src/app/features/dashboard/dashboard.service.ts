@@ -6,6 +6,7 @@ import {
   ApiResponse,
   DailyPaymentRow,
   DashboardSummaryDto,
+  RoleDashboardDto,
   PagedApiResponse,
   StockExpiryAlertRow,
 } from './dashboard.api';
@@ -122,5 +123,18 @@ export class DashboardService {
         map((r) => r.data ?? r.Data ?? null),
         catchError(() => of(null)),
       );
+  }
+
+  /** Dashboards the user may open, default first. */
+  getRoleDashboards(): Observable<string[]> {
+    return this.api.get<ApiResponse<string[]>>('dashboard/roles').pipe(
+      map((r) => r.data ?? r.Data ?? []),
+      catchError(() => of([] as string[])),
+    );
+  }
+
+  getRoleDashboard(role: string | null): Observable<RoleDashboardDto | null> {
+    const params: Record<string, string> = role ? { role } : {};
+    return this.api.get<ApiResponse<RoleDashboardDto>>('dashboard/role', params).pipe(map((r) => r.data ?? r.Data ?? null));
   }
 }

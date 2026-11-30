@@ -117,7 +117,7 @@ const TYPE_META: Record<string, { label: string; icon: string }> = {
       .tl-icon {
         position: absolute; left: -15px; top: 0; width: 28px; height: 28px; border-radius: 50%;
         display: flex; align-items: center; justify-content: center; font-size: 14px;
-        background: var(--vz-light, #f3f6f9); border: 2px solid var(--vz-card-bg, #fff);
+        background: var(--vz-light, #f3f6f9); border: 2px solid var(--vz-secondary-bg, #fff);
       }
       .tl-item[data-tone='info'] .tl-icon { background: #e1ebfd; color: #299cdb; }
       .tl-item[data-tone='success'] .tl-icon { background: #daf4f0; color: #0ab39c; }
