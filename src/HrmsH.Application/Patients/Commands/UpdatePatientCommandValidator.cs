@@ -7,9 +7,17 @@ public sealed class UpdatePatientCommandValidator : AbstractValidator<UpdatePati
     public UpdatePatientCommandValidator()
     {
         RuleFor(x => x.Id).GreaterThan(0);
-        RuleFor(x => x.FullName).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.FullName).ValidFullName();
         RuleFor(x => x.Email).MaximumLength(200).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email));
-        RuleFor(x => x.Phone).MaximumLength(50);
+        RuleFor(x => x.Phone).ValidPhone();
+        RuleFor(x => x.DateOfBirth).ValidDateOfBirth();
+        RuleFor(x => x.BloodGroup).ValidBloodGroup();
+        RuleFor(x => x.ChronicConditions).MaximumLength(2000);
+        RuleFor(x => x.Allergies).MaximumLength(2000);
+        RuleFor(x => x.Address).MaximumLength(500);
+        RuleFor(x => x.PediatricMtl).ValidMeasurement(500, "MTL");
+        RuleFor(x => x.PediatricGjtl).ValidMeasurement(500, "GJTL");
+        RuleFor(x => x.PediatricPkl).ValidMeasurement(500, "PKL");
         RuleFor(x => x.ParentGuardianName).MaximumLength(200);
     }
 }

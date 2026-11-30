@@ -104,7 +104,10 @@ public sealed class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboa
             payments = payments.Where(x => x.FacilityId == f);
         }
 
-        var todaysAppointments = appointments.Where(x => x.ScheduledStart >= todayStart && x.ScheduledStart < todayEnd);
+        // Appointment times are entered and stored as clinic-local wall-clock times.
+        var localDayStart = TimeZoneInfo.ConvertTimeFromUtc(_clock.UtcNow, _clock.LocalTimeZone).Date;
+        var localDayEnd = localDayStart.AddDays(1);
+        var todaysAppointments = appointments.Where(x => x.ScheduledStart >= localDayStart && x.ScheduledStart < localDayEnd);
         var apptByStatus = await todaysAppointments
             .GroupBy(x => x.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })

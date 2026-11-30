@@ -16,6 +16,14 @@ public sealed class PaymentsController : ControllerBase
 
     public PaymentsController(IMediator mediator) => _mediator = mediator;
 
+    /// <summary>Printable A5 payment receipt (PDF).</summary>
+    [HttpGet("{id:int}/receipt")]
+    public async Task<IActionResult> GetReceipt([FromRoute] int id)
+    {
+        var pdf = await _mediator.Send(new HrmsH.Application.Billing.Documents.GetPaymentReceiptPdfQuery(id));
+        return File(pdf.Content, "application/pdf", pdf.FileName);
+    }
+
     [HttpPost]
     public async Task<ActionResult<ApiResponse<PaymentDto>>> AddPayment([FromBody] AddPaymentCommand command)
     {

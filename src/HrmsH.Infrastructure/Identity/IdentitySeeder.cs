@@ -104,6 +104,15 @@ public static class IdentitySeeder
             displayOrder: 7,
             roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager,
                     SystemRoles.Finance, SystemRoles.Reception, SystemRoles.Pharmacist]);
+
+        await EnsureMenuAsync(context, roleManager,
+            name: "Queue",
+            menuKey: "menu.queue",
+            url: "/queue",
+            icon: "ri-team-line",
+            displayOrder: 3,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager,
+                    SystemRoles.Reception, SystemRoles.Nurse, SystemRoles.Doctor, SystemRoles.Laboratory]);
     }
 
     /// <summary>

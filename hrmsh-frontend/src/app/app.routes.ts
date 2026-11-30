@@ -115,6 +115,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'queue',
+        loadComponent: () =>
+          import('./features/queue/queue.page').then((m) => m.QueuePage),
+      },
+      {
         path: 'cash-register',
         canActivate: [roleGuard],
         data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Reception', 'Finance', 'Manager', 'Pharmacist'] },
@@ -306,6 +311,13 @@ export const routes: Routes = [
           ),
       },
     ],
+  },
+  {
+    // Full-screen TV display for the waiting room (no sidebar / top bar).
+    path: 'queue-display',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/queue/queue-display.page').then((m) => m.QueueDisplayPage),
   },
   {
     path: 'auth/login',

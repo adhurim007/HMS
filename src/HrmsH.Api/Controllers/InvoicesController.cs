@@ -61,6 +61,14 @@ public sealed class InvoicesController : ControllerBase
         return Ok(ApiResponse<IReadOnlyList<UnbilledLaboratoryItemDto>>.Ok(list));
     }
 
+    /// <summary>Printable A4 invoice (PDF).</summary>
+    [HttpGet("{id:int}/pdf")]
+    public async Task<IActionResult> GetPdf([FromRoute] int id)
+    {
+        var pdf = await _mediator.Send(new HrmsH.Application.Billing.Documents.GetInvoicePdfQuery(id));
+        return File(pdf.Content, "application/pdf", pdf.FileName);
+    }
+
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ApiResponse<InvoiceDto>>> GetById([FromRoute] int id)
     {

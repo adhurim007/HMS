@@ -105,6 +105,24 @@ public sealed class CreateAppointmentCommandHandler : IRequestHandler<CreateAppo
             effectiveScheduledEnd = end;
         }
 
+        // A patient cannot be booked twice at overlapping times (with any doctor).
+        {
+            var patientStart = request.ScheduledStart;
+            var patientEnd = effectiveScheduledEnd ?? request.ScheduledStart.AddMinutes(30);
+            var patientBusy = await _db.Appointments
+                .AsNoTracking()
+                .AnyAsync(a =>
+                    a.PatientId == request.PatientId &&
+                    a.Status != AppointmentStatus.Cancelled &&
+                    a.Status != AppointmentStatus.NoShow &&
+                    a.Status != AppointmentStatus.Completed &&
+                    a.ScheduledStart < patientEnd &&
+                    (a.ScheduledEnd ?? a.ScheduledStart.AddMinutes(30)) > patientStart,
+                    cancellationToken);
+            if (patientBusy)
+                throw new InvalidOperationException("The patient already has an appointment at this time.");
+        }
+
         var entity = new Appointment
         {
             FacilityId = request.FacilityId ?? _facilityContext.ActiveFacilityId,

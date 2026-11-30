@@ -293,12 +293,12 @@
 
               <div class="col-md-4">
                 <label class="form-label">Blood group</label>
-                <input
-                  type="text"
-                  class="form-control"
-                  formControlName="bloodGroup"
-                  placeholder="e.g. A+, O-"
-                />
+                <select class="form-select" formControlName="bloodGroup">
+                  <option value="">— Unknown —</option>
+                  @for (g of bloodGroups; track g) {
+                    <option [value]="g">{{ g }}</option>
+                  }
+                </select>
               </div>
               <div class="col-md-4">
                 <label class="form-label">Chronic conditions</label>

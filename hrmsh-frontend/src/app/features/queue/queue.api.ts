@@ -1,0 +1,93 @@
+export enum QueueTicketStatus {
+  Waiting = 0,
+  Called = 1,
+  InService = 2,
+  Completed = 3,
+  NoShow = 4,
+  Cancelled = 5,
+}
+
+export enum QueuePriority {
+  Normal = 0,
+  Elderly = 1,
+  Urgent = 2,
+}
+
+export enum QueueTicketAction {
+  Recall = 0,
+  StartService = 1,
+  Complete = 2,
+  NoShow = 3,
+  Cancel = 4,
+  ReturnToQueue = 5,
+}
+
+export interface QueueTicketDto {
+  id: number;
+  code: string;
+  patientId: number;
+  patientName: string;
+  medicalRecordNumber?: string | null;
+  departmentId?: number | null;
+  departmentName?: string | null;
+  doctorId?: number | null;
+  doctorName?: string | null;
+  appointmentId?: number | null;
+  priority: QueuePriority;
+  status: QueueTicketStatus;
+  checkedInAt: string;
+  calledAt?: string | null;
+  serviceStartedAt?: string | null;
+  completedAt?: string | null;
+  callCount: number;
+  room?: string | null;
+  notes?: string | null;
+  waitMinutes: number;
+}
+
+export interface QueueBoardDto {
+  serviceDate: string;
+  waiting: number;
+  inProgress: number;
+  completed: number;
+  noShow: number;
+  averageWaitMinutes?: number | null;
+  tickets: QueueTicketDto[];
+}
+
+export interface QueueDisplayCallDto {
+  ticketId: number;
+  code: string;
+  room?: string | null;
+  departmentName?: string | null;
+  calledAt: string;
+  callCount: number;
+}
+
+export interface QueueDisplayDto {
+  generatedAtUtc: string;
+  calls: QueueDisplayCallDto[];
+  nextUp: string[];
+  waitingCount: number;
+}
+
+export interface ApiResponse<T> {
+  success: boolean;
+  message?: string | null;
+  data?: T | null;
+}
+
+export const STATUS_META: Record<QueueTicketStatus, { label: string; css: string }> = {
+  [QueueTicketStatus.Waiting]: { label: 'Waiting', css: 'bg-warning-subtle text-warning' },
+  [QueueTicketStatus.Called]: { label: 'Called', css: 'bg-info text-white' },
+  [QueueTicketStatus.InService]: { label: 'In service', css: 'bg-primary text-white' },
+  [QueueTicketStatus.Completed]: { label: 'Completed', css: 'bg-success-subtle text-success' },
+  [QueueTicketStatus.NoShow]: { label: 'No-show', css: 'bg-dark-subtle text-body' },
+  [QueueTicketStatus.Cancelled]: { label: 'Cancelled', css: 'bg-danger-subtle text-danger' },
+};
+
+export const PRIORITY_META: Record<QueuePriority, { label: string; css: string }> = {
+  [QueuePriority.Normal]: { label: 'Normal', css: 'bg-light text-body' },
+  [QueuePriority.Elderly]: { label: 'Elderly / disabled', css: 'bg-info-subtle text-info' },
+  [QueuePriority.Urgent]: { label: 'Urgent', css: 'bg-danger text-white' },
+};

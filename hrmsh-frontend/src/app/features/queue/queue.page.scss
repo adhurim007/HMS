@@ -1,0 +1,10 @@
+.picker {
+  z-index: 20;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.issued {
+  background: var(--vz-primary-bg-subtle, #eef1ff);
+  border: 1px dashed var(--vz-primary, #405189);
+}

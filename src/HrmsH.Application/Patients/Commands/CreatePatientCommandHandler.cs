@@ -41,7 +41,7 @@ public sealed class CreatePatientCommandHandler : IRequestHandler<CreatePatientC
             Phone = request.Phone,
             Email = request.Email,
             Address = request.Address,
-            BloodGroup = request.BloodGroup,
+            BloodGroup = string.IsNullOrWhiteSpace(request.BloodGroup) ? null : PatientValidationRules.NormalizeBloodGroup(request.BloodGroup),
             ChronicConditions = request.ChronicConditions,
             Allergies = request.Allergies,
             ParentGuardianName = request.ParentGuardianName,

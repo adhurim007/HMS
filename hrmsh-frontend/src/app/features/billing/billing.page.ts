@@ -1,3 +1,5 @@
+import { PdfService } from '../../core/services/pdf.service';
+import { apiErrorMessage } from '../../core/utils/api-error';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -102,7 +104,29 @@ export class BillingPage implements OnInit {
     { value: 'Cancelled', label: 'Cancelled' },
   ];
 
+  paymentError: string | null = null;
+  lastPaymentId: number | null = null;
+  pdfLoading = false;
+
+  printInvoice(id: number): void {
+    this.pdfLoading = true;
+    this.pdf.invoice(id).subscribe({
+      next: () => (this.pdfLoading = false),
+      error: (err) => {
+        this.pdfLoading = false;
+        this.paymentError = apiErrorMessage(err, 'Could not generate the PDF.');
+      },
+    });
+  }
+
+  printReceipt(paymentId: number): void {
+    this.pdf.receipt(paymentId).subscribe({
+      error: (err) => (this.paymentError = apiErrorMessage(err, 'Could not generate the receipt.')),
+    });
+  }
+
   constructor(
+    private readonly pdf: PdfService,
     private readonly billing: BillingService,
     private readonly patientsService: PatientsService,
     private readonly fb: FormBuilder,
@@ -574,7 +598,10 @@ export class BillingPage implements OnInit {
         paymentDate: v.paymentDate || null,
       })
       .subscribe({
-        next: () => {
+        error: (err) => (this.paymentError = apiErrorMessage(err)),
+        next: (payment) => {
+          this.paymentError = null;
+          this.lastPaymentId = payment?.id ?? null;
           this.billing.getInvoice(this.selectedInvoice!.id).subscribe((inv) => {
             this.selectedInvoice = inv;
             this.loadInvoices();

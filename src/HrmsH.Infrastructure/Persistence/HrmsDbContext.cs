@@ -62,6 +62,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<InvoiceItem> InvoiceItems => Set<InvoiceItem>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
+    public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
     public DbSet<InstallmentPlan> InstallmentPlans => Set<InstallmentPlan>();
     public DbSet<InstallmentItem> InstallmentItems => Set<InstallmentItem>();
     public DbSet<Product> Products => Set<Product>();
@@ -88,7 +89,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
         var tenantScoped = new HashSet<Type>
         {
             typeof(Patient), typeof(Visit), typeof(Appointment), typeof(Invoice),
-            typeof(LaboratoryOrder), typeof(Prescription)
+            typeof(LaboratoryOrder), typeof(Prescription), typeof(HrmsH.Domain.Queue.QueueTicket)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -137,6 +138,10 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
         builder.Entity<LaboratoryOrder>().HasQueryFilter(o =>
             !o.IsDeleted && (HospitalScope == null ||
                 Set<Patient>().Any(p => p.Id == o.PatientId && p.HospitalId == HospitalScope)));
+
+        builder.Entity<HrmsH.Domain.Queue.QueueTicket>().HasQueryFilter(q =>
+            !q.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(p => p.Id == q.PatientId && p.HospitalId == HospitalScope)));
 
         builder.Entity<Prescription>().HasQueryFilter(r =>
             !r.IsDeleted && (HospitalScope == null ||

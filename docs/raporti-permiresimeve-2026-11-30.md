@@ -135,3 +135,58 @@ Branch-i: `feature/platform-improvements`. Ndërtohet mbi `fix/security-hardenin
 - **Teste:** u shtuan 3 teste për izolimin. Gjithsej **13 teste, të gjitha kalojnë**.
 
 **Para nisjes:** nëse instalimi ka **më shumë se një spital**, kontrollo pacientët dhe përdoruesit që mbeten me `HospitalId IS NULL` pas migrimit dhe caktoju spitalin me dorë. Pacientët pa spital nuk i shohin përdoruesit e spitaleve, por vetëm SuperAdmin-i.
+
+## 10. Faza 3: radha, PDF-të, validimet dhe siguria
+
+### 10.1 Moduli i ri: Radha e pritjes (`/queue` dhe `/queue-display`)
+- **Check-in:**
+  - Recepsioni kërkon pacientin, zgjedh departamentin dhe prioritetin (Normal, I moshuar/me aftësi të kufizuara, Urgjent) dhe lëshon biletën, p.sh. `PED-007`.
+  - Numrat rifillojnë çdo ditë, për çdo njësi dhe prefiks departamenti.
+  - Bileta mund të printohet.
+  - I njëjti pacient nuk mund të futet dy herë në radhë njëkohësisht.
+  - Kur check-in-i bëhet nga një termin, termini kalon në "Confirmed".
+- **Thirrja:** doktori ose infermierja cakton dhomën dhe shtyp "Call next patient". Thirret më parë urgjenti, pastaj i moshuari, pastaj sipas radhës së ardhjes.
+- **Statuset:** Called → In service → Completed, ose No-show / Cancel / Kthim në radhë. Kalimet e palejuara refuzohen.
+- **Tabela e radhës:** rifreskohet çdo 10 s dhe tregon kohën e pritjes. Pritjet mbi 30 min shënohen me të kuqe. Statistikat: në pritje, në shërbim, të shërbyer, mesatarja e pritjes.
+- **Ekrani për TV-në (`/queue-display`):**
+  - shfaqet në ekran të plotë;
+  - tregon numrin e thirrur, dhomën, thirrjet e fundit dhe numrat në vijim;
+  - ka tingull dhe njoftim me zë (shqip ose anglisht, `?lang=en`);
+  - **nuk shfaq asnjëherë emrat e pacientëve**.
+- **Izolimi:** biletat filtrohen sipas spitalit (filtri global) dhe njësisë aktive.
+- **Menuja:** "Radha" / "Queue" shtohet automatikisht.
+
+### 10.2 PDF: fatura dhe kupon pagese
+- `GET /api/invoices/{id}/pdf` jep faturën në A4: koka e spitalit dhe njësisë, të dhënat e pacientit, rreshtat, totali, pagesat dhe borxhi.
+- `GET /api/payments/{id}/receipt` jep kuponin e pagesës në A5: shuma, metoda, borxhi pas pagesës dhe vendet për nënshkrim.
+- Në faqen e faturimit ka butona "Print / PDF". Pas regjistrimit të pagesës del butoni "Print receipt".
+- Gabimet e pagesës (p.sh. shuma mbi borxhin) shfaqen tani në ekran. Më parë humbnin pa u parë.
+- Gjenerimi bëhet me **QuestPDF** (licenca Community, falas për organizata me të ardhura nën 1 milion USD në vit).
+
+### 10.3 Validime
+- **Pacienti:**
+  - formati i telefonit;
+  - datëlindja jo në të ardhmen dhe jo më shumë se 130 vjet më parë;
+  - MRN vetëm me shkronja, numra, `-`, `/` dhe `.`;
+  - emri të paktën 2 karaktere;
+  - gjatësia maksimale e alergjive, sëmundjeve kronike dhe adresës;
+  - vlerat pediatrike pozitive.
+- **Grupi i gjakut:** në frontend është tani listë zgjedhjeje. Vlerat e vjetra (p.sh. "0 rh+") normalizohen në "O+".
+- **Terminet:** pacienti nuk mund të rezervohet dy herë në orare që mbivendosen, as te doktorë të ndryshëm.
+- **Dashboard-i:** terminet e "sotme" llogariten sipas orës lokale të klinikës.
+
+### 10.4 Siguria
+- Security headers në çdo përgjigje: `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`.
+- Për `/api`: `Cache-Control: no-store` (të dhënat e pacientëve nuk ruhen në cache) dhe CSP e mbyllur.
+- HSTS jashtë ambientit Development.
+
+### 10.5 Teste
+- **21 teste, të gjitha kalojnë.** Të rejat mbulojnë:
+  - numërimin dhe prioritetin e radhës;
+  - kalimet e statusit;
+  - ekranin pa emra pacientësh;
+  - gjenerimin e PDF-ve;
+  - validimet e pacientit.
+
+### Migrimet e reja
+- `QueueTickets`. API e aplikon automatikisht në startup.

@@ -27,7 +27,7 @@ public sealed class UpdatePatientCommandHandler : IRequestHandler<UpdatePatientC
         patient.Phone = request.Phone;
         patient.Email = request.Email;
         patient.Address = request.Address;
-        patient.BloodGroup = request.BloodGroup;
+        patient.BloodGroup = string.IsNullOrWhiteSpace(request.BloodGroup) ? null : PatientValidationRules.NormalizeBloodGroup(request.BloodGroup);
         patient.ChronicConditions = request.ChronicConditions;
         patient.Allergies = request.Allergies;
         patient.ParentGuardianName = request.ParentGuardianName;

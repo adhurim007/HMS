@@ -152,6 +152,13 @@ if (app.Environment.IsDevelopment())
 
 await HrmsH.Infrastructure.Identity.IdentitySeeder.SeedAsync(app.Services);
 
+app.UseMiddleware<HrmsH.Api.Middlewares.SecurityHeadersMiddleware>();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
 app.UseResponseCompression();
 
 app.UseHttpsRedirection();

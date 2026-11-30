@@ -19,6 +19,9 @@ public static class DependencyInjection
 
         services.AddScoped<IDateTime, DateTimeService>();
 
+        services.AddSingleton<HrmsH.Application.Billing.Documents.IBillingDocumentRenderer,
+            HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>();
+
         return services;
     }
 }

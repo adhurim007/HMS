@@ -13,6 +13,7 @@ import { PatientDto } from './patients.api';
   styleUrl: './patients.page.scss',
 })
 export class PatientsPage implements OnInit {
+  readonly bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
   patients: PatientDto[] = [];
   totalCount = 0;
   pageNumber = 1;
@@ -149,7 +150,7 @@ export class PatientsPage implements OnInit {
       phone: patient.phone ?? '',
       email: patient.email ?? '',
       address: patient.address ?? '',
-      bloodGroup: patient.bloodGroup ?? '',
+      bloodGroup: this.normalizeBloodGroup(patient.bloodGroup),
       chronicConditions: patient.chronicConditions ?? '',
       allergies: patient.allergies ?? '',
       parentGuardianName: patient.parentGuardianName ?? '',
@@ -239,6 +240,12 @@ export class PatientsPage implements OnInit {
       next: () => this.load(),
     });
   }
+
+  /** Maps legacy free-text values ("0 rh+", "a+") to the select options. */
+  private normalizeBloodGroup(value: string | null | undefined): string {
+    if (!value) return '';
+    let v = value.trim().toUpperCase().replace(/\s+/g, '').replace('RH', '');
+    if (v.startsWith('0')) v = 'O' + v.slice(1);
+    return this.bloodGroups.includes(v) ? v : '';
+  }
 }
-
-

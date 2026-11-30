@@ -1,0 +1,222 @@
+using System.Globalization;
+using HrmsH.Application.Billing.Documents;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+
+namespace HrmsH.Infrastructure.Documents;
+
+/// <summary>
+/// A4 invoice and A5 payment receipt rendered with QuestPDF.
+/// QuestPDF is free under its Community license for organisations below USD 1M annual revenue.
+/// </summary>
+public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer
+{
+    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("de-DE"); // 1.234,56 number format
+    private const string Accent = "#405189";
+
+    static QuestPdfBillingDocumentRenderer()
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+    }
+
+    private static string Money(decimal value) => value.ToString("N2", Culture) + " €";
+
+    public byte[] RenderInvoice(InvoicePrintModel m) =>
+        Document.Create(doc => doc.Page(page =>
+        {
+            page.Size(PageSizes.A4);
+            page.Margin(36);
+            page.DefaultTextStyle(x => x.FontSize(10));
+
+            page.Header().Element(c => Header(c, m.Header, "INVOICE", m.InvoiceNumber, m.InvoiceDate));
+
+            page.Content().PaddingVertical(16).Column(col =>
+            {
+                col.Spacing(14);
+                col.Item().Element(c => PatientBlock(c, m.Patient, $"Status: {m.Status}"));
+
+                col.Item().Table(table =>
+                {
+                    table.ColumnsDefinition(c =>
+                    {
+                        c.ConstantColumn(28);
+                        c.RelativeColumn(6);
+                        c.RelativeColumn(1.4f);
+                        c.RelativeColumn(2);
+                        c.RelativeColumn(2);
+                    });
+
+                    table.Header(h =>
+                    {
+                        foreach (var title in new[] { "#", "Description", "Qty", "Unit price", "Total" })
+                        {
+                            h.Cell().Background(Accent).Padding(5)
+                                .AlignLeft().Text(title).FontColor(Colors.White).SemiBold();
+                        }
+                    });
+
+                    var i = 1;
+                    foreach (var line in m.Lines)
+                    {
+                        var bg = i % 2 == 0 ? Colors.Grey.Lighten4 : Colors.White;
+                        table.Cell().Background(bg).Padding(5).Text(i.ToString());
+                        table.Cell().Background(bg).Padding(5).Text(line.Description);
+                        table.Cell().Background(bg).Padding(5).AlignRight().Text(line.Quantity.ToString("0.##", Culture));
+                        table.Cell().Background(bg).Padding(5).AlignRight().Text(Money(line.UnitPrice));
+                        table.Cell().Background(bg).Padding(5).AlignRight().Text(Money(line.LineTotal));
+                        i++;
+                    }
+                });
+
+                col.Item().AlignRight().Width(240).Column(t =>
+                {
+                    TotalRow(t, "Total", Money(m.Total), bold: true);
+                    TotalRow(t, "Paid", Money(m.Paid));
+                    TotalRow(t, "Balance due", Money(m.Balance), bold: true, color: m.Balance > 0 ? Colors.Red.Darken2 : Colors.Green.Darken2);
+                });
+
+                if (m.Payments.Count > 0)
+                {
+                    col.Item().Text("Payments").SemiBold().FontSize(11);
+                    col.Item().Table(table =>
+                    {
+                        table.ColumnsDefinition(c =>
+                        {
+                            c.RelativeColumn(3);
+                            c.RelativeColumn(2);
+                            c.RelativeColumn(3);
+                            c.RelativeColumn(2);
+                        });
+                        foreach (var p in m.Payments)
+                        {
+                            table.Cell().PaddingVertical(2).Text(p.Date.ToString("dd.MM.yyyy HH:mm"));
+                            table.Cell().PaddingVertical(2).Text(p.Method ?? "Cash");
+                            table.Cell().PaddingVertical(2).Text(p.Reference ?? "");
+                            table.Cell().PaddingVertical(2).AlignRight().Text(Money(p.Amount));
+                        }
+                    });
+                }
+            });
+
+            page.Footer().Element(c => Footer(c, m.PrintedAt, m.PrintedBy));
+        })).GeneratePdf();
+
+    public byte[] RenderPaymentReceipt(PaymentReceiptModel m) =>
+        Document.Create(doc => doc.Page(page =>
+        {
+            page.Size(PageSizes.A5);
+            page.Margin(28);
+            page.DefaultTextStyle(x => x.FontSize(10));
+
+            page.Header().Element(c => Header(c, m.Header, "PAYMENT RECEIPT", $"R-{m.ReceiptNumber:D6}", m.PaymentDate));
+
+            page.Content().PaddingVertical(14).Column(col =>
+            {
+                col.Spacing(12);
+                col.Item().Element(c => PatientBlock(c, m.Patient, $"Invoice: {m.InvoiceNumber}"));
+
+                col.Item().Border(1).BorderColor(Accent).Padding(12).Column(box =>
+                {
+                    box.Item().AlignCenter().Text("Amount received").FontColor(Colors.Grey.Darken1);
+                    box.Item().AlignCenter().Text(Money(m.Amount)).FontSize(22).Bold().FontColor(Accent);
+                    box.Item().AlignCenter().Text($"{m.Method ?? "Cash"}{(string.IsNullOrWhiteSpace(m.Reference) ? "" : " · " + m.Reference)}");
+                });
+
+                col.Item().Column(t =>
+                {
+                    TotalRow(t, "Invoice total", Money(m.InvoiceTotal));
+                    TotalRow(t, "Paid to date", Money(m.InvoicePaidToDate));
+                    TotalRow(t, "Remaining balance", Money(m.BalanceAfter), bold: true,
+                        color: m.BalanceAfter > 0 ? Colors.Red.Darken2 : Colors.Green.Darken2);
+                });
+
+                col.Item().PaddingTop(24).Row(r =>
+                {
+                    r.RelativeItem().Column(c =>
+                    {
+                        c.Item().LineHorizontal(0.5f);
+                        c.Item().AlignCenter().Text("Cashier").FontSize(8).FontColor(Colors.Grey.Darken1);
+                    });
+                    r.ConstantItem(40);
+                    r.RelativeItem().Column(c =>
+                    {
+                        c.Item().LineHorizontal(0.5f);
+                        c.Item().AlignCenter().Text("Patient").FontSize(8).FontColor(Colors.Grey.Darken1);
+                    });
+                });
+            });
+
+            page.Footer().Element(c => Footer(c, m.PrintedAt, m.PrintedBy));
+        })).GeneratePdf();
+
+    private static void Header(IContainer container, DocumentHeader h, string title, string number, DateTime date)
+    {
+        container.BorderBottom(2).BorderColor(Accent).PaddingBottom(8).Row(row =>
+        {
+            row.RelativeItem().Column(c =>
+            {
+                c.Item().Text(h.HospitalName).FontSize(16).Bold().FontColor(Accent);
+                if (!string.IsNullOrWhiteSpace(h.FacilityName))
+                    c.Item().Text(h.FacilityName).FontSize(10);
+                if (!string.IsNullOrWhiteSpace(h.HospitalAddress))
+                    c.Item().Text(h.HospitalAddress).FontSize(9).FontColor(Colors.Grey.Darken1);
+            });
+            row.ConstantItem(170).AlignRight().Column(c =>
+            {
+                c.Item().AlignRight().Text(title).FontSize(13).SemiBold();
+                c.Item().AlignRight().Text(number).FontSize(11);
+                c.Item().AlignRight().Text(date.ToString("dd.MM.yyyy HH:mm")).FontSize(9).FontColor(Colors.Grey.Darken1);
+            });
+        });
+    }
+
+    private static void PatientBlock(IContainer container, DocumentPatient p, string extra)
+    {
+        container.Background(Colors.Grey.Lighten4).Padding(8).Row(row =>
+        {
+            row.RelativeItem().Column(c =>
+            {
+                c.Item().Text("Patient").FontSize(8).FontColor(Colors.Grey.Darken1);
+                c.Item().Text(p.FullName).SemiBold();
+                c.Item().Text($"MRN {p.MedicalRecordNumber}" +
+                              (p.DateOfBirth is DateTime dob ? $" · born {dob:dd.MM.yyyy}" : "") +
+                              (string.IsNullOrWhiteSpace(p.Phone) ? "" : $" · {p.Phone}")).FontSize(9);
+            });
+            row.ConstantItem(170).AlignRight().AlignMiddle().Text(extra).FontSize(9);
+        });
+    }
+
+    private static void TotalRow(ColumnDescriptor col, string label, string value, bool bold = false, string? color = null)
+    {
+        col.Item().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(3).Row(r =>
+        {
+            var l = r.RelativeItem().Text(label);
+            var v = r.ConstantItem(110).AlignRight().Text(value);
+            if (bold)
+            {
+                l.SemiBold();
+                v.Bold();
+            }
+            if (color is not null)
+                v.FontColor(color);
+        });
+    }
+
+    private static void Footer(IContainer container, DateTime printedAt, string? printedBy)
+    {
+        container.BorderTop(0.5f).BorderColor(Colors.Grey.Lighten1).PaddingTop(4).Row(r =>
+        {
+            r.RelativeItem().Text($"Printed {printedAt:dd.MM.yyyy HH:mm}{(printedBy is null ? "" : " by " + printedBy)}")
+                .FontSize(8).FontColor(Colors.Grey.Darken1);
+            r.ConstantItem(80).AlignRight().Text(t =>
+            {
+                t.DefaultTextStyle(x => x.FontSize(8).FontColor(Colors.Grey.Darken1));
+                t.Span("Page ");
+                t.CurrentPageNumber();
+                t.Span(" / ");
+                t.TotalPages();
+            });
+        });
+    }
+}

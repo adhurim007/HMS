@@ -109,6 +109,25 @@ public sealed class UpdateAppointmentCommandHandler : IRequestHandler<UpdateAppo
         entity.FacilityId = request.FacilityId ?? _facilityContext.ActiveFacilityId ?? entity.FacilityId;
         entity.DoctorId = request.DoctorId;
         entity.DepartmentId = request.DepartmentId;
+        // A patient cannot be booked twice at overlapping times (with any doctor).
+        {
+            var patientStart = request.ScheduledStart;
+            var patientEnd = effectiveScheduledEnd ?? request.ScheduledStart.AddMinutes(30);
+            var patientBusy = await _db.Appointments
+                .AsNoTracking()
+                .AnyAsync(a =>
+                    a.PatientId == entity.PatientId &&
+                    a.Id != request.Id &&
+                    a.Status != AppointmentStatus.Cancelled &&
+                    a.Status != AppointmentStatus.NoShow &&
+                    a.Status != AppointmentStatus.Completed &&
+                    a.ScheduledStart < patientEnd &&
+                    (a.ScheduledEnd ?? a.ScheduledStart.AddMinutes(30)) > patientStart,
+                    cancellationToken);
+            if (patientBusy)
+                throw new InvalidOperationException("The patient already has an appointment at this time.");
+        }
+
         entity.ScheduledStart = request.ScheduledStart;
         entity.ScheduledEnd = effectiveScheduledEnd;
         entity.Reason = request.Reason;
