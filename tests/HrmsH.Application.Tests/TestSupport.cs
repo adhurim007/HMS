@@ -12,6 +12,7 @@ public sealed class FakeCurrentUser : ICurrentUserService
     public int? UserId { get; set; } = 1;
     public string? UserName { get; set; } = "cashier@test";
     public int? HospitalId { get; set; } = 1;
+    public int? PatientId { get; set; }
     public bool IsSuperAdmin { get; set; }
     public bool IsHospitalAdmin { get; set; }
     public HashSet<string> Roles { get; } = new(StringComparer.OrdinalIgnoreCase);

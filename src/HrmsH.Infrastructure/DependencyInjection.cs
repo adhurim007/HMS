@@ -22,6 +22,7 @@ public static class DependencyInjection
 
         services.AddScoped<IDateTime, DateTimeService>();
         services.AddScoped<HrmsH.Application.Staff.Doctors.IUserAccountService, HrmsH.Infrastructure.Identity.UserAccountService>();
+        services.AddScoped<HrmsH.Application.Portal.IPortalAccountService, HrmsH.Infrastructure.Identity.PortalAccountService>();
 
         services.AddScoped<HrmsH.Application.Messaging.AppointmentReminderProcessor>();
         services.AddSingleton<HrmsH.Application.Messaging.IMessageSender, HrmsH.Infrastructure.Messaging.SmtpEmailSender>();

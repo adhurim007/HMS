@@ -45,6 +45,7 @@ public interface IHrmsDbContext
     DbSet<Invoice> Invoices { get; }
     DbSet<InvoiceItem> InvoiceItems { get; }
     DbSet<Payment> Payments { get; }
+    DbSet<HrmsH.Domain.Patients.PatientPortalInvitation> PatientPortalInvitations { get; }
     DbSet<CashRegisterSession> CashRegisterSessions { get; }
     DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets { get; }
     DbSet<HrmsH.Domain.Messaging.OutboundMessage> OutboundMessages { get; }

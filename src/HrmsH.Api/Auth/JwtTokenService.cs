@@ -44,6 +44,10 @@ public sealed class JwtTokenService
         {
             claims.Add(new Claim("facility_id", facilityId.ToString()));
         }
+        if (user.PatientId is int patientId)
+        {
+            claims.Add(new Claim("patient_id", patientId.ToString()));
+        }
 
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key));
         var creds = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);

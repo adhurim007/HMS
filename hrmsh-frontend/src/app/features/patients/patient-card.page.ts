@@ -1,4 +1,5 @@
 import { PatientTimelineComponent } from './patient-timeline.component';
+import { PatientPortalAccessComponent } from './patient-portal-access.component';
 import { PatientVitalsComponent } from './patient-vitals.component';
 import { PatientInsuranceComponent } from '../insurance/patient-insurance.component';
 import { Component, OnInit } from '@angular/core';
@@ -19,7 +20,7 @@ import { AuthService } from '../../core/services/auth.service';
 @Component({
   selector: 'app-patient-card-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, PatientTimelineComponent, PatientVitalsComponent, PatientInsuranceComponent],
+  imports: [CommonModule, RouterLink, PatientTimelineComponent, PatientVitalsComponent, PatientInsuranceComponent, PatientPortalAccessComponent],
   templateUrl: './patient-card.page.html',
   styleUrl: './patient-card.page.scss',
 })
@@ -44,6 +45,11 @@ export class PatientCardPage implements OnInit {
     'timeline';
 
   error = '';
+
+  /** Reception and administrators hand out portal codes (matches the API roles). */
+  get canManagePortal(): boolean {
+    return ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Reception'].some((r) => this.auth.hasRole(r));
+  }
 
   constructor(
     private readonly route: ActivatedRoute,

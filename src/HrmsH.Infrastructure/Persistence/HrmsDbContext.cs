@@ -61,6 +61,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<InvoiceItem> InvoiceItems => Set<InvoiceItem>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<PatientPortalInvitation> PatientPortalInvitations => Set<PatientPortalInvitation>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
     public DbSet<HrmsH.Domain.Messaging.OutboundMessage> OutboundMessages => Set<HrmsH.Domain.Messaging.OutboundMessage>();
@@ -128,6 +129,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
         }
 
         ConfigureHospitalScope(builder);
+        ConfigurePatientPortal(builder);
     }
 
     /// <summary>
@@ -140,6 +142,28 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
         _currentUser is null || _currentUser.UserId is null || _currentUser.IsSuperAdmin
             ? null
             : _currentUser.HospitalId ?? -1;
+
+    /// <summary>Patient-portal accounts and invitations.</summary>
+    private void ConfigurePatientPortal(ModelBuilder builder)
+    {
+        builder.Entity<ApplicationUser>(u =>
+        {
+            u.HasOne<Patient>().WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+            // One portal account per patient.
+            u.HasIndex(x => x.PatientId).IsUnique().HasFilter("[PatientId] IS NOT NULL");
+        });
+
+        builder.Entity<PatientPortalInvitation>(i =>
+        {
+            i.Property(x => x.CodeHash).HasMaxLength(64).IsRequired();
+            i.Property(x => x.CreatedByName).HasMaxLength(256);
+            i.HasIndex(x => x.CodeHash);
+            i.HasIndex(x => new { x.PatientId, x.ExpiresAt });
+            i.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+            i.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(p => p.Id == x.PatientId && p.HospitalId == HospitalScope)));
+        });
+    }
 
     private void ConfigureHospitalScope(ModelBuilder builder)
     {

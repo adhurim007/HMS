@@ -12,6 +12,9 @@ public static class SystemRoles
     public const string Manager = "Manager";
     public const string Laboratory = "Laboratory";
 
+    /// <summary>Patient portal user (never a staff role: not part of <see cref="AnyStaff"/>).</summary>
+    public const string Patient = "Patient";
+
     /// <summary>Comma-separated list of every staff role, for use in [Authorize(Roles = ...)].</summary>
     public const string AnyStaff =
         SuperAdmin + "," + HospitalAdmin + "," + Reception + "," + Doctor + "," + Nurse + "," +
@@ -27,7 +30,8 @@ public static class SystemRoles
         Pharmacist,
         Finance,
         Manager,
-        Laboratory
+        Laboratory,
+        Patient
     };
 }
 

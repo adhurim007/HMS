@@ -70,6 +70,10 @@ public sealed class AuthController : ControllerBase
             return BadRequest(ApiResponse<CreateUserResponse>.Fail("Email is already registered."));
         }
 
+        // Patient accounts are created only through a portal invitation, linked to their patient record.
+        if (string.Equals(request.Role, SystemRoles.Patient, StringComparison.OrdinalIgnoreCase))
+            return BadRequest(ApiResponse<CreateUserResponse>.Fail("Patient accounts are created from the patient card (portal invitation)."));
+
         var roleExists = await _roleManager.RoleExistsAsync(request.Role);
         if (!roleExists)
         {

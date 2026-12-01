@@ -798,3 +798,12 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
 - Ditët-shtrat i llogariten repartit ku pacienti ndodhet tani; transferimet mes reparteve nuk ndahen.
 - Stoku i farmacisë nuk ndahet sipas spitalit, sepse seritë nuk kanë `FacilityId`. Për instalime me disa spitale kjo duhet shtuar.
 - Në të dhënat e preview-s, turnet e arkës nuk kanë pagesa të lidhura, prandaj lista te raporti Z del bosh. Me të dhëna reale ajo mbushet.
+
+## 22. Faza 15: portali i pacientit
+
+- **Llogaritë me ftesë:** recepsioni nga kartela e pacientit krijon një kod njëpërdorimësh (XXXX-XXXX, 7 ditë, ruhet vetëm hash-i SHA-256). Pacienti e aktivizon llogarinë te `/portal/activate` me kodin + MRN + datëlindjen. Gabimet kanë të njëjtin mesazh; kodi digjet pas 5 tentimeve. Roli i ri `Patient` nuk krijohet dot nga "create-user".
+- **Izolimi:** `patient_id` vjen nga token-i; pacienti merr 403 në çdo API të stafit dhe 404 për dokumentet e të tjerëve. Rezultatet e laboratorit shfaqen vetëm pasi validohen; shënimet klinike nuk shfaqen.
+- **Portali** (`/portal`, layout i veçantë, i përshtatshëm për telefon): ballina, terminet (rezervim në orare të lira, maks. 3 të hapura, anulim deri 24 orë para), rezultatet, dokumentet (receta, fatura me pjesën e pacientit, vizita) me PDF, profili (telefoni, email-i, adresa).
+- **Migrimi i ri:** `PatientPortal` (kolona `PatientId` te përdoruesit, tabela `PatientPortalInvitations`). **Duhet përfshirë në skriptin e migrimit për serverin** (rigjenero `migrate-*.sql`).
+- **Verifikimi:** 109 teste (5 të reja). Në SQL Server: ftesa, aktivizimi (data e gabuar refuzohet, kodi nuk ripërdoret), token-i me `patient_id`, 403 në API-të e stafit, PDF e vet 200 / e huaj 404, profili, revokimi (hyrja bllokohet). Rezervimi u testua vetëm me teste, sepse në preview nuk ka mjekë me orar dhe objekt të caktuar. Faqet nuk u panë në browser.
+- **Mbetet:** revokimi nuk e ndërpret token-in aktual (vlen deri në 8 orë); konfirmimi nga recepsioni i termineve "Booked online" bëhet nga faqja ekzistuese e termineve.

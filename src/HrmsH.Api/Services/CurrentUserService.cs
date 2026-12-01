@@ -32,6 +32,15 @@ public sealed class CurrentUserService : ICurrentUserService
         }
     }
 
+    public int? PatientId
+    {
+        get
+        {
+            var val = _httpContextAccessor.HttpContext?.User?.FindFirstValue("patient_id");
+            return int.TryParse(val, out var id) ? id : null;
+        }
+    }
+
     public bool IsSuperAdmin =>
         _httpContextAccessor.HttpContext?.User?.IsInRole("SuperAdmin") == true;
 

@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { MainLayoutComponent } from './layout/main-layout.component';
-import { authGuard } from './core/guards/auth.guard';
+import { authGuard, patientGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
@@ -351,6 +351,24 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/queue/queue-display.page').then((m) => m.QueueDisplayPage),
+  },
+  {
+    // Patient portal: own layout, Patient role only.
+    path: 'portal/activate',
+    loadComponent: () => import('./features/portal/portal-activate.page').then((m) => m.PortalActivatePage),
+  },
+  {
+    path: 'portal',
+    canActivate: [patientGuard],
+    loadComponent: () => import('./features/portal/portal-layout.component').then((m) => m.PortalLayoutComponent),
+    children: [
+      { path: '', pathMatch: 'full', loadComponent: () => import('./features/portal/portal-home.page').then((m) => m.PortalHomePage) },
+      { path: 'appointments', loadComponent: () => import('./features/portal/portal-appointments.page').then((m) => m.PortalAppointmentsPage) },
+      { path: 'book', loadComponent: () => import('./features/portal/portal-book.page').then((m) => m.PortalBookPage) },
+      { path: 'results', loadComponent: () => import('./features/portal/portal-results.page').then((m) => m.PortalResultsPage) },
+      { path: 'documents', loadComponent: () => import('./features/portal/portal-documents.page').then((m) => m.PortalDocumentsPage) },
+      { path: 'profile', loadComponent: () => import('./features/portal/portal-profile.page').then((m) => m.PortalProfilePage) },
+    ],
   },
   {
     path: 'auth/login',

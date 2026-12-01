@@ -41,7 +41,8 @@ export class LoginPage {
     this.auth.login(email!, password!).subscribe({
       next: () => {
         this.loading = false;
-        this.router.navigateByUrl('/dashboard');
+        // Patients have their own portal; staff go to their dashboard.
+        this.router.navigateByUrl(this.auth.hasRole('Patient') ? '/portal' : '/dashboard');
       },
       error: (err) => {
         this.loading = false;

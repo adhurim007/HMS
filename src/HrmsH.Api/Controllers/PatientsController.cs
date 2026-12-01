@@ -65,6 +65,29 @@ public sealed class PatientsController : ControllerBase
         return Ok(ApiResponse<PatientDto>.Ok(await _mediator.Send(command, ct)));
     }
 
+    private const string PortalManagers = SystemRoles.SuperAdmin + "," + SystemRoles.HospitalAdmin + "," + SystemRoles.Manager + "," + SystemRoles.Reception;
+
+    /// <summary>Patient-portal status: account (if any) and the expiry of an open invitation.</summary>
+    [HttpGet("{id:int}/portal")]
+    [Authorize(Roles = PortalManagers)]
+    public async Task<ActionResult<ApiResponse<HrmsH.Application.Portal.PortalAccessDto>>> PortalAccess([FromRoute] int id, CancellationToken ct) =>
+        Ok(ApiResponse<HrmsH.Application.Portal.PortalAccessDto>.Ok(await _mediator.Send(new HrmsH.Application.Portal.GetPortalAccessQuery(id), ct)));
+
+    /// <summary>New one-time activation code (shown once; valid 7 days). Earlier open codes stop working.</summary>
+    [HttpPost("{id:int}/portal/invitation")]
+    [Authorize(Roles = PortalManagers)]
+    public async Task<ActionResult<ApiResponse<HrmsH.Application.Portal.PortalInvitationDto>>> InviteToPortal([FromRoute] int id, CancellationToken ct) =>
+        Ok(ApiResponse<HrmsH.Application.Portal.PortalInvitationDto>.Ok(await _mediator.Send(new HrmsH.Application.Portal.CreatePortalInvitationCommand(id), ct)));
+
+    /// <summary>Withdraws portal access: open codes are revoked and the account can no longer sign in.</summary>
+    [HttpDelete("{id:int}/portal")]
+    [Authorize(Roles = PortalManagers)]
+    public async Task<ActionResult<ApiResponse<object>>> RevokePortal([FromRoute] int id, CancellationToken ct)
+    {
+        await _mediator.Send(new HrmsH.Application.Portal.RevokePortalAccessCommand(id), ct);
+        return Ok(ApiResponse<object>.Ok(new { }));
+    }
+
     [HttpDelete("{id:int}")]
     [Authorize(Roles = SystemRoles.SuperAdmin + "," + SystemRoles.HospitalAdmin + "," + SystemRoles.Manager)]
     public async Task<ActionResult<ApiResponse<object>>> Delete([FromRoute] int id, CancellationToken ct)
