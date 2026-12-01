@@ -4582,3 +4582,89 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201000521_PatientPortal'
+)
+BEGIN
+    ALTER TABLE [AspNetUsers] ADD [PatientId] int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201000521_PatientPortal'
+)
+BEGIN
+    CREATE TABLE [PatientPortalInvitations] (
+        [Id] int NOT NULL IDENTITY,
+        [PatientId] int NOT NULL,
+        [CodeHash] nvarchar(64) NOT NULL,
+        [ExpiresAt] datetime2 NOT NULL,
+        [UsedAt] datetime2 NULL,
+        [RevokedAt] datetime2 NULL,
+        [FailedAttempts] int NOT NULL,
+        [CreatedByName] nvarchar(256) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_PatientPortalInvitations] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_PatientPortalInvitations_Patients_PatientId] FOREIGN KEY ([PatientId]) REFERENCES [Patients] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201000521_PatientPortal'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_AspNetUsers_PatientId] ON [AspNetUsers] ([PatientId]) WHERE [PatientId] IS NOT NULL');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201000521_PatientPortal'
+)
+BEGIN
+    CREATE INDEX [IX_PatientPortalInvitations_CodeHash] ON [PatientPortalInvitations] ([CodeHash]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201000521_PatientPortal'
+)
+BEGIN
+    CREATE INDEX [IX_PatientPortalInvitations_PatientId_ExpiresAt] ON [PatientPortalInvitations] ([PatientId], [ExpiresAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201000521_PatientPortal'
+)
+BEGIN
+    ALTER TABLE [AspNetUsers] ADD CONSTRAINT [FK_AspNetUsers_Patients_PatientId] FOREIGN KEY ([PatientId]) REFERENCES [Patients] ([Id]) ON DELETE NO ACTION;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261201000521_PatientPortal'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261201000521_PatientPortal', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+
