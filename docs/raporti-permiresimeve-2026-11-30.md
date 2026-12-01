@@ -719,3 +719,82 @@ Pesë controller-at që ende e mbanin logjikën brenda vetes u bënë "përkthye
 - **`DiagnosticsController`, `DoctorRevenueSharesController`, `MessagesController` dhe `ProfileController`** kanë ende pak logjikë brenda vetes. Janë të vegjël dhe me rrezik të ulët.
 - **Stafi dhe departamentet nuk filtrohen globalisht sipas spitalit**, ashtu siç filtrohen pacientët. Te caktimi i shërbimeve kjo u mbyll me kontrolle eksplicite, por listat e mjekëve dhe të departamenteve duhen parë si hap më vete.
 - **Detajet e pacientit dhe të vizitës (vendosur më 1 dhjetor 2026):** mbeten **të hapura** për mjekët e të njëjtit spital, që kolegët të shohin shënimet e njëri-tjetrit dhe të mos ndërpritet vazhdimësia e kujdesit. Listat janë të kufizuara te pacientët e mjekut, ndërsa hapja me ID jo. Filtri i spitalit vlen gjithmonë. Vendimi është shënuar edhe në kod, te `GetPatientByIdQueryHandler` dhe `GetVisitByIdQueryHandler`, që të mos "rregullohet" gabimisht më vonë.
+
+## 21. Faza 14: qendra e raporteve (Excel, PDF dhe raporti Z i arkës)
+
+Deri tani sistemi kishte vetëm tri faqe raportesh, të cilat nuk ishin as në menu, dhe asnjë eksport. Tani menyja **Raportet** (`/reports`) hap një qendër të vetme, ku çdo përdorues sheh vetëm raportet që i lejon roli i vet.
+
+### 21.1 Raportet
+| Raporti | Përmbajtja | Kush e sheh |
+|---|---|---|
+| **Të ardhurat** | Shuma e faturuar sipas ditës, llojit (shërbime/laborator/farmaci) ose artikullit; pjesa e siguruesve | Admin, Manager, Finance |
+| **Arkëtimet** | Paratë e arkëtuara sipas metodës ose ditës, të ndara mes pacientëve dhe siguruesve | Admin, Manager, Finance |
+| **Borxhet e pacientëve sipas vjetërsisë** | Pjesa e pacientit që është ende e papaguar, në grupet 0–30, 31–60, 61–90 dhe mbi 90 ditë, në një datë të zgjedhur | Admin, Manager, Finance |
+| **Shitjet dhe marzhi i farmacisë** | Të ardhurat, kostoja e mallit (nga seritë FEFO) dhe marzhi për çdo bar | + Farmacisti |
+| **Vlera e stokut** | Stoku me çmim kostoje dhe shitjeje, skadenca më e afërt, sasia e skaduar | + Farmacisti |
+| **Sëmundshmëria (ICD-10)** | Diagnozat e vizitave dhe të daljeve nga spitali, sipas gjinisë dhe grupmoshës (0–14, 15–64, 65+) | + Mjeku |
+| **Shfrytëzimi i shtretërve** | Shkalla e zënies, ditët-shtrat, shtrimet, daljet dhe kohëzgjatja mesatare e qëndrimit për çdo repart | + Mjeku, Infermieri |
+| **Terminet dhe mosparaqitjet** | Terminet e rezervuara, të kryera, të anuluara dhe të humbura për çdo mjek, me shkallën e mosparaqitjes | + Recepsioni |
+| **Ngarkesa e laboratorit** | Analizat e porositura, me rezultat dhe të validuara, dhe koha mesatare nga porosia te validimi | + Laboratori |
+
+Çdo raport ka:
+- KPI kryesore dhe një grafikon;
+- tabelë që renditet duke klikuar kolonat, me rresht totalesh;
+- periudha të gatshme (ky muaj, muaji i kaluar, 30 ditët e fundit, ky vit) ose periudhë e zgjedhur me dorë;
+- grupim aty ku ka kuptim;
+- eksport në **Excel** dhe **PDF**.
+
+Linku mbetet i njëjtë kur ndahet me dikë tjetër (`/reports?r=revenue`).
+
+- **Excel (.xlsx)** shkruhet drejtpërdrejt si OpenXML, pa asnjë librari shtesë:
+  - numrat mbeten numra, me format monedhe dhe përqindjeje;
+  - rreshti i titujve është i ngrirë dhe ka AutoFilter;
+  - teksti është i "escaped".
+- **PDF-ja** përdor QuestPDF, kalon vetë në format horizontal kur ka shumë kolona dhe ka numra faqesh.
+- **Raporti Z i arkës:** butoni "Z report" te arka, si pas mbylljes së turnit ashtu edhe te historiku, nxjerr një PDF me:
+  - bilancin fillestar, totalin e arkëtuar, cash-in e pritur dhe atë të numëruar;
+  - diferencën (balancë, tepricë ose mungesë) dhe totalet sipas metodës;
+  - çdo pagesë të turnit.
+
+  Kur turni është ende i hapur, dokumenti del si "X report".
+- Për performancë dhe siguri, periudha e një raporti kufizohet në 366 ditë.
+
+### 21.2 Siguria: pagesat e spitaleve të tjera
+Gjatë punës u gjet një rrjedhje e të dhënave mes spitaleve. Tabela `Payments` **nuk filtrohej sipas spitalit**, kështu që:
+- raporti `daily-payments`;
+- KPI-të e pagesave në dashboard-in kryesor;
+- dashboard-i i financës kur nuk zgjidhet asnjë objekt
+
+mblidhnin paratë e **të gjitha spitaleve**. Tani `Payment` ka filtër global sipas spitalit përmes faturës dhe pacientit, njësoj si faturat, kështu që rregulli vlen për çdo query. Kjo u verifikua me test: pagesa e një spitali tjetër nuk shihet.
+
+Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekëve dhe farmacistëve.
+
+### 21.3 Verifikimi
+- **104 teste**, të gjitha kalojnë; 9 janë të reja:
+  - të ardhurat pa faturat e anuluara dhe draft, si dhe ditët pa të dhëna;
+  - borxhet me pjesën e siguruesit të përjashtuar dhe pagesat pas datës së zgjedhur të injoruara;
+  - arkëtimet sipas pacientit dhe siguruesit;
+  - sëmundshmëria sipas gjinisë dhe moshës;
+  - shkalla e mosparaqitjes;
+  - rolet dhe kufiri i periudhës;
+  - pagesat e spitalit tjetër;
+  - Excel-i (zip i vlefshëm, numrat si numra, escaping) dhe PDF-ja;
+  - raporti Z.
+- Me SQL Server (LocalDB), të 9 raportet në të gjitha grupimet u ekzekutuan pa gabime. Për shembull:
+  - të ardhurat 11.865,60 € nga 320 fatura;
+  - arkëtimet 9.301,00 €, nga të cilat 71,00 € nga siguruesit;
+  - borxhet e pacientëve 4.769,60 €;
+  - marzhi i farmacisë 266,24 € nga 665,60 €;
+  - shkalla e mosparaqitjes 9,7 %.
+
+  Gjithashtu:
+  - Excel-i doli me 6 pjesë XML, të gjitha të mirëformuara;
+  - PDF-të u kontrolluan vizualisht;
+  - filtri i ri i pagesave u përkthye pa gabime në SQL te dashboard-et, faturat dhe sigurimet.
+- Build-i i frontend-it për production kaloi pa gabime. **Faqja e qendrës së raporteve nuk u pa në browser.**
+- Nuk ka migrim të ri; menyja "Reports" shtohet nga seeder-i kur niset API-ja.
+
+### 21.4 Shënime
+- Ditët-shtrat i llogariten repartit ku pacienti ndodhet tani; transferimet mes reparteve nuk ndahen.
+- Stoku i farmacisë nuk ndahet sipas spitalit, sepse seritë nuk kanë `FacilityId`. Për instalime me disa spitale kjo duhet shtuar.
+- Në të dhënat e preview-s, turnet e arkës nuk kanë pagesa të lidhura, prandaj lista te raporti Z del bosh. Me të dhëna reale ajo mbushet.

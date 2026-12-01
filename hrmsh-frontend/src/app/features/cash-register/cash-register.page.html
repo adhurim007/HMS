@@ -204,6 +204,9 @@
               <button type="button" class="btn btn-sm btn-soft-primary no-print" (click)="print()">
                 <i class="ri-printer-line"></i> Print
               </button>
+              <button type="button" class="btn btn-sm btn-soft-danger no-print ms-1" (click)="zReport(c.id)" [disabled]="zLoading()">
+                <i class="ri-file-pdf-2-line"></i> Z report
+              </button>
             </div>
             <div class="card-body">
               <ng-container *ngTemplateOutlet="shiftSummary; context: { $implicit: c }"></ng-container>
@@ -333,6 +336,7 @@
         </div>
         <div class="modal-footer no-print">
           <button type="button" class="btn btn-soft-primary" (click)="print()"><i class="ri-printer-line"></i> Print</button>
+          <button type="button" class="btn btn-soft-danger" (click)="zReport(d.id)" [disabled]="zLoading()"><i class="ri-file-pdf-2-line"></i> Z report (PDF)</button>
           <button type="button" class="btn btn-light" (click)="closeDetails()">Close</button>
         </div>
       </div>

@@ -52,6 +52,14 @@ public sealed class CashRegisterController : ControllerBase
         return Ok(ApiResponse<CashRegisterSessionDto>.Ok(dto));
     }
 
+    /// <summary>End-of-shift Z report (PDF): totals per method, cash count and every payment of the shift.</summary>
+    [HttpGet("sessions/{id:int}/z-report")]
+    public async Task<IActionResult> ZReport([FromRoute] int id, CancellationToken ct)
+    {
+        var pdf = await _mediator.Send(new HrmsH.Application.Reports.Center.GetCashRegisterZReportQuery(id), ct);
+        return File(pdf.Content, "application/pdf", pdf.FileName);
+    }
+
     [HttpPost("open")]
     public async Task<ActionResult<ApiResponse<CashRegisterSessionDto>>> Open([FromBody] OpenRequest request)
     {

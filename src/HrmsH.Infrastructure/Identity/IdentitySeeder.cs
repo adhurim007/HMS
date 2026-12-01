@@ -145,6 +145,16 @@ public static class IdentitySeeder
             displayOrder: 4,
             roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager,
                     SystemRoles.Reception, SystemRoles.Nurse, SystemRoles.Doctor]);
+
+        // Report centre: every role that can run at least one report (the page lists only those it may run).
+        await EnsureMenuAsync(context, roleManager,
+            name: "Reports",
+            menuKey: "menu.reports",
+            url: "/reports",
+            icon: "ri-bar-chart-box-line",
+            displayOrder: 9,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Finance,
+                    SystemRoles.Pharmacist, SystemRoles.Doctor, SystemRoles.Nurse, SystemRoles.Reception, SystemRoles.Laboratory]);
     }
 
     /// <summary>

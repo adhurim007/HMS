@@ -158,6 +158,13 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             !i.IsDeleted && (HospitalScope == null ||
                 Set<Patient>().Any(p => p.Id == i.PatientId && p.HospitalId == HospitalScope)));
 
+        // Payments carry no patient of their own: scope them through their invoice's patient. Without this,
+        // payment totals on dashboards and in reports summed every hospital's money.
+        builder.Entity<Payment>().HasQueryFilter(pay =>
+            !pay.IsDeleted && (HospitalScope == null ||
+                Set<Invoice>().Any(i => i.Id == pay.InvoiceId &&
+                    Set<Patient>().Any(p => p.Id == i.PatientId && p.HospitalId == HospitalScope))));
+
         builder.Entity<LaboratoryOrder>().HasQueryFilter(o =>
             !o.IsDeleted && (HospitalScope == null ||
                 Set<Patient>().Any(p => p.Id == o.PatientId && p.HospitalId == HospitalScope)));

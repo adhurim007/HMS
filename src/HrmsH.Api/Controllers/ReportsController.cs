@@ -17,6 +17,7 @@ public sealed class ReportsController : ControllerBase
 
     /// <summary>Get daily payment totals within a date range.</summary>
     [HttpGet("daily-payments")]
+    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Finance,Manager,Reception")] // money: not doctors or pharmacists
     public async Task<ActionResult<ApiResponse<IReadOnlyList<DailyPaymentRowDto>>>> DailyPayments(
         [FromQuery] DateTime? from = null,
         [FromQuery] DateTime? to = null)

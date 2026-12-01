@@ -1,0 +1,158 @@
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <h4 class="mb-0">Reports</h4>
+    <p class="text-muted mb-0 small">Choose a report, set the period and export it to Excel or PDF.</p>
+  </div>
+</div>
+
+<div class="alert alert-danger alert-dismissible" role="alert" *ngIf="error()">
+  <i class="ri-error-warning-line me-1"></i>{{ error() }}
+  <button type="button" class="btn-close" aria-label="Close" (click)="error.set(null)"></button>
+</div>
+
+<div class="row g-3">
+  <!-- Catalogue -->
+  <div class="col-xl-3 col-lg-4">
+    <div class="card h-100 mb-0">
+      <div class="card-body p-2">
+        <div *ngIf="catalog().length === 0 && !error()" class="text-muted small p-3">No reports are available for your role.</div>
+        <ng-container *ngFor="let cat of categories()">
+          <div class="text-uppercase text-muted fw-semibold small px-2 pt-2 pb-1">{{ cat.name }}</div>
+          <div class="list-group list-group-flush mb-2">
+            <button
+              type="button"
+              *ngFor="let r of cat.reports"
+              class="list-group-item list-group-item-action report-link d-flex gap-2 align-items-start py-2"
+              [class.active]="selected()?.key === r.key"
+              [attr.aria-current]="selected()?.key === r.key ? 'true' : null"
+              (click)="select(r)"
+            >
+              <i class="fs-18 text-primary" [ngClass]="r.icon"></i>
+              <span>
+                <span class="d-block fw-medium text-body">{{ r.title }}</span>
+                <span class="d-block small text-muted">{{ r.description }}</span>
+              </span>
+            </button>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report -->
+  <div class="col-xl-9 col-lg-8" *ngIf="selected() as def">
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="row g-2 align-items-end">
+          <ng-container *ngIf="period() === 'Range'">
+            <div class="col-md-auto">
+              <label class="form-label small mb-1">Period</label>
+              <div class="btn-group btn-group-sm d-flex flex-wrap" role="group" aria-label="Period presets">
+                <button type="button" class="btn" [ngClass]="preset === 'thisMonth' ? 'btn-primary' : 'btn-soft-primary'" (click)="onPreset('thisMonth')">This month</button>
+                <button type="button" class="btn" [ngClass]="preset === 'lastMonth' ? 'btn-primary' : 'btn-soft-primary'" (click)="onPreset('lastMonth')">Last month</button>
+                <button type="button" class="btn" [ngClass]="preset === 'last30' ? 'btn-primary' : 'btn-soft-primary'" (click)="onPreset('last30')">Last 30 days</button>
+                <button type="button" class="btn" [ngClass]="preset === 'thisYear' ? 'btn-primary' : 'btn-soft-primary'" (click)="onPreset('thisYear')">This year</button>
+              </div>
+            </div>
+            <div class="col-md-2 col-6">
+              <label class="form-label small mb-1" for="rc-from">From</label>
+              <input id="rc-from" type="date" class="form-control form-control-sm" [(ngModel)]="from" (ngModelChange)="preset = 'custom'" [max]="to" />
+            </div>
+          </ng-container>
+          <div class="col-md-2 col-6" *ngIf="period() !== 'None'">
+            <label class="form-label small mb-1" for="rc-to">{{ period() === 'AsOf' ? 'As of' : 'To' }}</label>
+            <input id="rc-to" type="date" class="form-control form-control-sm" [(ngModel)]="to" (ngModelChange)="preset = 'custom'" [min]="period() === 'Range' ? from : ''" />
+          </div>
+          <div class="col-md-2 col-6" *ngIf="def.groupBy.length > 0">
+            <label class="form-label small mb-1" for="rc-group">Group</label>
+            <select id="rc-group" class="form-select form-select-sm" [(ngModel)]="groupBy" (ngModelChange)="run()">
+              <option *ngFor="let g of def.groupBy" [ngValue]="g.key">{{ g.label }}</option>
+            </select>
+          </div>
+          <div class="col-md-auto col-6">
+            <button type="button" class="btn btn-primary btn-sm" (click)="run()" [disabled]="loading()">
+              <i class="ri-refresh-line me-1"></i>{{ loading() ? 'Loading…' : 'Run' }}
+            </button>
+          </div>
+          <div class="col-md text-md-end">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Export">
+              <button type="button" class="btn btn-soft-success" (click)="export('xlsx')" [disabled]="!report() || exporting() !== null">
+                <i class="ri-file-excel-2-line me-1"></i>{{ exporting() === 'xlsx' ? 'Preparing…' : 'Excel' }}
+              </button>
+              <button type="button" class="btn btn-soft-danger" (click)="export('pdf')" [disabled]="!report() || exporting() !== null">
+                <i class="ri-file-pdf-2-line me-1"></i>{{ exporting() === 'pdf' ? 'Preparing…' : 'PDF' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="loading() && !report()" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading…</span></div>
+    </div>
+
+    <ng-container *ngIf="report() as r">
+      <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
+        <h5 class="mb-0">{{ r.title }}</h5>
+        <span class="text-muted small">{{ r.subtitle }}</span>
+        <span class="spinner-border spinner-border-sm text-primary ms-1" *ngIf="loading()" role="status"></span>
+      </div>
+
+      <div class="row g-2 mb-3" *ngIf="r.kpis.length">
+        <div class="col-xxl-3 col-md-6" *ngFor="let k of r.kpis">
+          <div class="kpi-tile rounded p-3 h-100">
+            <div class="text-muted small">{{ k.label }}</div>
+            <div class="fs-18 fw-semibold">{{ k.value }}</div>
+            <div class="text-muted small" *ngIf="k.hint">{{ k.hint }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mb-3" *ngIf="chart() as c">
+        <div class="card-header py-2"><h6 class="card-title mb-0">{{ c.title }}</h6></div>
+        <div class="card-body">
+          <hms-bar-chart [labels]="c.labels" [data]="c.data" [format]="c.format" [seriesName]="c.seriesName" [height]="240" />
+        </div>
+      </div>
+
+      <div class="card mb-0">
+        <div class="card-body p-0">
+          <div class="table-wrap">
+            <table class="table table-sm table-hover align-middle mb-0 table-report">
+              <thead class="table-light">
+                <tr>
+                  <th
+                    *ngFor="let col of r.columns"
+                    [class.num]="isNumeric(col)"
+                    (click)="sort(col)"
+                    scope="col"
+                    [attr.aria-sort]="sortKey() === col.key ? (sortDesc() ? 'descending' : 'ascending') : null"
+                  >
+                    {{ col.title }}
+                    <i *ngIf="sortKey() === col.key" [ngClass]="sortDesc() ? 'ri-arrow-down-s-line' : 'ri-arrow-up-s-line'"></i>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngIf="r.rows.length === 0">
+                  <td [attr.colspan]="r.columns.length" class="text-center text-muted py-4">{{ r.emptyMessage || 'No data for the selected period.' }}</td>
+                </tr>
+                <tr *ngFor="let row of rows()">
+                  <td *ngFor="let col of r.columns" [class.num]="isNumeric(col)">{{ format(col, row[col.key]) }}</td>
+                </tr>
+              </tbody>
+              <tfoot *ngIf="r.totals && r.rows.length > 0">
+                <tr class="fw-semibold border-top">
+                  <td *ngFor="let col of r.columns" [class.num]="isNumeric(col)">{{ format(col, r.totals[col.key]) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p class="text-muted small mt-2 mb-0" *ngIf="r.note"><i class="ri-information-line me-1"></i>{{ r.note }}</p>
+      <p class="text-muted small mt-1 mb-0">Generated {{ r.generatedAt | date: 'dd.MM.yyyy HH:mm' }}<span *ngIf="r.generatedBy"> by {{ r.generatedBy }}</span></p>
+    </ng-container>
+  </div>
+</div>

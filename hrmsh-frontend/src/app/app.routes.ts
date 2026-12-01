@@ -315,6 +315,14 @@ export const routes: Routes = [
           ).then((m) => m.DoctorRevenueRulesPage),
       },
       {
+        path: 'reports',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./features/reports/report-center.page').then(
+            (m) => m.ReportCenterPage,
+          ),
+      },
+      {
         path: 'reports/visits-per-doctor',
         loadComponent: () =>
           import('./features/reports/visits-per-doctor.page').then(

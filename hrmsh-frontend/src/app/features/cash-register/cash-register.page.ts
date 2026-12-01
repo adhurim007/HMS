@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { CashRegisterService } from './cash-register.service';
 import { CashRegisterSessionDto, CashRegisterSessionStatus } from './cash-register.api';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { PdfService } from '../../core/services/pdf.service';
 
 /**
  * Cashier shift ("Arka"): open a shift with a cash float, see payments taken during the shift
@@ -24,6 +25,8 @@ export class CashRegisterPage implements OnInit {
   private readonly service = inject(CashRegisterService);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly pdf = inject(PdfService);
+  readonly zLoading = signal(false);
 
   readonly Status = CashRegisterSessionStatus;
 
@@ -179,6 +182,18 @@ export class CashRegisterPage implements OnInit {
 
   print(): void {
     window.print();
+  }
+
+  /** End-of-shift Z report as PDF (X report while the shift is still open). */
+  zReport(sessionId: number): void {
+    this.zLoading.set(true);
+    this.pdf.open(`cash-register/sessions/${sessionId}/z-report`).subscribe({
+      next: () => this.zLoading.set(false),
+      error: (err) => {
+        this.zLoading.set(false);
+        this.error.set(apiErrorMessage(err));
+      },
+    });
   }
 
   differenceClass(value: number | null | undefined): string {
