@@ -8,10 +8,9 @@ import { VisitClinicalV1, computeBmiKgM } from '../visit-clinical.models';
  * Edits the shared clinical draft object in place (two-way ngModel), plus the summary fields of the parent visit form.
  */
 @Component({
-  selector: 'app-visit-pediatrics-form',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
-  template: `
+    selector: 'app-visit-pediatrics-form',
+    imports: [CommonModule, FormsModule, ReactiveFormsModule],
+    template: `
 <ng-container [formGroup]="form">
 <div class="row g-2 mt-3">
   <div class="col-12"><h6 class="mb-0">Vitals</h6></div>
@@ -194,7 +193,7 @@ import { VisitClinicalV1, computeBmiKgM } from '../visit-clinical.models';
   </div>
 </div>
 </ng-container>
-`,
+`
 })
 export class VisitPediatricsFormComponent {
   /** The parent visit form (chief complaint, notes, diagnosis). */

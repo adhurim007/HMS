@@ -21,11 +21,10 @@ import {
 } from './visit-prescription.api';
 
 @Component({
-  selector: 'app-visit-prescription-page',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './visit-prescription.page.html',
-  styleUrl: './visit-prescription.page.scss',
+    selector: 'app-visit-prescription-page',
+    imports: [CommonModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './visit-prescription.page.html',
+    styleUrl: './visit-prescription.page.scss'
 })
 export class VisitPrescriptionPage implements OnInit {
   visitId!: number;

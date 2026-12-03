@@ -26,14 +26,13 @@ import { DepartmentDto } from '../admin/departments/departments.api';
 import { VisitFormTemplate, VisitClinicalV1, VisitFormTemplateId, defaultClinicalDraft, parseClinicalJson, resolveTemplateFromDepartmentCode } from './visit-clinical.models';
 
 @Component({
-  selector: 'app-visits-page',
-  standalone: true,
-  imports: [
-    CommonModule, FormsModule, ReactiveFormsModule, RouterLink,
-    VisitSummaryFieldsComponent, VisitPediatricsFormComponent, VisitGynecologyFormComponent,
-  ],
-  templateUrl: './visits.page.html',
-  styleUrl: './visits.page.scss',
+    selector: 'app-visits-page',
+    imports: [
+        CommonModule, FormsModule, ReactiveFormsModule, RouterLink,
+        VisitSummaryFieldsComponent, VisitPediatricsFormComponent, VisitGynecologyFormComponent,
+    ],
+    templateUrl: './visits.page.html',
+    styleUrl: './visits.page.scss'
 })
 export class VisitsPage implements OnInit {
   visits: VisitListDto[] = [];

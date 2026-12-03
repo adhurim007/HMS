@@ -18,11 +18,10 @@ interface ApiResponse<T> {
 }
 
 @Component({
-  selector: 'app-profile-page',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './profile.page.html',
-  styleUrl: './profile.page.scss',
+    selector: 'app-profile-page',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './profile.page.html',
+    styleUrl: './profile.page.scss'
 })
 export class ProfilePage implements OnInit {
   loadingProfile = false;

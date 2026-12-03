@@ -7,11 +7,10 @@ import { FacilitiesService } from './facilities.service';
 import { FacilityDto } from './facilities.api';
 
 @Component({
-  selector: 'app-facilities-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './facilities.page.html',
-  styleUrl: './facilities.page.scss',
+    selector: 'app-facilities-page',
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './facilities.page.html',
+    styleUrl: './facilities.page.scss'
 })
 export class FacilitiesPage implements OnInit {
   facilities: FacilityDto[] = [];

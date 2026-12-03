@@ -20,12 +20,11 @@ type Dialog =
  * and the configuration of insurers and their plans.
  */
 @Component({
-  selector: 'app-insurance-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
-  templateUrl: './insurance.page.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [`.modal.d-block { background: transparent; } .claims td { vertical-align: middle; }`],
+    selector: 'app-insurance-page',
+    imports: [CommonModule, FormsModule, RouterLink],
+    templateUrl: './insurance.page.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styles: [`.modal.d-block { background: transparent; } .claims td { vertical-align: middle; }`]
 })
 export class InsurancePage implements OnInit {
   private readonly service = inject(InsuranceService);

@@ -6,16 +6,14 @@ import {
   FormBuilder,
   Validators,
 } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { PharmacyService } from './pharmacy.service';
 import { ProductListDto } from './pharmacy.api';
 
 @Component({
-  selector: 'app-pharmacy-products-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './products.page.html',
-  styleUrl: './products.page.scss',
+    selector: 'app-pharmacy-products-page',
+    imports: [CommonModule, FormsModule, ReactiveFormsModule],
+    templateUrl: './products.page.html',
+    styleUrl: './products.page.scss'
 })
 export class PharmacyProductsPage implements OnInit {
   products: ProductListDto[] = [];

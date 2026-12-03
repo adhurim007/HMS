@@ -6,11 +6,10 @@ import { PatientsService } from './patients.service';
 import { PatientDto } from './patients.api';
 
 @Component({
-  selector: 'app-patients-page',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './patients.page.html',
-  styleUrl: './patients.page.scss',
+    selector: 'app-patients-page',
+    imports: [CommonModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './patients.page.html',
+    styleUrl: './patients.page.scss'
 })
 export class PatientsPage implements OnInit {
   readonly bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];

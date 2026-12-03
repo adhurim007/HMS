@@ -17,11 +17,10 @@ import {
 } from '../billing/billing.api';
 
 @Component({
-  selector: 'app-patient-billing-page',
-  standalone: true,
-  imports: [CommonModule, RouterLink, ReactiveFormsModule],
-  templateUrl: './patient-billing.page.html',
-  styleUrl: './patient-billing.page.scss',
+    selector: 'app-patient-billing-page',
+    imports: [CommonModule, RouterLink, ReactiveFormsModule],
+    templateUrl: './patient-billing.page.html',
+    styleUrl: './patient-billing.page.scss'
 })
 export class PatientBillingPage implements OnInit {
   patientId!: number;

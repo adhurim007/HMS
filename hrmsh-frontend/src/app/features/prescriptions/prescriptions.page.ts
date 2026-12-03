@@ -2,7 +2,6 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { Subject, debounceTime } from 'rxjs';
 import { PdfService } from '../../core/services/pdf.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
@@ -13,11 +12,10 @@ import {
 import { VisitPrescriptionService } from '../visits/visit-prescription.service';
 
 @Component({
-  selector: 'app-prescriptions-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
-  templateUrl: './prescriptions.page.html',
-  styleUrl: './prescriptions.page.scss',
+    selector: 'app-prescriptions-page',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './prescriptions.page.html',
+    styleUrl: './prescriptions.page.scss'
 })
 export class PrescriptionsPage implements OnInit {
   prescriptions: PrescriptionListItemDto[] = [];

@@ -10,11 +10,10 @@ import { apiErrorMessage } from '../../core/utils/api-error';
  * (or remove) one of the patient's valid policies while the claim is still a draft.
  */
 @Component({
-  selector: 'app-invoice-insurance',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
+    selector: 'app-invoice-insurance',
+    imports: [CommonModule, FormsModule],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
     <div class="border rounded p-3 mb-3">
       <div class="d-flex align-items-center mb-2">
         <h6 class="mb-0 flex-grow-1"><i class="ri-shield-cross-line me-1"></i>Insurance</h6>
@@ -53,7 +52,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
         }
       }
     </div>
-  `,
+  `
 })
 export class InvoiceInsuranceComponent implements OnChanges {
   @Input({ required: true }) invoiceId!: number;

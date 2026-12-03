@@ -50,15 +50,14 @@ const STATUS_BY_NUMBER = ['', 'Pending', 'Confirmed', 'Completed', 'Cancelled', 
  * selected doctor's bookable slots. Presentational only: the page loads data and handles the events.
  */
 @Component({
-  selector: 'app-appointments-calendar',
-  standalone: true,
-  imports: [CommonModule],
-  styles: [
-    `.calendar-slot-list { display: flex; flex-wrap: wrap; align-items: center; }
+    selector: 'app-appointments-calendar',
+    imports: [CommonModule],
+    styles: [
+        `.calendar-slot-list { display: flex; flex-wrap: wrap; align-items: center; }
      .calendar-slot-btn { min-width: 58px; white-space: nowrap; padding: 0.15rem 0.35rem; }
      .cursor-pointer { cursor: pointer; }`,
-  ],
-  template: `
+    ],
+    template: `
     <div class="d-flex justify-content-between align-items-center mb-3">
       <div class="btn-group btn-group-sm">
         <button type="button" class="btn btn-soft-secondary" (click)="previous.emit()" aria-label="Previous month">
@@ -138,7 +137,7 @@ const STATUS_BY_NUMBER = ['', 'Pending', 'Confirmed', 'Completed', 'Cancelled', 
         </tbody>
       </table>
     </div>
-  `,
+  `
 })
 export class AppointmentsCalendarComponent implements OnChanges {
   @Input({ required: true }) month!: Date;

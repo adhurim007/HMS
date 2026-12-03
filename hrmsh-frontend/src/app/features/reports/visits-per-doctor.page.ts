@@ -10,11 +10,10 @@ interface VisitsPerDoctorRowDto {
 }
 
 @Component({
-  selector: 'app-visits-per-doctor-report',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './visits-per-doctor.page.html',
-  styleUrl: './visits-per-doctor.page.scss',
+    selector: 'app-visits-per-doctor-report',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './visits-per-doctor.page.html',
+    styleUrl: './visits-per-doctor.page.scss'
 })
 export class VisitsPerDoctorReportPage implements OnInit {
   from!: string;

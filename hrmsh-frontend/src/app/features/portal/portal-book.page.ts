@@ -11,12 +11,11 @@ function iso(d: Date): string {
 
 /** Three steps: doctor → day and time (one week at a time) → confirm. */
 @Component({
-  selector: 'app-portal-book',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [`.doc { cursor: pointer; } .doc.active { border-color: var(--vz-primary) !important; box-shadow: 0 0 0 1px var(--vz-primary); } .slot { min-width: 70px; }`],
-  template: `
+    selector: 'app-portal-book',
+    imports: [CommonModule, FormsModule, RouterLink],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styles: [`.doc { cursor: pointer; } .doc.active { border-color: var(--vz-primary) !important; box-shadow: 0 0 0 1px var(--vz-primary); } .slot { min-width: 70px; }`],
+    template: `
     <div class="d-flex align-items-center mb-3">
       <a routerLink="/portal/appointments" class="btn btn-sm btn-soft-secondary me-2" aria-label="Back"><i class="ri-arrow-left-line"></i></a>
       <h4 class="mb-0">Book an appointment</h4>
@@ -73,7 +72,7 @@ function iso(d: Date): string {
         <p class="small text-muted mt-2 mb-0">The appointment is confirmed by the reception desk. You can cancel online until 24 hours before.</p>
       </div>
     </div>
-  `,
+  `
 })
 export class PortalBookPage implements OnInit {
   private readonly portal = inject(PortalService);

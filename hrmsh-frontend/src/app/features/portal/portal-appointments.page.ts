@@ -5,11 +5,10 @@ import { PortalAppointment, PortalService, STATUS_LABEL } from './portal.api';
 import { apiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
-  selector: 'app-portal-appointments',
-  standalone: true,
-  imports: [CommonModule, RouterLink],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
+    selector: 'app-portal-appointments',
+    imports: [CommonModule, RouterLink],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
     <div class="d-flex align-items-center mb-3">
       <h4 class="mb-0 flex-grow-1">Appointments</h4>
       <a routerLink="/portal/book" class="btn btn-primary btn-sm"><i class="ri-add-line me-1"></i>Book</a>
@@ -48,7 +47,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
         <span class="badge" [ngClass]="status(a.status).cls">{{ status(a.status).label }}</span>
       </div>
     </div>
-  `,
+  `
 })
 export class PortalAppointmentsPage implements OnInit {
   private readonly portal = inject(PortalService);

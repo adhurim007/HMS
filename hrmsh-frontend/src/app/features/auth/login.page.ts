@@ -6,11 +6,10 @@ import { AuthService } from '../../core/services/auth.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
-  selector: 'app-login-page',
-  standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, NgIf, TranslatePipe],
-  templateUrl: './login.page.html',
-  styleUrl: './login.page.scss',
+    selector: 'app-login-page',
+    imports: [ReactiveFormsModule, RouterLink, NgIf, TranslatePipe],
+    templateUrl: './login.page.html',
+    styleUrl: './login.page.scss'
 })
 export class LoginPage {
   readonly form = this.fb.group({

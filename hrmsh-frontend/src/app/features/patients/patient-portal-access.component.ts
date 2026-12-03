@@ -24,12 +24,11 @@ interface PortalInvitation {
  * activation code (shown once, printable as a slip) and withdraws access.
  */
 @Component({
-  selector: 'app-patient-portal-access',
-  standalone: true,
-  imports: [CommonModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [`.code { font-family: ui-monospace, Consolas, monospace; letter-spacing: .15em; font-size: 1.8rem; }`],
-  template: `
+    selector: 'app-patient-portal-access',
+    imports: [CommonModule],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styles: [`.code { font-family: ui-monospace, Consolas, monospace; letter-spacing: .15em; font-size: 1.8rem; }`],
+    template: `
     <button type="button" class="btn btn-soft-success btn-sm" (click)="openDialog()">
       <i class="ri-user-heart-line me-1"></i>Patient portal
     </button>
@@ -90,7 +89,7 @@ interface PortalInvitation {
         </div>
       </div>
     </ng-container>
-  `,
+  `
 })
 export class PatientPortalAccessComponent {
   private readonly http = inject(HttpClient);

@@ -7,12 +7,11 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 
 /** Public page: create the portal account with the code from the reception desk. */
 @Component({
-  selector: 'app-portal-activate',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [`:host { display: block; min-height: 100vh; background: var(--vz-body-bg); } .box { max-width: 480px; }`],
-  template: `
+    selector: 'app-portal-activate',
+    imports: [CommonModule, ReactiveFormsModule, RouterLink],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styles: [`:host { display: block; min-height: 100vh; background: var(--vz-body-bg); } .box { max-width: 480px; }`],
+    template: `
     <div class="container box py-5">
       <div class="text-center mb-4">
         <i class="ri-heart-pulse-line display-6 text-primary"></i>
@@ -64,7 +63,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
       </ng-template>
       <p class="text-center mt-3"><a routerLink="/auth/login">Back to sign in</a></p>
     </div>
-  `,
+  `
 })
 export class PortalActivatePage {
   private readonly portal = inject(PortalService);

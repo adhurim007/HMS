@@ -6,11 +6,10 @@ import { HospitalDto } from './hospitals.api';
 import { HospitalsService } from './hospitals.service';
 
 @Component({
-  selector: 'app-hospitals-page',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './hospitals.page.html',
-  styleUrl: './hospitals.page.scss',
+    selector: 'app-hospitals-page',
+    imports: [CommonModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './hospitals.page.html',
+    styleUrl: './hospitals.page.scss'
 })
 export class HospitalsPage implements OnInit {
   hospitals: HospitalDto[] = [];

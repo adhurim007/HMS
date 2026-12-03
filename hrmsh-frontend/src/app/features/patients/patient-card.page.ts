@@ -18,11 +18,10 @@ import { PrescriptionListItemDto } from '../visits/visit-prescription.api';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
-  selector: 'app-patient-card-page',
-  standalone: true,
-  imports: [CommonModule, RouterLink, PatientTimelineComponent, PatientVitalsComponent, PatientInsuranceComponent, PatientPortalAccessComponent],
-  templateUrl: './patient-card.page.html',
-  styleUrl: './patient-card.page.scss',
+    selector: 'app-patient-card-page',
+    imports: [CommonModule, RouterLink, PatientTimelineComponent, PatientVitalsComponent, PatientInsuranceComponent, PatientPortalAccessComponent],
+    templateUrl: './patient-card.page.html',
+    styleUrl: './patient-card.page.scss'
 })
 export class PatientCardPage implements OnInit {
   patientId!: number;

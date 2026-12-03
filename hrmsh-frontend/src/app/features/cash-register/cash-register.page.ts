@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { CashRegisterService } from './cash-register.service';
 import { CashRegisterSessionDto, CashRegisterSessionStatus } from './cash-register.api';
 import { apiErrorMessage } from '../../core/utils/api-error';
@@ -14,12 +13,11 @@ import { PdfService } from '../../core/services/pdf.service';
  * and keeps a searchable history of past shifts.
  */
 @Component({
-  selector: 'app-cash-register-page',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './cash-register.page.html',
-  styleUrl: './cash-register.page.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-cash-register-page',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './cash-register.page.html',
+    styleUrl: './cash-register.page.scss',
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CashRegisterPage implements OnInit {
   private readonly service = inject(CashRegisterService);

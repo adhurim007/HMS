@@ -7,11 +7,10 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 type Tab = 'prescriptions' | 'invoices' | 'visits';
 
 @Component({
-  selector: 'app-portal-documents',
-  standalone: true,
-  imports: [CommonModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
+    selector: 'app-portal-documents',
+    imports: [CommonModule],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
     <h4 class="mb-3">Documents</h4>
     <ul class="nav nav-pills mb-3" role="tablist">
       <li class="nav-item" *ngFor="let t of tabs">
@@ -80,7 +79,7 @@ type Tab = 'prescriptions' | 'invoices' | 'visits';
         </div>
       </div>
     </ng-container>
-  `,
+  `
 })
 export class PortalDocumentsPage implements OnInit {
   private readonly portal = inject(PortalService);

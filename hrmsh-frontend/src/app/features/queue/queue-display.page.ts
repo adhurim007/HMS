@@ -12,11 +12,10 @@ import { QueueDisplayDto } from './queue.api';
  * Query params: departmentId, lang (sq | en, default sq).
  */
 @Component({
-  selector: 'app-queue-display-page',
-  standalone: true,
-  imports: [CommonModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
+    selector: 'app-queue-display-page',
+    imports: [CommonModule],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
     <div class="qd" (click)="enableSound()">
       <header class="qd-head">
         <div class="qd-title">{{ lang === 'sq' ? 'Radha e pritjes' : 'Waiting room' }}</div>
@@ -59,8 +58,8 @@ import { QueueDisplayDto } from './queue.api';
       }
     </div>
   `,
-  styles: [
-    `
+    styles: [
+        `
       :host { position: fixed; inset: 0; z-index: 2000; }
       .qd { height: 100vh; display: flex; flex-direction: column; background: #0f1d40; color: #fff; font-family: inherit; cursor: default; }
       .qd-head { display: flex; justify-content: space-between; align-items: center; padding: 2vh 3vw; background: #405189; }
@@ -85,7 +84,7 @@ import { QueueDisplayDto } from './queue.api';
       .qd-hint { position: absolute; bottom: 1.5vh; left: 0; right: 0; text-align: center; opacity: 0.6; font-size: 2vh; }
       @keyframes flash { 0%, 100% { color: #fff; } 50% { color: #ffd166; transform: scale(1.04); } }
     `,
-  ],
+    ]
 })
 export class QueueDisplayPage implements OnInit {
   private readonly queue = inject(QueueService);

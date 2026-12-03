@@ -12,17 +12,16 @@ import { LanguageDto, TranslationDto } from './localization.api';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 @Component({
-  selector: 'app-localization-page',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    FormsModule,
-    RouterLink,
-    TranslatePipe,
-  ],
-  templateUrl: './localization.page.html',
-  styleUrl: './localization.page.scss',
+    selector: 'app-localization-page',
+    imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        FormsModule,
+        RouterLink,
+        TranslatePipe,
+    ],
+    templateUrl: './localization.page.html',
+    styleUrl: './localization.page.scss'
 })
 export class LocalizationPage implements OnInit {
   languages: LanguageDto[] = [];

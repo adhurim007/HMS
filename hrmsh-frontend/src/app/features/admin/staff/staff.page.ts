@@ -12,10 +12,9 @@ import { DepartmentDto } from '../departments/departments.api';
 import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
-  selector: 'app-staff-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './staff.page.html',
+    selector: 'app-staff-page',
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './staff.page.html'
 })
 export class StaffPage implements OnInit {
   readonly staffTypes: StaffTypeOption[] = [

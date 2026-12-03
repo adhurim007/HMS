@@ -8,10 +8,9 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
  * Edits the shared clinical draft object in place (two-way ngModel), plus the summary fields of the parent visit form.
  */
 @Component({
-  selector: 'app-visit-gynecology-form',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
-  template: `
+    selector: 'app-visit-gynecology-form',
+    imports: [CommonModule, FormsModule, ReactiveFormsModule],
+    template: `
 <ng-container [formGroup]="form">
 <ul class="nav nav-tabs mt-3">
   <li class="nav-item">
@@ -211,7 +210,7 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
   </ng-container>
 </div>
 </ng-container>
-`,
+`
 })
 export class VisitGynecologyFormComponent implements OnChanges {
   /** The parent visit form (chief complaint, notes, diagnosis). */

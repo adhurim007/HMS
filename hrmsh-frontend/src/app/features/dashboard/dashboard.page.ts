@@ -23,20 +23,19 @@ const ROLE_KEY = 'dashboard.role';
  * charts and work lists; each role also gets shortcuts to the modules it uses most.
  */
 @Component({
-  selector: 'app-dashboard-page',
-  standalone: true,
-  imports: [
-    CommonModule,
-    RouterLink,
-    AreaChartComponent,
-    BarChartComponent,
-    HBarChartComponent,
-    DonutChartComponent,
-    SparklineComponent,
-  ],
-  templateUrl: './dashboard.page.html',
-  styleUrl: './dashboard.page.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-dashboard-page',
+    imports: [
+        CommonModule,
+        RouterLink,
+        AreaChartComponent,
+        BarChartComponent,
+        HBarChartComponent,
+        DonutChartComponent,
+        SparklineComponent,
+    ],
+    templateUrl: './dashboard.page.html',
+    styleUrl: './dashboard.page.scss',
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardPage implements OnInit {
   private readonly dashboard = inject(DashboardService);

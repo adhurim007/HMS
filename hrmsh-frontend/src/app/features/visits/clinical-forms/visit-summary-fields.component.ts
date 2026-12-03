@@ -3,10 +3,9 @@ import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 
 /** Chief complaint, notes and diagnosis: the plain visit form used by General, Dentistry and unknown departments. */
 @Component({
-  selector: 'app-visit-summary-fields',
-  standalone: true,
-  imports: [ReactiveFormsModule],
-  template: `
+    selector: 'app-visit-summary-fields',
+    imports: [ReactiveFormsModule],
+    template: `
 <div class="row g-3 mt-2" [formGroup]="form">
   <div class="col-12">
     <label class="form-label" for="vs-complaint">Chief complaint</label>
@@ -21,7 +20,7 @@ import { FormGroup, ReactiveFormsModule } from '@angular/forms';
     <input id="vs-diagnosis" type="text" class="form-control" formControlName="diagnosis" placeholder="Diagnosis if known" />
   </div>
 </div>
-`,
+`
 })
 export class VisitSummaryFieldsComponent {
   @Input({ required: true }) form!: FormGroup;

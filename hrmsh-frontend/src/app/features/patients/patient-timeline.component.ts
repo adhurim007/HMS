@@ -40,11 +40,10 @@ const TYPE_META: Record<string, { label: string; icon: string }> = {
 
 /** Chronological patient history with type filters, grouped by month. */
 @Component({
-  selector: 'app-patient-timeline',
-  standalone: true,
-  imports: [CommonModule, RouterLink],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
+    selector: 'app-patient-timeline',
+    imports: [CommonModule, RouterLink],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
     @if (loading()) {
       <div class="text-muted py-4 text-center"><span class="spinner-border spinner-border-sm me-2"></span>Loading history…</div>
     } @else if (error()) {
@@ -110,8 +109,8 @@ const TYPE_META: Record<string, { label: string; icon: string }> = {
     }
     }
   `,
-  styles: [
-    `
+    styles: [
+        `
       .timeline-list { position: relative; margin-left: 14px; border-left: 2px solid var(--vz-border-color, #e9ebec); }
       .tl-item { position: relative; padding: 0 0 14px 22px; }
       .tl-icon {
@@ -125,7 +124,7 @@ const TYPE_META: Record<string, { label: string; icon: string }> = {
       .tl-item[data-tone='danger'] .tl-icon { background: #fde8e4; color: #f06548; }
       .tl-body { padding-top: 3px; }
     `,
-  ],
+    ]
 })
 export class PatientTimelineComponent implements OnChanges {
   @Input({ required: true }) patientId!: number;

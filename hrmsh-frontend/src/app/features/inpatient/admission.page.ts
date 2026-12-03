@@ -29,12 +29,11 @@ type Tab = 'mar' | 'notes' | 'vitals' | 'history';
  * bed history and the discharge letter for one admission.
  */
 @Component({
-  selector: 'app-admission-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, PatientVitalsComponent],
-  templateUrl: './admission.page.html',
-  styleUrl: './admission.page.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-admission-page',
+    imports: [CommonModule, FormsModule, RouterLink, PatientVitalsComponent],
+    templateUrl: './admission.page.html',
+    styleUrl: './admission.page.scss',
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdmissionPage implements OnInit {
   private readonly service = inject(InpatientService);

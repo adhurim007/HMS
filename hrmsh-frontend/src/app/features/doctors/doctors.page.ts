@@ -2,7 +2,6 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { DoctorsService } from './doctors.service';
 import { DoctorDto } from './doctors.api';
 import { DepartmentsService } from '../admin/departments/departments.service';
@@ -11,11 +10,10 @@ import { FacilitiesService } from '../admin/facilities/facilities.service';
 import { FacilityDto } from '../admin/facilities/facilities.api';
 
 @Component({
-  selector: 'app-doctors-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './doctors.page.html',
-  styleUrl: './doctors.page.scss',
+    selector: 'app-doctors-page',
+    imports: [CommonModule, FormsModule, ReactiveFormsModule],
+    templateUrl: './doctors.page.html',
+    styleUrl: './doctors.page.scss'
 })
 export class DoctorsPage implements OnInit {
   doctors: DoctorDto[] = [];

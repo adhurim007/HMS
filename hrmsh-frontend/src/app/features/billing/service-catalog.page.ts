@@ -9,10 +9,9 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 
 /** Service catalogue (codes, names, prices) used on visits and invoices. Split out of the billing page. */
 @Component({
-  selector: 'app-service-catalog-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
-  template: `
+    selector: 'app-service-catalog-page',
+    imports: [CommonModule, FormsModule, ReactiveFormsModule],
+    template: `
     <div class="row mb-3">
       <div class="col-12"><h4 class="mb-0">Service catalog</h4></div>
     </div>
@@ -114,7 +113,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
         </div>
       </div>
     </div>
-  `,
+  `
 })
 export class ServiceCatalogPage implements OnInit {
   private readonly billing = inject(BillingService);

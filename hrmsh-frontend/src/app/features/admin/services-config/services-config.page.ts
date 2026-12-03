@@ -11,11 +11,10 @@ import { ApiService } from '../../../core/services/api.service';
 import { RouterLink } from '@angular/router';
 
 @Component({
-  selector: 'app-services-config-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './services-config.page.html',
-  styleUrl: './services-config.page.scss',
+    selector: 'app-services-config-page',
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './services-config.page.html',
+    styleUrl: './services-config.page.scss'
 })
 export class ServicesConfigPage implements OnInit {
   activeTab: 'department' | 'doctor' = 'department';

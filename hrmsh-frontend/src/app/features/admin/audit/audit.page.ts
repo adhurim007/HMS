@@ -10,11 +10,10 @@ import { AuditLogItem } from './audit.api';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 @Component({
-  selector: 'app-audit-page',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe],
-  templateUrl: './audit.page.html',
-  styleUrl: './audit.page.scss',
+    selector: 'app-audit-page',
+    imports: [CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe],
+    templateUrl: './audit.page.html',
+    styleUrl: './audit.page.scss'
 })
 export class AuditPage {
   logs: AuditLogItem[] = [];

@@ -21,11 +21,10 @@ interface DoctorRevenueRuleDto {
 }
 
 @Component({
-  selector: 'app-doctor-revenue-rules',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './doctor-revenue-rules.page.html',
-  styleUrl: './doctor-revenue-rules.page.scss',
+    selector: 'app-doctor-revenue-rules',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './doctor-revenue-rules.page.html',
+    styleUrl: './doctor-revenue-rules.page.scss'
 })
 export class DoctorRevenueRulesPage implements OnInit {
   loading = false;

@@ -16,17 +16,16 @@ interface MenuTreeNode extends MenuDto {
 }
 
 @Component({
-  selector: 'app-menus-page',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    FormsModule,
-    RouterLink,
-    TranslatePipe,
-  ],
-  templateUrl: './menus.page.html',
-  styleUrl: './menus.page.scss',
+    selector: 'app-menus-page',
+    imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        FormsModule,
+        RouterLink,
+        TranslatePipe,
+    ],
+    templateUrl: './menus.page.html',
+    styleUrl: './menus.page.scss'
 })
 export class MenusPage implements OnInit {
   menus: MenuDto[] = [];

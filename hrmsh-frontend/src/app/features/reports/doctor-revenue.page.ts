@@ -15,11 +15,10 @@ interface DoctorDailyRevenueRow {
 }
 
 @Component({
-  selector: 'app-doctor-revenue-report',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './doctor-revenue.page.html',
-  styleUrl: './doctor-revenue.page.scss',
+    selector: 'app-doctor-revenue-report',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './doctor-revenue.page.html',
+    styleUrl: './doctor-revenue.page.scss'
 })
 export class DoctorRevenueReportPage implements OnInit {
   from!: string;

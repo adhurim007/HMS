@@ -5,12 +5,11 @@ import { PortalOverview, PortalService, STATUS_LABEL } from './portal.api';
 import { apiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
-  selector: 'app-portal-home',
-  standalone: true,
-  imports: [CommonModule, RouterLink],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [`.tile { background: var(--vz-secondary-bg); border-radius: .5rem; } .tile:hover { box-shadow: 0 2px 10px rgba(0,0,0,.06); }`],
-  template: `
+    selector: 'app-portal-home',
+    imports: [CommonModule, RouterLink],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styles: [`.tile { background: var(--vz-secondary-bg); border-radius: .5rem; } .tile:hover { box-shadow: 0 2px 10px rgba(0,0,0,.06); }`],
+    template: `
     <div class="alert alert-danger" role="alert" *ngIf="error()">{{ error() }}</div>
     <div *ngIf="!data() && !error()" class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></div>
 
@@ -64,7 +63,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
         </ul>
       </div>
     </ng-container>
-  `,
+  `
 })
 export class PortalHomePage implements OnInit {
   private readonly portal = inject(PortalService);

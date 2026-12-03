@@ -11,11 +11,10 @@ import { FacilitiesService } from '../facilities/facilities.service';
 import { FacilityDto } from '../facilities/facilities.api';
 
 @Component({
-  selector: 'app-users-page',
-  standalone: true,
-  imports: [ReactiveFormsModule, NgIf, NgFor, FormsModule],
-  templateUrl: './users.page.html',
-  styleUrl: './users.page.scss',
+    selector: 'app-users-page',
+    imports: [ReactiveFormsModule, NgIf, NgFor, FormsModule],
+    templateUrl: './users.page.html',
+    styleUrl: './users.page.scss'
 })
 export class UsersPage implements OnInit {
   roles: { id: number; name: string }[] = [];

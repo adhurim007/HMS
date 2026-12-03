@@ -5,11 +5,10 @@ import { PortalOverview, PortalService } from './portal.api';
 import { apiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
-  selector: 'app-portal-profile',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
+    selector: 'app-portal-profile',
+    imports: [CommonModule, FormsModule],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
     <h4 class="mb-3">Profile</h4>
     <div class="alert alert-danger" role="alert" *ngIf="error()">{{ error() }}</div>
     <div class="alert alert-success" role="status" *ngIf="saved()">Your contact details were saved.</div>
@@ -49,7 +48,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
         </form>
       </div>
     </div>
-  `,
+  `
 })
 export class PortalProfilePage implements OnInit {
   private readonly portal = inject(PortalService);

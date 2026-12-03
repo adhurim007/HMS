@@ -8,11 +8,10 @@ import { PatientDto } from '../patients/patients.api';
 import { InvoiceDto } from '../billing/billing.api';
 
 @Component({
-  selector: 'app-pharmacy-sales-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './sales.page.html',
-  styleUrl: './sales.page.scss',
+    selector: 'app-pharmacy-sales-page',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './sales.page.html',
+    styleUrl: './sales.page.scss'
 })
 export class PharmacySalesPage implements OnInit {
   products: ProductListDto[] = [];

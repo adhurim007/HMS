@@ -15,11 +15,10 @@ import {
 } from './pharmacy.api';
 
 @Component({
-  selector: 'app-pharmacy-stock-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './stock.page.html',
-  styleUrl: './stock.page.scss',
+    selector: 'app-pharmacy-stock-page',
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './stock.page.html',
+    styleUrl: './stock.page.scss'
 })
 export class PharmacyStockPage implements OnInit {
   products: ProductListDto[] = [];

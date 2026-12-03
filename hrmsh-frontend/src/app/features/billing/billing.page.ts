@@ -24,11 +24,10 @@ import { PatientsService } from '../patients/patients.service';
 import { PatientDto } from '../patients/patients.api';
 
 @Component({
-  selector: 'app-billing-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, InvoiceInsuranceComponent],
-  templateUrl: './billing.page.html',
-  styleUrl: './billing.page.scss',
+    selector: 'app-billing-page',
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, InvoiceInsuranceComponent],
+    templateUrl: './billing.page.html',
+    styleUrl: './billing.page.scss'
 })
 export class BillingPage implements OnInit {
 

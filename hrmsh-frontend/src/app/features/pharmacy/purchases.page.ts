@@ -5,11 +5,10 @@ import { PharmacyService } from './pharmacy.service';
 import { ProductListDto, PharmacyPurchaseInvoiceDto } from './pharmacy.api';
 
 @Component({
-  selector: 'app-pharmacy-purchases-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './purchases.page.html',
-  styleUrl: './purchases.page.scss',
+    selector: 'app-pharmacy-purchases-page',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './purchases.page.html',
+    styleUrl: './purchases.page.scss'
 })
 export class PharmacyPurchasesPage implements OnInit {
   loadingProducts = false;

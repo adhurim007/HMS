@@ -4,11 +4,10 @@ import { PortalLabOrder, PortalService } from './portal.api';
 import { apiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
-  selector: 'app-portal-results',
-  standalone: true,
-  imports: [CommonModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
+    selector: 'app-portal-results',
+    imports: [CommonModule],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
     <h4 class="mb-1">Laboratory results</h4>
     <p class="text-muted small mb-3">Results appear here once the laboratory has validated them. Your doctor will explain what they mean for you.</p>
     <div class="alert alert-danger" role="alert" *ngIf="error()">{{ error() }}</div>
@@ -40,7 +39,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
         </table>
       </div>
     </div>
-  `,
+  `
 })
 export class PortalResultsPage implements OnInit {
   private readonly portal = inject(PortalService);

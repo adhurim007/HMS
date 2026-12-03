@@ -34,12 +34,11 @@ type Dialog =
  * the patient in each bed with length of stay and latest NEWS2, and one-click admit, transfer and discharge.
  */
 @Component({
-  selector: 'app-inpatient-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, Icd10PickerComponent],
-  templateUrl: './inpatient.page.html',
-  styleUrl: './inpatient.page.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-inpatient-page',
+    imports: [CommonModule, FormsModule, RouterLink, Icd10PickerComponent],
+    templateUrl: './inpatient.page.html',
+    styleUrl: './inpatient.page.scss',
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class InpatientPage implements OnInit {
   private readonly service = inject(InpatientService);

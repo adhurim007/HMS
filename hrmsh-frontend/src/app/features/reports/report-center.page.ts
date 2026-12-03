@@ -31,13 +31,12 @@ function iso(d: Date): string {
  * and export the same report to Excel or PDF. The list only shows reports the user's roles may run.
  */
 @Component({
-  selector: 'app-report-center-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, BarChartComponent],
-  templateUrl: './report-center.page.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [
-    `
+    selector: 'app-report-center-page',
+    imports: [CommonModule, FormsModule, BarChartComponent],
+    templateUrl: './report-center.page.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styles: [
+        `
       .report-link { border-left: 3px solid transparent; }
       .report-link.active { border-left-color: var(--vz-primary); background: var(--vz-primary-bg-subtle, rgba(64, 81, 137, 0.08)); }
       .kpi-tile { background: var(--vz-secondary-bg); }
@@ -45,7 +44,7 @@ function iso(d: Date): string {
       .table-wrap { max-height: 560px; overflow: auto; }
       .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     `,
-  ],
+    ]
 })
 export class ReportCenterPage implements OnInit {
   private readonly service = inject(ReportCenterService);

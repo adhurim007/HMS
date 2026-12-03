@@ -29,12 +29,11 @@ const DEPT_KEY = 'queue.department';
  * mark no-shows, and follow the live board (auto-refresh every 10 s).
  */
 @Component({
-  selector: 'app-queue-page',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink],
-  templateUrl: './queue.page.html',
-  styleUrl: './queue.page.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-queue-page',
+    imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink],
+    templateUrl: './queue.page.html',
+    styleUrl: './queue.page.scss',
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class QueuePage implements OnInit {
   private readonly queue = inject(QueueService);

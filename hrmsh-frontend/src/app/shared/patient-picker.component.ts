@@ -14,10 +14,9 @@ import { apiErrorMessage } from '../core/utils/api-error';
  * `cleared` fires as soon as the user edits the text, so the host can drop the previously selected patient.
  */
 @Component({
-  selector: 'app-patient-picker',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  template: `
+    selector: 'app-patient-picker',
+    imports: [CommonModule, FormsModule],
+    template: `
     <input
       type="text"
       class="form-control"
@@ -67,7 +66,7 @@ import { apiErrorMessage } from '../core/utils/api-error';
         </div>
       </div>
     </div>
-  `,
+  `
 })
 export class PatientPickerComponent implements OnChanges, OnDestroy {
   private static seq = 0;

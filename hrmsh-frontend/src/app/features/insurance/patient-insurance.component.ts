@@ -8,11 +8,10 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 
 /** Patient's insurance policies: shown on the patient card, editable by reception / finance. */
 @Component({
-  selector: 'app-patient-insurance',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
+    selector: 'app-patient-insurance',
+    imports: [CommonModule, FormsModule],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
     <div class="card">
       <div class="card-header d-flex align-items-center">
         <h5 class="card-title mb-0 flex-grow-1"><i class="ri-shield-cross-line me-1"></i>Insurance</h5>
@@ -68,7 +67,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
         }
       </div>
     </div>
-  `,
+  `
 })
 export class PatientInsuranceComponent implements OnChanges {
   @Input({ required: true }) patientId!: number;

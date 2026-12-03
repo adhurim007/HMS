@@ -10,11 +10,10 @@ import { DoctorsService } from '../doctors/doctors.service';
 import { DoctorDto } from '../doctors/doctors.api';
 
 @Component({
-  selector: 'app-patient-visits-report',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './patient-visits.page.html',
-  styleUrl: './patient-visits.page.scss',
+    selector: 'app-patient-visits-report',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './patient-visits.page.html',
+    styleUrl: './patient-visits.page.scss'
 })
 export class PatientVisitsReportPage implements OnInit {
   patientId!: number;

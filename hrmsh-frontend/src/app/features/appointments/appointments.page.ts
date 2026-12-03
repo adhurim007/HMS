@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { AppointmentsService } from './appointments.service';
 import { AppointmentDto } from './appointments.api';
 import { PatientsService } from '../patients/patients.service';
@@ -18,11 +18,10 @@ import { PatientPickerComponent } from '../../shared/patient-picker.component';
 import { AppointmentsCalendarComponent, localDateKey } from './appointments-calendar.component';
 
 @Component({
-  selector: 'app-appointments-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, PatientPickerComponent, AppointmentsCalendarComponent],
-  templateUrl: './appointments.page.html',
-  styleUrl: './appointments.page.scss',
+    selector: 'app-appointments-page',
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, PatientPickerComponent, AppointmentsCalendarComponent],
+    templateUrl: './appointments.page.html',
+    styleUrl: './appointments.page.scss'
 })
 export class AppointmentsPage implements OnInit {
   appointments: AppointmentDto[] = [];

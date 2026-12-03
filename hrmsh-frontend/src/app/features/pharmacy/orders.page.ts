@@ -36,12 +36,11 @@ interface ReceiveRow {
  * (batches with expiry dates go straight into stock), plus the supplier list.
  */
 @Component({
-  selector: 'app-purchase-orders-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './orders.page.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [`.modal.d-block { background: transparent; } .num { max-width: 100px; }`],
+    selector: 'app-purchase-orders-page',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './orders.page.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styles: [`.modal.d-block { background: transparent; } .num { max-width: 100px; }`]
 })
 export class PurchaseOrdersPage implements OnInit {
   private readonly service = inject(ProcurementService);

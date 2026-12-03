@@ -61,19 +61,18 @@ const EMPTY_FORM = {
  * NEWS2 thresholds mirror the server calculation (RCP 2017, SpO2 scale 1).
  */
 @Component({
-  selector: 'app-patient-vitals',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './patient-vitals.component.html',
-  styles: [
-    `
+    selector: 'app-patient-vitals',
+    imports: [CommonModule, FormsModule],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: './patient-vitals.component.html',
+    styles: [
+        `
       .spark { width: 100%; height: 46px; }
       .spark polyline { fill: none; stroke: var(--vz-primary, #405189); stroke-width: 2; vector-effect: non-scaling-stroke; }
       .vital-input { max-width: 110px; }
       .news-preview { min-width: 130px; }
     `,
-  ],
+    ]
 })
 export class PatientVitalsComponent implements OnChanges {
   @Input({ required: true }) patientId!: number;

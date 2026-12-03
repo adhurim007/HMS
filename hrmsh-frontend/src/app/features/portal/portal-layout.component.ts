@@ -5,12 +5,11 @@ import { AuthService } from '../../core/services/auth.service';
 
 /** Patient portal shell: simple top navigation (collapses on phones), no staff sidebar. */
 @Component({
-  selector: 'app-portal-layout',
-  standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [
-    `
+    selector: 'app-portal-layout',
+    imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styles: [
+        `
       :host { display: block; min-height: 100vh; background: var(--vz-body-bg); }
       .portal-nav { background: var(--vz-secondary-bg); border-bottom: 1px solid var(--vz-border-color); }
       .portal-nav .nav-link { color: var(--vz-body-color); border-radius: 0.375rem; }
@@ -18,8 +17,8 @@ import { AuthService } from '../../core/services/auth.service';
       .portal-main { max-width: 1080px; }
       .brand { color: var(--vz-primary); }
     `,
-  ],
-  template: `
+    ],
+    template: `
     <nav class="portal-nav sticky-top" aria-label="Patient portal">
       <div class="container portal-main d-flex align-items-center py-2 gap-2 flex-wrap">
         <a routerLink="/portal" class="fw-bold fs-17 text-decoration-none brand me-3">
@@ -53,7 +52,7 @@ import { AuthService } from '../../core/services/auth.service';
     <footer class="container portal-main pb-4 text-muted small">
       For urgent medical problems call 112. This portal shows the information your hospital has shared with you.
     </footer>
-  `,
+  `
 })
 export class PortalLayoutComponent {
   private readonly auth = inject(AuthService);

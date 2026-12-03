@@ -8,11 +8,10 @@ import { DepartmentDto } from './departments.api';
 import { FacilityDto } from '../facilities/facilities.api';
 
 @Component({
-  selector: 'app-departments-page',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './departments.page.html',
-  styleUrl: './departments.page.scss',
+    selector: 'app-departments-page',
+    imports: [CommonModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './departments.page.html',
+    styleUrl: './departments.page.scss'
 })
 export class DepartmentsPage implements OnInit {
   departments: DepartmentDto[] = [];

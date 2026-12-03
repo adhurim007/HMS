@@ -15,11 +15,10 @@ import { VisitsService } from '../visits/visits.service';
 import { VisitListDto } from '../visits/visits.api';
 
 @Component({
-  selector: 'app-diagnostics-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './diagnostics.page.html',
-  styleUrl: './diagnostics.page.scss',
+    selector: 'app-diagnostics-page',
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './diagnostics.page.html',
+    styleUrl: './diagnostics.page.scss'
 })
 export class DiagnosticsPage implements OnInit {
   tab: 'tests' | 'laboratory' | 'laboratory-orders' = 'laboratory';
