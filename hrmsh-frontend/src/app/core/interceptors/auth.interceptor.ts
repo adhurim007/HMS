@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { FacilityContextService } from '../services/facility-context.service';
+import { storedLang } from '../i18n/i18n.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
@@ -11,7 +12,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const facilityContext = inject(FacilityContextService);
   const facilityId = facilityContext.getActiveFacilityId();
 
-  const headers: Record<string, string> = {};
+  // The API answers (dashboards, messages, PDFs) in the user's language.
+  const headers: Record<string, string> = { 'Accept-Language': storedLang() };
   if (auth.isAuthenticated()) {
     headers['Authorization'] = `Bearer ${auth.getToken()}`;
   }
@@ -20,7 +22,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   }
 
   const outgoing =
-    Object.keys(headers).length === 0 ? req : req.clone({ setHeaders: headers });
+    req.clone({ setHeaders: headers });
 
   return next(outgoing).pipe(
     catchError((err: unknown) => {

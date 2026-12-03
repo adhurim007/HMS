@@ -11,6 +11,11 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.11" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Server-side translations (English text → other language), read by Common/Localization/Tr. -->
+    <EmbeddedResource Include="Localization\*.json" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

@@ -1,6 +1,7 @@
 using HrmsH.Application.Abstractions;
 using HrmsH.Application.Common.Exceptions;
 using HrmsH.Application.Common.Interfaces;
+using static HrmsH.Application.Common.Localization.Tr;
 using HrmsH.Domain.Appointments;
 using HrmsH.Domain.Billing;
 using HrmsH.Domain.Clinical;
@@ -244,10 +245,10 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
             .ToListAsync(ct);
         var merged = rows
             .GroupBy(r => string.IsNullOrWhiteSpace(r.Method) ? "Cash" : r.Method!.Trim())
-            .Select(g => (Label: g.Key, Value: g.Sum(x => x.Amount)))
+            .Select(g => (Label: T(g.Key), Value: g.Sum(x => x.Amount)))
             .OrderByDescending(x => x.Value)
             .ToList();
-        return Donut("revenueByMethod", "Revenue by payment method", $"Last {days} days", merged, "currency", 4, "/billing");
+        return Donut("revenueByMethod", T("Revenue by payment method"), F("Last {0} days", days), merged, "currency", 4, "/billing");
     }
 
     private static ChartDto Donut(string key, string title, string? subtitle, List<(string Label, decimal Value)> slices,
@@ -256,7 +257,7 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
         // Keep at most 5 slices; the rest fold into "Other" so colours never cycle.
         var top = slices.Where(s => s.Value > 0).Take(5).ToList();
         var rest = slices.Where(s => s.Value > 0).Skip(5).Sum(s => s.Value);
-        if (rest > 0) top.Add(("Other", rest));
+        if (rest > 0) top.Add((T("Other"), rest));
         return new ChartDto
         {
             Key = key, Title = title, Subtitle = subtitle, Type = "donut", Format = format, Width = width, Route = route,
@@ -278,7 +279,7 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
 
     private async Task<RoleDashboardDto> ManagementAsync(Ctx c, CancellationToken ct)
     {
-        var d = new RoleDashboardDto { Role = "management", Title = "Hospital overview", GeneratedAtUtc = c.NowUtc };
+        var d = new RoleDashboardDto { Role = "management", Title = T("Hospital overview"), GeneratedAtUtc = c.NowUtc };
 
         // Month-to-date vs the same number of days last month.
         var monthStartUtc = c.UtcStartOf(c.MonthStart);
@@ -308,33 +309,33 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
 
         var (revenue30, revenue30Total) = await RevenueDailyAsync(c, 30, ct);
 
-        d.Kpis.Add(new KpiDto { Key = "revenueMtd", Label = "Revenue this month", Value = revenueMtd, Format = "currency",
-            DeltaPercent = Change(revenueMtd, revenuePrev), DeltaLabel = "vs same days last month", Icon = "ri-money-euro-circle-line",
+        d.Kpis.Add(new KpiDto { Key = "revenueMtd", Label = T("Revenue this month"), Value = revenueMtd, Format = "currency",
+            DeltaPercent = Change(revenueMtd, revenuePrev), DeltaLabel = T("vs same days last month"), Icon = "ri-money-euro-circle-line",
             Route = "/billing", Trend = revenue30.TakeLast(14).ToList() });
-        d.Kpis.Add(new KpiDto { Key = "visitsMtd", Label = "Visits this month", Value = visitsMtd,
-            DeltaPercent = Change(visitsMtd, visitsPrev), DeltaLabel = "vs same days last month", Icon = "ri-stethoscope-line", Route = "/visits" });
-        d.Kpis.Add(new KpiDto { Key = "newPatients", Label = "New patients this month", Value = newPatientsMtd,
-            DeltaPercent = Change(newPatientsMtd, newPatientsPrev), DeltaLabel = "vs same days last month", Icon = "ri-user-add-line", Route = "/patients" });
-        d.Kpis.Add(new KpiDto { Key = "noShow", Label = "No-show rate (30 days)", Value = noShowRate, Format = "percent",
+        d.Kpis.Add(new KpiDto { Key = "visitsMtd", Label = T("Visits this month"), Value = visitsMtd,
+            DeltaPercent = Change(visitsMtd, visitsPrev), DeltaLabel = T("vs same days last month"), Icon = "ri-stethoscope-line", Route = "/visits" });
+        d.Kpis.Add(new KpiDto { Key = "newPatients", Label = T("New patients this month"), Value = newPatientsMtd,
+            DeltaPercent = Change(newPatientsMtd, newPatientsPrev), DeltaLabel = T("vs same days last month"), Icon = "ri-user-add-line", Route = "/patients" });
+        d.Kpis.Add(new KpiDto { Key = "noShow", Label = T("No-show rate (30 days)"), Value = noShowRate, Format = "percent",
             Tone = noShowRate >= 15 ? "warning" : "neutral", InverseDelta = true, Icon = "ri-user-unfollow-line", Route = "/appointments" });
         if (occupancy is not null)
-            d.Kpis.Add(new KpiDto { Key = "occupancy", Label = "Bed occupancy", Value = occupancy, Format = "percent",
+            d.Kpis.Add(new KpiDto { Key = "occupancy", Label = T("Bed occupancy"), Value = occupancy, Format = "percent",
                 Tone = occupancy >= 90 ? "critical" : occupancy >= 80 ? "warning" : "neutral", Icon = "ri-hotel-bed-line", Route = "/inpatient" });
 
-        d.Charts.Add(new ChartDto { Key = "revenue30", Title = "Revenue", Subtitle = $"Last 30 days · total {revenue30Total:0.00} €",
+        d.Charts.Add(new ChartDto { Key = "revenue30", Title = T("Revenue"), Subtitle = F("Last 30 days · total {0} €", revenue30Total.ToString("N2", TextCulture)),
             Type = "area", Format = "currency", Width = 8, Route = "/billing",
-            Labels = DayLabels(since30Local, 30), Series = [new ChartSeriesDto { Name = "Revenue", Values = revenue30 }] });
+            Labels = DayLabels(since30Local, 30), Series = [new ChartSeriesDto { Name = T("Revenue"), Values = revenue30 }] });
 
-        d.Charts.Add(Donut("appointmentOutcomes", "Appointment outcomes", "Last 30 days",
-            appt30.OrderBy(x => x.Key).Select(x => (x.Key.ToString(), (decimal)x.Count)).ToList(), width: 4, route: "/appointments"));
+        d.Charts.Add(Donut("appointmentOutcomes", T("Appointment outcomes"), T("Last 30 days"),
+            appt30.OrderBy(x => x.Key).Select(x => (T(x.Key), (decimal)x.Count)).ToList(), width: 4, route: "/appointments"));
 
         var visits30 = await Visits(c).AsNoTracking()
             .Where(v => v.VisitDate >= c.UtcStartOf(since30Local))
             .Select(v => new { v.VisitDate, v.DoctorId })
             .ToListAsync(ct);
-        d.Charts.Add(new ChartDto { Key = "visits30", Title = "Visits per day", Subtitle = "Last 30 days", Type = "bar", Width = 8, Route = "/visits",
+        d.Charts.Add(new ChartDto { Key = "visits30", Title = T("Visits per day"), Subtitle = T("Last 30 days"), Type = "bar", Width = 8, Route = "/visits",
             Labels = DayLabels(since30Local, 30),
-            Series = [new ChartSeriesDto { Name = "Visits", Values = DayBuckets(visits30.Select(v => (c.Local(v.VisitDate), 1m)), since30Local, 30) }] });
+            Series = [new ChartSeriesDto { Name = T("Visits"), Values = DayBuckets(visits30.Select(v => (c.Local(v.VisitDate), 1m)), since30Local, 30) }] });
 
         d.Charts.Add(await RevenueByMethodAsync(c, 30, ct));
 
@@ -347,14 +348,14 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
         var doctorById = doctors.ToDictionary(x => x.Id);
 
         var byDept = visits30
-            .GroupBy(v => v.DoctorId is int id && doctorById.TryGetValue(id, out var doc) && doc.DepartmentId is int dep && depts.TryGetValue(dep, out var n) ? n : "Unassigned")
+            .GroupBy(v => v.DoctorId is int id && doctorById.TryGetValue(id, out var doc) && doc.DepartmentId is int dep && depts.TryGetValue(dep, out var n) ? n : T("Unassigned"))
             .Select(g => (g.Key, (decimal)g.Count())).OrderByDescending(x => x.Item2).Take(8).ToList();
-        d.Charts.Add(HBar("visitsByDept", "Visits by department", "Last 30 days", byDept, "Visits", width: 6));
+        d.Charts.Add(HBar("visitsByDept", T("Visits by department"), T("Last 30 days"), byDept, T("Visits"), width: 6));
 
         var byDoctor = visits30.Where(v => v.DoctorId != null)
-            .GroupBy(v => doctorById.TryGetValue(v.DoctorId!.Value, out var doc) ? doc.FullName : "Unknown")
+            .GroupBy(v => doctorById.TryGetValue(v.DoctorId!.Value, out var doc) ? doc.FullName : T("Unknown"))
             .Select(g => (g.Key, (decimal)g.Count())).OrderByDescending(x => x.Item2).Take(8).ToList();
-        d.Charts.Add(HBar("topDoctors", "Most active doctors", "Visits, last 30 days", byDoctor, "Visits", width: 6, route: "/doctors"));
+        d.Charts.Add(HBar("topDoctors", T("Most active doctors"), T("Visits, last 30 days"), byDoctor, T("Visits"), width: 6, route: "/doctors"));
 
         return d;
     }
@@ -363,7 +364,7 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
 
     private async Task<RoleDashboardDto> DoctorAsync(Ctx c, CancellationToken ct)
     {
-        var d = new RoleDashboardDto { Role = "doctor", Title = "My day", GeneratedAtUtc = c.NowUtc };
+        var d = new RoleDashboardDto { Role = "doctor", Title = T("My day"), GeneratedAtUtc = c.NowUtc };
 
         var staff = await _db.StaffMembers.AsNoTracking()
             .Where(s => s.UserId == _user.UserId)
@@ -371,7 +372,7 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
             .FirstOrDefaultAsync(ct);
         if (staff is null)
         {
-            d.Lists.Add(new ListDto { Key = "setup", Title = "Profile not linked", EmptyText = "Your user is not linked to a doctor profile. Ask an administrator to link it." });
+            d.Lists.Add(new ListDto { Key = "setup", Title = T("Profile not linked"), EmptyText = T("Your user is not linked to a doctor profile. Ask an administrator to link it.") });
             return d;
         }
 
@@ -389,28 +390,28 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
             (t.DoctorId == me || (t.DoctorId == null && t.DepartmentId == staff.DepartmentId)), ct);
         var myInpatients = await CurrentAdmissions(c).CountAsync(a => a.AttendingDoctorId == me, ct);
 
-        d.Kpis.Add(new KpiDto { Key = "apptToday", Label = "My appointments today", Value = todayAppointments.Count,
-            Hint = $"{todayAppointments.Count(a => a.Status == AppointmentStatus.Completed)} done", Icon = "ri-calendar-check-line", Route = "/appointments" });
-        d.Kpis.Add(new KpiDto { Key = "waiting", Label = "Waiting for me", Value = waiting, Tone = waiting >= 5 ? "warning" : "neutral",
+        d.Kpis.Add(new KpiDto { Key = "apptToday", Label = T("My appointments today"), Value = todayAppointments.Count,
+            Hint = F("{0} done", todayAppointments.Count(a => a.Status == AppointmentStatus.Completed)), Icon = "ri-calendar-check-line", Route = "/appointments" });
+        d.Kpis.Add(new KpiDto { Key = "waiting", Label = T("Waiting for me"), Value = waiting, Tone = waiting >= 5 ? "warning" : "neutral",
             Icon = "ri-team-line", Route = "/queue" });
-        d.Kpis.Add(new KpiDto { Key = "visitsMtd", Label = "My visits this month", Value = visitsMtd, Icon = "ri-stethoscope-line", Route = "/visits" });
-        d.Kpis.Add(new KpiDto { Key = "inpatients", Label = "My inpatients", Value = myInpatients, Icon = "ri-hotel-bed-line", Route = "/inpatient" });
-        d.Kpis.Add(new KpiDto { Key = "share", Label = "My revenue share (month)", Value = shareMtd, Format = "currency", Icon = "ri-wallet-3-line", Route = "/reports/doctor-revenue" });
+        d.Kpis.Add(new KpiDto { Key = "visitsMtd", Label = T("My visits this month"), Value = visitsMtd, Icon = "ri-stethoscope-line", Route = "/visits" });
+        d.Kpis.Add(new KpiDto { Key = "inpatients", Label = T("My inpatients"), Value = myInpatients, Icon = "ri-hotel-bed-line", Route = "/inpatient" });
+        d.Kpis.Add(new KpiDto { Key = "share", Label = T("My revenue share (month)"), Value = shareMtd, Format = "currency", Icon = "ri-wallet-3-line", Route = "/reports/doctor-revenue" });
 
         var since30 = c.Today.AddDays(-29);
         var myVisits = await Visits(c).AsNoTracking()
             .Where(v => v.DoctorId == me && v.VisitDate >= c.UtcStartOf(since30))
             .Select(v => new { v.VisitDate, v.Diagnosis })
             .ToListAsync(ct);
-        d.Charts.Add(new ChartDto { Key = "myVisits", Title = "My visits per day", Subtitle = "Last 30 days", Type = "bar", Width = 8, Route = "/visits",
+        d.Charts.Add(new ChartDto { Key = "myVisits", Title = T("My visits per day"), Subtitle = T("Last 30 days"), Type = "bar", Width = 8, Route = "/visits",
             Labels = DayLabels(since30, 30),
-            Series = [new ChartSeriesDto { Name = "Visits", Values = DayBuckets(myVisits.Select(v => (c.Local(v.VisitDate), 1m)), since30, 30) }] });
+            Series = [new ChartSeriesDto { Name = T("Visits"), Values = DayBuckets(myVisits.Select(v => (c.Local(v.VisitDate), 1m)), since30, 30) }] });
 
         var outcomes = await Appointments(c).AsNoTracking()
             .Where(a => a.DoctorId == me && a.ScheduledStart >= since30 && a.ScheduledStart < c.Today.AddDays(1))
             .GroupBy(a => a.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
-        d.Charts.Add(Donut("myOutcomes", "My appointment outcomes", "Last 30 days",
-            outcomes.OrderBy(x => x.Key).Select(x => (x.Key.ToString(), (decimal)x.Count)).ToList(), width: 4));
+        d.Charts.Add(Donut("myOutcomes", T("My appointment outcomes"), T("Last 30 days"),
+            outcomes.OrderBy(x => x.Key).Select(x => (T(x.Key), (decimal)x.Count)).ToList(), width: 4));
 
         var since90 = c.UtcStartOf(c.Today.AddDays(-89));
         var diagnoses = await Visits(c).AsNoTracking()
@@ -420,15 +421,15 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
         var topDx = diagnoses.GroupBy(x => x.Trim().ToLowerInvariant())
             .Select(g => (Short(g.First(), 32), (decimal)g.Count()))
             .OrderByDescending(x => x.Item2).Take(6).ToList();
-        d.Charts.Add(HBar("topDiagnoses", "My most frequent diagnoses", "Last 90 days", topDx, "Visits", width: 6));
+        d.Charts.Add(HBar("topDiagnoses", T("My most frequent diagnoses"), T("Last 90 days"), topDx, T("Visits"), width: 6));
 
         d.Lists.Add(new ListDto
         {
-            Key = "schedule", Title = "Today's schedule", Route = "/appointments", EmptyText = "No appointments booked for today.",
+            Key = "schedule", Title = T("Today's schedule"), Route = "/appointments", EmptyText = T("No appointments booked for today."),
             Rows = todayAppointments.Select(a => new ListRowDto
             {
                 Primary = a.FullName, Secondary = a.Reason, Meta = a.ScheduledStart.ToString("HH:mm"),
-                Badge = a.Status.ToString(),
+                Badge = T(a.Status),
                 BadgeTone = a.Status switch
                 {
                     AppointmentStatus.Completed => "good",
@@ -447,7 +448,7 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
 
     private async Task<RoleDashboardDto> NurseAsync(Ctx c, CancellationToken ct)
     {
-        var d = new RoleDashboardDto { Role = "nurse", Title = "Ward & triage", GeneratedAtUtc = c.NowUtc };
+        var d = new RoleDashboardDto { Role = "nurse", Title = T("Ward & triage"), GeneratedAtUtc = c.NowUtc };
 
         var inpatients = await CurrentAdmissions(c).AsNoTracking()
             .Select(a => new
@@ -487,38 +488,38 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
         var dosesDue = openSlots.Count(s => s == "Due");
         var dosesOverdue = openSlots.Count(s => s == "Overdue");
 
-        d.Kpis.Add(new KpiDto { Key = "inpatients", Label = "Inpatients", Value = inpatients.Count, Icon = "ri-hotel-bed-line", Route = "/inpatient" });
-        d.Kpis.Add(new KpiDto { Key = "meds", Label = "Medication doses due", Value = dosesDue + dosesOverdue,
-            Hint = dosesOverdue > 0 ? $"{dosesOverdue} overdue" : "none overdue",
+        d.Kpis.Add(new KpiDto { Key = "inpatients", Label = T("Inpatients"), Value = inpatients.Count, Icon = "ri-hotel-bed-line", Route = "/inpatient" });
+        d.Kpis.Add(new KpiDto { Key = "meds", Label = T("Medication doses due"), Value = dosesDue + dosesOverdue,
+            Hint = dosesOverdue > 0 ? F("{0} overdue", dosesOverdue) : T("none overdue"),
             Tone = dosesOverdue > 0 ? "critical" : dosesDue > 0 ? "warning" : "good", Icon = "ri-capsule-line", Route = "/inpatient" });
-        d.Kpis.Add(new KpiDto { Key = "atRisk", Label = "NEWS2 ≥ 5", Value = atRisk, Tone = atRisk > 0 ? "critical" : "good",
-            Hint = "Urgent clinical review", Icon = "ri-alarm-warning-line", Route = "/inpatient" });
-        d.Kpis.Add(new KpiDto { Key = "overdue", Label = "Observations due (> 8 h)", Value = overdue, Tone = overdue > 0 ? "warning" : "good",
+        d.Kpis.Add(new KpiDto { Key = "atRisk", Label = T("NEWS2 ≥ 5"), Value = atRisk, Tone = atRisk > 0 ? "critical" : "good",
+            Hint = T("Urgent clinical review"), Icon = "ri-alarm-warning-line", Route = "/inpatient" });
+        d.Kpis.Add(new KpiDto { Key = "overdue", Label = T("Observations due (> 8 h)"), Value = overdue, Tone = overdue > 0 ? "warning" : "good",
             Icon = "ri-time-line", Route = "/inpatient" });
-        d.Kpis.Add(new KpiDto { Key = "vitalsToday", Label = "Vital signs recorded today", Value = vitalsToday, Icon = "ri-heart-pulse-line" });
-        d.Kpis.Add(new KpiDto { Key = "waiting", Label = "Waiting room", Value = waiting, Icon = "ri-team-line", Route = "/queue" });
+        d.Kpis.Add(new KpiDto { Key = "vitalsToday", Label = T("Vital signs recorded today"), Value = vitalsToday, Icon = "ri-heart-pulse-line" });
+        d.Kpis.Add(new KpiDto { Key = "waiting", Label = T("Waiting room"), Value = waiting, Icon = "ri-team-line", Route = "/queue" });
 
         var riskSlices = new List<(string, decimal)>
         {
-            ("High (7+)", inpatients.Count(i => i.Latest?.News2Risk == News2Risk.High)),
-            ("Medium (5–6)", inpatients.Count(i => i.Latest?.News2Risk == News2Risk.Medium)),
-            ("Low–medium", inpatients.Count(i => i.Latest?.News2Risk == News2Risk.LowMedium)),
-            ("Low", inpatients.Count(i => i.Latest?.News2Risk == News2Risk.Low)),
-            ("Not scored", inpatients.Count(i => i.Latest?.News2Risk is null)),
+            (T("High (7+)"), inpatients.Count(i => i.Latest?.News2Risk == News2Risk.High)),
+            (T("Medium (5–6)"), inpatients.Count(i => i.Latest?.News2Risk == News2Risk.Medium)),
+            (T("Low–medium"), inpatients.Count(i => i.Latest?.News2Risk == News2Risk.LowMedium)),
+            (T("Low"), inpatients.Count(i => i.Latest?.News2Risk == News2Risk.Low)),
+            (T("Not scored"), inpatients.Count(i => i.Latest?.News2Risk is null)),
         };
-        d.Charts.Add(Donut("news2Mix", "Inpatients by NEWS2 risk", "Latest observation per patient", riskSlices, width: 4,
+        d.Charts.Add(Donut("news2Mix", T("Inpatients by NEWS2 risk"), T("Latest observation per patient"), riskSlices, width: 4,
             route: "/inpatient", tones: ["critical", "serious", "warning", "good", "neutral"]));
 
         var since14 = c.Today.AddDays(-13);
         var vitals14 = await _db.VitalSigns.AsNoTracking()
             .Where(v => v.RecordedAt >= c.UtcStartOf(since14)).Select(v => v.RecordedAt).ToListAsync(ct);
-        d.Charts.Add(new ChartDto { Key = "vitals14", Title = "Observations recorded", Subtitle = "Last 14 days", Type = "bar", Width = 8,
+        d.Charts.Add(new ChartDto { Key = "vitals14", Title = T("Observations recorded"), Subtitle = T("Last 14 days"), Type = "bar", Width = 8,
             Labels = DayLabels(since14, 14),
-            Series = [new ChartSeriesDto { Name = "Observations", Values = DayBuckets(vitals14.Select(v => (c.Local(v), 1m)), since14, 14) }] });
+            Series = [new ChartSeriesDto { Name = T("Observations"), Values = DayBuckets(vitals14.Select(v => (c.Local(v), 1m)), since14, 14) }] });
 
         d.Lists.Add(new ListDto
         {
-            Key = "watchlist", Title = "Patient watch list", Route = "/inpatient", EmptyText = "No admitted patients.",
+            Key = "watchlist", Title = T("Patient watch list"), Route = "/inpatient", EmptyText = T("No admitted patients."),
             Rows = inpatients
                 .OrderByDescending(i => i.Latest?.News2Score ?? -1)
                 .ThenBy(i => i.Latest?.RecordedAt ?? DateTime.MinValue)
@@ -527,7 +528,7 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
                 {
                     Primary = i.FullName,
                     Secondary = i.Bed,
-                    Meta = i.Latest is null ? "no observations" : $"last obs {c.Local(i.Latest.RecordedAt):dd.MM HH:mm}",
+                    Meta = i.Latest is null ? T("no observations") : F("last obs {0}", c.Local(i.Latest.RecordedAt).ToString("dd.MM HH:mm")),
                     Badge = i.Latest?.News2Score is int s ? $"NEWS2 {s}" : "—",
                     BadgeTone = i.Latest?.News2Risk switch
                     {
@@ -548,7 +549,7 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
 
     private async Task<RoleDashboardDto> ReceptionAsync(Ctx c, CancellationToken ct)
     {
-        var d = new RoleDashboardDto { Role = "reception", Title = "Front desk", GeneratedAtUtc = c.NowUtc };
+        var d = new RoleDashboardDto { Role = "reception", Title = T("Front desk"), GeneratedAtUtc = c.NowUtc };
 
         var todayAppts = await Appointments(c).AsNoTracking()
             .Where(a => a.ScheduledStart >= c.Today && a.ScheduledStart < c.Today.AddDays(1) && a.Status != AppointmentStatus.Cancelled)
@@ -566,45 +567,45 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
         var nowLocal = c.Local(c.NowUtc);
         var notArrived = todayAppts.Count(a => a.Status == AppointmentStatus.Pending && a.ScheduledStart < nowLocal);
 
-        d.Kpis.Add(new KpiDto { Key = "appts", Label = "Appointments today", Value = todayAppts.Count,
-            Hint = $"{todayAppts.Count(a => a.Status == AppointmentStatus.Completed)} completed", Icon = "ri-calendar-event-line", Route = "/appointments" });
-        d.Kpis.Add(new KpiDto { Key = "late", Label = "Late / not arrived", Value = notArrived, Tone = notArrived > 0 ? "warning" : "good",
+        d.Kpis.Add(new KpiDto { Key = "appts", Label = T("Appointments today"), Value = todayAppts.Count,
+            Hint = F("{0} completed", todayAppts.Count(a => a.Status == AppointmentStatus.Completed)), Icon = "ri-calendar-event-line", Route = "/appointments" });
+        d.Kpis.Add(new KpiDto { Key = "late", Label = T("Late / not arrived"), Value = notArrived, Tone = notArrived > 0 ? "warning" : "good",
             Icon = "ri-time-line", Route = "/appointments" });
-        d.Kpis.Add(new KpiDto { Key = "waiting", Label = "In the waiting room", Value = queue.Where(q => q.Key == QueueTicketStatus.Waiting).Sum(q => q.Count),
+        d.Kpis.Add(new KpiDto { Key = "waiting", Label = T("In the waiting room"), Value = queue.Where(q => q.Key == QueueTicketStatus.Waiting).Sum(q => q.Count),
             Icon = "ri-team-line", Route = "/queue" });
-        d.Kpis.Add(new KpiDto { Key = "newPatients", Label = "New patients today", Value = newPatients, Icon = "ri-user-add-line", Route = "/patients" });
-        d.Kpis.Add(new KpiDto { Key = "payments", Label = "Payments taken today", Value = paymentsToday, Format = "currency", Icon = "ri-money-euro-circle-line", Route = "/cash-register" });
+        d.Kpis.Add(new KpiDto { Key = "newPatients", Label = T("New patients today"), Value = newPatients, Icon = "ri-user-add-line", Route = "/patients" });
+        d.Kpis.Add(new KpiDto { Key = "payments", Label = T("Payments taken today"), Value = paymentsToday, Format = "currency", Icon = "ri-money-euro-circle-line", Route = "/cash-register" });
 
         var hours = Enumerable.Range(7, 13).ToList(); // 07:00–19:00
-        d.Charts.Add(new ChartDto { Key = "byHour", Title = "Appointments by hour", Subtitle = "Today", Type = "bar", Width = 8, Route = "/appointments",
+        d.Charts.Add(new ChartDto { Key = "byHour", Title = T("Appointments by hour"), Subtitle = T("Today"), Type = "bar", Width = 8, Route = "/appointments",
             Labels = hours.Select(h => $"{h:00}:00").ToList(),
-            Series = [new ChartSeriesDto { Name = "Appointments", Values = hours.Select(h => (decimal)todayAppts.Count(a => a.ScheduledStart.Hour == h)).ToList() }] });
+            Series = [new ChartSeriesDto { Name = T("Appointments"), Values = hours.Select(h => (decimal)todayAppts.Count(a => a.ScheduledStart.Hour == h)).ToList() }] });
 
-        d.Charts.Add(Donut("queue", "Waiting room today", null,
+        d.Charts.Add(Donut("queue", T("Waiting room today"), null,
             [
-                ("Waiting", queue.Where(q => q.Key == QueueTicketStatus.Waiting).Sum(q => q.Count)),
-                ("Called / in service", queue.Where(q => q.Key is QueueTicketStatus.Called or QueueTicketStatus.InService).Sum(q => q.Count)),
-                ("Completed", queue.Where(q => q.Key == QueueTicketStatus.Completed).Sum(q => q.Count)),
-                ("No-show / cancelled", queue.Where(q => q.Key is QueueTicketStatus.NoShow or QueueTicketStatus.Cancelled).Sum(q => q.Count)),
+                (T("Waiting"), queue.Where(q => q.Key == QueueTicketStatus.Waiting).Sum(q => q.Count)),
+                (T("Called / in service"), queue.Where(q => q.Key is QueueTicketStatus.Called or QueueTicketStatus.InService).Sum(q => q.Count)),
+                (T("Completed"), queue.Where(q => q.Key == QueueTicketStatus.Completed).Sum(q => q.Count)),
+                (T("No-show / cancelled"), queue.Where(q => q.Key is QueueTicketStatus.NoShow or QueueTicketStatus.Cancelled).Sum(q => q.Count)),
             ], width: 4, route: "/queue"));
 
         var next7 = await Appointments(c).AsNoTracking()
             .Where(a => a.ScheduledStart >= c.Today && a.ScheduledStart < c.Today.AddDays(7) && a.Status != AppointmentStatus.Cancelled)
             .Select(a => a.ScheduledStart).ToListAsync(ct);
-        d.Charts.Add(new ChartDto { Key = "next7", Title = "Bookings for the next 7 days", Type = "bar", Width = 6, Route = "/appointments",
-            Labels = Enumerable.Range(0, 7).Select(i => c.Today.AddDays(i).ToString("ddd dd.MM")).ToList(),
-            Series = [new ChartSeriesDto { Name = "Appointments", Values = DayBuckets(next7.Select(s => (s, 1m)), c.Today, 7) }] });
+        d.Charts.Add(new ChartDto { Key = "next7", Title = T("Bookings for the next 7 days"), Type = "bar", Width = 6, Route = "/appointments",
+            Labels = Enumerable.Range(0, 7).Select(i => c.Today.AddDays(i).ToString("ddd dd.MM", TextCulture)).ToList(),
+            Series = [new ChartSeriesDto { Name = T("Appointments"), Values = DayBuckets(next7.Select(s => (s, 1m)), c.Today, 7) }] });
 
         d.Lists.Add(new ListDto
         {
-            Key = "upcoming", Title = "Expected arrivals", Route = "/appointments", EmptyText = "Everyone booked for today has arrived.",
+            Key = "upcoming", Title = T("Expected arrivals"), Route = "/appointments", EmptyText = T("Everyone booked for today has arrived."),
             // Not yet arrived: late patients first (they need a call), then the next ones by time.
             Rows = todayAppts.Where(a => a.Status is AppointmentStatus.Pending or AppointmentStatus.Confirmed)
                 .OrderBy(a => a.ScheduledStart).Take(8)
                 .Select(a => new ListRowDto
                 {
                     Primary = a.FullName, Secondary = a.Doctor, Meta = a.ScheduledStart.ToString("HH:mm"),
-                    Badge = a.ScheduledStart < nowLocal ? "Late" : a.Status.ToString(),
+                    Badge = a.ScheduledStart < nowLocal ? T("Late") : T(a.Status),
                     BadgeTone = a.ScheduledStart < nowLocal ? "warning" : "info",
                     Route = $"/patients/{a.PatientId}/card"
                 }).ToList()
@@ -617,7 +618,7 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
 
     private async Task<RoleDashboardDto> FinanceAsync(Ctx c, CancellationToken ct)
     {
-        var d = new RoleDashboardDto { Role = "finance", Title = "Finance", GeneratedAtUtc = c.NowUtc };
+        var d = new RoleDashboardDto { Role = "finance", Title = T("Finance"), GeneratedAtUtc = c.NowUtc };
 
         var todayUtc = c.UtcStartOf(c.Today);
         var monthStartUtc = c.UtcStartOf(c.MonthStart);
@@ -638,15 +639,15 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
 
         var (revenue30, total30) = await RevenueDailyAsync(c, 30, ct);
 
-        d.Kpis.Add(new KpiDto { Key = "today", Label = "Collected today", Value = today, Format = "currency", Icon = "ri-money-euro-circle-line", Route = "/cash-register" });
-        d.Kpis.Add(new KpiDto { Key = "mtd", Label = "Collected this month", Value = mtd, Format = "currency",
-            DeltaPercent = Change(mtd, prev), DeltaLabel = "vs same days last month", Icon = "ri-line-chart-line", Trend = revenue30.TakeLast(14).ToList() });
-        d.Kpis.Add(new KpiDto { Key = "outstanding", Label = "Outstanding balance", Value = unpaid.Sum(u => u.Due), Format = "currency",
-            Hint = $"{unpaid.Count} unpaid invoices", Tone = unpaid.Any(u => u.InvoiceDate < c.NowUtc.AddDays(-90)) ? "warning" : "neutral",
+        d.Kpis.Add(new KpiDto { Key = "today", Label = T("Collected today"), Value = today, Format = "currency", Icon = "ri-money-euro-circle-line", Route = "/cash-register" });
+        d.Kpis.Add(new KpiDto { Key = "mtd", Label = T("Collected this month"), Value = mtd, Format = "currency",
+            DeltaPercent = Change(mtd, prev), DeltaLabel = T("vs same days last month"), Icon = "ri-line-chart-line", Trend = revenue30.TakeLast(14).ToList() });
+        d.Kpis.Add(new KpiDto { Key = "outstanding", Label = T("Outstanding balance"), Value = unpaid.Sum(u => u.Due), Format = "currency",
+            Hint = F("{0} unpaid invoices", unpaid.Count), Tone = unpaid.Any(u => u.InvoiceDate < c.NowUtc.AddDays(-90)) ? "warning" : "neutral",
             Icon = "ri-error-warning-line", Route = "/billing" });
-        d.Kpis.Add(new KpiDto { Key = "collection", Label = "Collection rate (month)", Value = collectionRate, Format = "percent",
-            Hint = "Collected ÷ invoiced", Icon = "ri-percent-line" });
-        d.Kpis.Add(new KpiDto { Key = "shifts", Label = "Open cash shifts", Value = openShifts, Icon = "ri-safe-2-line", Route = "/cash-register" });
+        d.Kpis.Add(new KpiDto { Key = "collection", Label = T("Collection rate (month)"), Value = collectionRate, Format = "percent",
+            Hint = T("Collected ÷ invoiced"), Icon = "ri-percent-line" });
+        d.Kpis.Add(new KpiDto { Key = "shifts", Label = T("Open cash shifts"), Value = openShifts, Icon = "ri-safe-2-line", Route = "/cash-register" });
 
         // Insurance receivables: submitted (claimed) + approved but unpaid.
         var claims = await _db.InsuranceClaims.AsNoTracking()
@@ -668,9 +669,9 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
             var overdue = claims.Where(x => x.SubmittedAt != null && x.Insurer != null &&
                                             Owed(x.Status, x.ClaimedAmount, x.ApprovedAmount, x.PaidAmount) > 0 &&
                                             x.SubmittedAt.Value.AddDays(x.Insurer.PaymentTermsDays) < c.NowUtc).ToList();
-            d.Kpis.Add(new KpiDto { Key = "insurance", Label = "Owed by insurers",
+            d.Kpis.Add(new KpiDto { Key = "insurance", Label = T("Owed by insurers"),
                 Value = claims.Sum(x => Owed(x.Status, x.ClaimedAmount, x.ApprovedAmount, x.PaidAmount)), Format = "currency",
-                Hint = overdue.Count > 0 ? $"{overdue.Count} claims overdue" : $"{claims.Count(x => x.Status == Domain.Insurance.ClaimStatus.Draft)} drafts to submit",
+                Hint = overdue.Count > 0 ? F("{0} claims overdue", overdue.Count) : F("{0} drafts to submit", claims.Count(x => x.Status == Domain.Insurance.ClaimStatus.Draft)),
                 Tone = overdue.Count > 0 ? "warning" : "neutral", Icon = "ri-shield-cross-line", Route = "/insurance" });
 
             var order = new[]
@@ -678,24 +679,24 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
                 Domain.Insurance.ClaimStatus.Draft, Domain.Insurance.ClaimStatus.Submitted, Domain.Insurance.ClaimStatus.Approved,
                 Domain.Insurance.ClaimStatus.PartiallyApproved, Domain.Insurance.ClaimStatus.Paid, Domain.Insurance.ClaimStatus.Rejected
             };
-            d.Charts.Add(Donut("claims", "Insurance claims", "Claimed amount by status",
-                order.Select(s => (s == Domain.Insurance.ClaimStatus.PartiallyApproved ? "Partially approved" : s.ToString(),
+            d.Charts.Add(Donut("claims", T("Insurance claims"), T("Claimed amount by status"),
+                order.Select(s => (T(s),
                     claims.Where(x => x.Status == s).Sum(x => x.ClaimedAmount))).ToList(),
                 "currency", 4, "/insurance"));
         }
 
-        d.Charts.Add(new ChartDto { Key = "revenue30", Title = "Collections", Subtitle = $"Last 30 days · total {total30:0.00} €",
+        d.Charts.Add(new ChartDto { Key = "revenue30", Title = T("Collections"), Subtitle = F("Last 30 days · total {0} €", total30.ToString("N2", TextCulture)),
             Type = "area", Format = "currency", Width = 8, Labels = DayLabels(c.Today.AddDays(-29), 30),
-            Series = [new ChartSeriesDto { Name = "Collected", Values = revenue30 }] });
+            Series = [new ChartSeriesDto { Name = T("Collected"), Values = revenue30 }] });
         d.Charts.Add(await RevenueByMethodAsync(c, 30, ct));
 
         decimal Bucket(int from, int? to) => unpaid
             .Where(u => (c.NowUtc - u.InvoiceDate).TotalDays >= from && (to is null || (c.NowUtc - u.InvoiceDate).TotalDays < to))
             .Sum(u => u.Due);
-        d.Charts.Add(new ChartDto { Key = "aging", Title = "Outstanding by age", Subtitle = "Unpaid balance by invoice age", Type = "bar",
+        d.Charts.Add(new ChartDto { Key = "aging", Title = T("Outstanding by age"), Subtitle = T("Unpaid balance by invoice age"), Type = "bar",
             Format = "currency", Width = 6, Route = "/billing",
-            Labels = ["0–30 days", "31–60 days", "61–90 days", "90+ days"],
-            Series = [new ChartSeriesDto { Name = "Outstanding", Values = [Bucket(0, 31), Bucket(31, 61), Bucket(61, 91), Bucket(91, null)] }],
+            Labels = [T("0–30 days"), T("31–60 days"), T("61–90 days"), T("90+ days")],
+            Series = [new ChartSeriesDto { Name = T("Outstanding"), Values = [Bucket(0, 31), Bucket(31, 61), Bucket(61, 91), Bucket(91, null)] }],
             Tones = ["good", "warning", "serious", "critical"] });
 
         var shifts = await _db.CashRegisterSessions.AsNoTracking()
@@ -704,10 +705,10 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
             .Select(s => new { s.ClosedAt, s.OpenedByName, s.Difference })
             .ToListAsync(ct);
         shifts.Reverse();
-        d.Charts.Add(new ChartDto { Key = "cashDiff", Title = "Cash differences", Subtitle = "Last 10 closed shifts (negative = short)", Type = "bar",
+        d.Charts.Add(new ChartDto { Key = "cashDiff", Title = T("Cash differences"), Subtitle = T("Last 10 closed shifts (negative = short)"), Type = "bar",
             Format = "currency", Width = 6, Route = "/cash-register",
             Labels = shifts.Select(s => s.ClosedAt is DateTime x ? c.Local(x).ToString("dd.MM") : "—").ToList(),
-            Series = [new ChartSeriesDto { Name = "Difference", Values = shifts.Select(s => s.Difference ?? 0).ToList() }],
+            Series = [new ChartSeriesDto { Name = T("Difference"), Values = shifts.Select(s => s.Difference ?? 0).ToList() }],
             Tones = shifts.Select(s => Math.Abs(s.Difference ?? 0) < 0.005m ? "good" : (s.Difference < 0 ? "critical" : "warning")).ToList() });
 
         // Insurance claims chart goes after the cash charts.
@@ -720,11 +721,11 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
 
         d.Lists.Add(new ListDto
         {
-            Key = "largestUnpaid", Title = "Largest unpaid invoices", Route = "/billing", EmptyText = "No unpaid invoices.",
+            Key = "largestUnpaid", Title = T("Largest unpaid invoices"), Route = "/billing", EmptyText = T("No unpaid invoices."),
             Rows = unpaid.OrderByDescending(u => u.Due).Take(8).Select(u => new ListRowDto
             {
-                Primary = u.FullName, Secondary = u.InvoiceNumber, Meta = $"{(int)(c.NowUtc - u.InvoiceDate).TotalDays} days",
-                Badge = $"{u.Due:0.00} €", BadgeTone = (c.NowUtc - u.InvoiceDate).TotalDays > 90 ? "critical" : "warning",
+                Primary = u.FullName, Secondary = u.InvoiceNumber, Meta = F("{0} days", (int)(c.NowUtc - u.InvoiceDate).TotalDays),
+                Badge = u.Due.ToString("N2", TextCulture) + " €", BadgeTone = (c.NowUtc - u.InvoiceDate).TotalDays > 90 ? "critical" : "warning",
                 Route = $"/patients/{u.PatientId}/billing"
             }).ToList()
         });
@@ -736,7 +737,7 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
 
     private async Task<RoleDashboardDto> PharmacyAsync(Ctx c, CancellationToken ct)
     {
-        var d = new RoleDashboardDto { Role = "pharmacy", Title = "Pharmacy", GeneratedAtUtc = c.NowUtc };
+        var d = new RoleDashboardDto { Role = "pharmacy", Title = T("Pharmacy"), GeneratedAtUtc = c.NowUtc };
 
         var since30 = c.Today.AddDays(-29);
         var since30Utc = c.UtcStartOf(since30);
@@ -762,14 +763,14 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
             .Take(10)
             .ToListAsync(ct);
 
-        d.Kpis.Add(new KpiDto { Key = "salesToday", Label = "Sales today", Value = sales.Where(s => s.InvoiceDate >= todayUtc).Sum(s => s.LineTotal),
+        d.Kpis.Add(new KpiDto { Key = "salesToday", Label = T("Sales today"), Value = sales.Where(s => s.InvoiceDate >= todayUtc).Sum(s => s.LineTotal),
             Format = "currency", Icon = "ri-shopping-cart-2-line", Route = "/pharmacy/sales" });
-        d.Kpis.Add(new KpiDto { Key = "margin", Label = "Gross margin (30 days)", Value = sales.Sum(s => s.Margin), Format = "currency",
-            Hint = sales.Sum(s => s.LineTotal) == 0 ? null : $"{Math.Round(100 * sales.Sum(s => s.Margin) / sales.Sum(s => s.LineTotal), 0)}% of sales",
+        d.Kpis.Add(new KpiDto { Key = "margin", Label = T("Gross margin (30 days)"), Value = sales.Sum(s => s.Margin), Format = "currency",
+            Hint = sales.Sum(s => s.LineTotal) == 0 ? null : F("{0}% of sales", Math.Round(100 * sales.Sum(s => s.Margin) / sales.Sum(s => s.LineTotal), 0)),
             Icon = "ri-funds-line" });
-        d.Kpis.Add(new KpiDto { Key = "awaiting", Label = "Prescriptions to dispense", Value = awaiting, Tone = awaiting > 0 ? "warning" : "good",
+        d.Kpis.Add(new KpiDto { Key = "awaiting", Label = T("Prescriptions to dispense"), Value = awaiting, Tone = awaiting > 0 ? "warning" : "good",
             Icon = "ri-capsule-line", Route = "/prescriptions" });
-        d.Kpis.Add(new KpiDto { Key = "lowStock", Label = "Below reorder level", Value = lowStock.Count, Tone = lowStock.Count > 0 ? "critical" : "good",
+        d.Kpis.Add(new KpiDto { Key = "lowStock", Label = T("Below reorder level"), Value = lowStock.Count, Tone = lowStock.Count > 0 ? "critical" : "good",
             Icon = "ri-arrow-down-circle-line", Route = "/pharmacy/products" });
         var openOrders = await _db.PurchaseOrders.AsNoTracking()
             .Where(o => (c.FacilityId == null || o.FacilityId == c.FacilityId) &&
@@ -777,38 +778,38 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
             .Select(o => new { o.ExpectedAt })
             .ToListAsync(ct);
         var lateOrders = openOrders.Count(o => o.ExpectedAt is DateTime e && e.Date < c.Today);
-        d.Kpis.Add(new KpiDto { Key = "orders", Label = "Orders awaiting delivery", Value = openOrders.Count,
-            Hint = lateOrders > 0 ? $"{lateOrders} late" : null, Tone = lateOrders > 0 ? "warning" : "neutral",
+        d.Kpis.Add(new KpiDto { Key = "orders", Label = T("Orders awaiting delivery"), Value = openOrders.Count,
+            Hint = lateOrders > 0 ? F("{0} late", lateOrders) : null, Tone = lateOrders > 0 ? "warning" : "neutral",
             Icon = "ri-truck-line", Route = "/pharmacy/orders" });
 
-        d.Kpis.Add(new KpiDto { Key = "expired", Label = "Expired batches in stock",
+        d.Kpis.Add(new KpiDto { Key = "expired", Label = T("Expired batches in stock"),
             Value = expiring.Count(e => e.ExpiryDate < today), Tone = expiring.Any(e => e.ExpiryDate < today) ? "critical" : "good",
             Icon = "ri-error-warning-line", Route = "/pharmacy/stock" });
 
-        d.Charts.Add(new ChartDto { Key = "sales30", Title = "Pharmacy sales", Subtitle = "Last 30 days", Type = "area", Format = "currency", Width = 8,
+        d.Charts.Add(new ChartDto { Key = "sales30", Title = T("Pharmacy sales"), Subtitle = T("Last 30 days"), Type = "area", Format = "currency", Width = 8,
             Route = "/pharmacy/sales", Labels = DayLabels(since30, 30),
-            Series = [new ChartSeriesDto { Name = "Sales", Values = DayBuckets(sales.Select(s => (c.Local(s.InvoiceDate), s.LineTotal)), since30, 30) }] });
+            Series = [new ChartSeriesDto { Name = T("Sales"), Values = DayBuckets(sales.Select(s => (c.Local(s.InvoiceDate), s.LineTotal)), since30, 30) }] });
 
         var topProducts = sales.GroupBy(s => s.Description)
             .Select(g => (Short(g.Key, 28), g.Sum(x => x.Quantity)))
             .OrderByDescending(x => x.Item2).Take(8).ToList();
-        d.Charts.Add(HBar("topProducts", "Best-selling products", "Units, last 30 days", topProducts, "Units", width: 4, route: "/pharmacy/products"));
+        d.Charts.Add(HBar("topProducts", T("Best-selling products"), T("Units, last 30 days"), topProducts, T("Units"), width: 4, route: "/pharmacy/products"));
 
         d.Lists.Add(new ListDto
         {
-            Key = "reorder", Title = "Reorder now", Route = "/pharmacy/products", EmptyText = "All products are above their reorder level.",
+            Key = "reorder", Title = T("Reorder now"), Route = "/pharmacy/products", EmptyText = T("All products are above their reorder level."),
             Rows = lowStock.Take(8).Select(p => new ListRowDto
             {
-                Primary = p.Name, Meta = $"min {p.ReorderLevel}",
-                Badge = $"{p.OnHand} left", BadgeTone = p.OnHand == 0 ? "critical" : "warning", Route = "/pharmacy/orders"
+                Primary = p.Name, Meta = F("min {0}", p.ReorderLevel),
+                Badge = F("{0} left", p.OnHand), BadgeTone = p.OnHand == 0 ? "critical" : "warning", Route = "/pharmacy/orders"
             }).ToList()
         });
         d.Lists.Add(new ListDto
         {
-            Key = "expiring", Title = "Expiring within 60 days", Route = "/pharmacy/stock", EmptyText = "No batches expiring soon.",
+            Key = "expiring", Title = T("Expiring within 60 days"), Route = "/pharmacy/stock", EmptyText = T("No batches expiring soon."),
             Rows = expiring.Select(e => new ListRowDto
             {
-                Primary = e.Name, Secondary = e.BatchNumber is null ? null : $"Batch {e.BatchNumber}", Meta = $"{e.QuantityOnHand} units",
+                Primary = e.Name, Secondary = e.BatchNumber is null ? null : F("Batch {0}", e.BatchNumber), Meta = F("{0} units", e.QuantityOnHand),
                 Badge = e.ExpiryDate!.Value.ToString("dd.MM.yyyy"), BadgeTone = e.ExpiryDate < today ? "critical" : "warning"
             }).ToList()
         });
@@ -820,7 +821,7 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
 
     private async Task<RoleDashboardDto> LaboratoryAsync(Ctx c, CancellationToken ct)
     {
-        var d = new RoleDashboardDto { Role = "laboratory", Title = "Laboratory", GeneratedAtUtc = c.NowUtc };
+        var d = new RoleDashboardDto { Role = "laboratory", Title = T("Laboratory"), GeneratedAtUtc = c.NowUtc };
 
         var open = LabOrders(c).Where(o => o.Status != LaboratoryOrderStatus.Delivered && o.Status != LaboratoryOrderStatus.Cancelled);
         var pipeline = await open.GroupBy(o => o.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
@@ -840,47 +841,47 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
         var validatedToday = validated.Count(v => v.ValidatedAt >= todayUtc);
         var critical = await _db.LaboratoryResults.CountAsync(r => r.Flag == LaboratoryResultFlag.Critical && r.EnteredAt >= todayUtc, ct);
 
-        d.Kpis.Add(new KpiDto { Key = "open", Label = "Open orders", Value = pipeline.Sum(p => p.Count), Icon = "ri-test-tube-line", Route = "/diagnostics/laboratory-orders" });
-        d.Kpis.Add(new KpiDto { Key = "urgent", Label = "Urgent / high priority", Value = urgent.Count, Tone = urgent.Count > 0 ? "warning" : "good",
+        d.Kpis.Add(new KpiDto { Key = "open", Label = T("Open orders"), Value = pipeline.Sum(p => p.Count), Icon = "ri-test-tube-line", Route = "/diagnostics/laboratory-orders" });
+        d.Kpis.Add(new KpiDto { Key = "urgent", Label = T("Urgent / high priority"), Value = urgent.Count, Tone = urgent.Count > 0 ? "warning" : "good",
             Icon = "ri-flashlight-line", Route = "/diagnostics/laboratory-workflow" });
-        d.Kpis.Add(new KpiDto { Key = "validatedToday", Label = "Validated today", Value = validatedToday, Icon = "ri-checkbox-circle-line" });
-        d.Kpis.Add(new KpiDto { Key = "tat", Label = "Avg turnaround (30 days)", Value = tat, Format = "hours", InverseDelta = true,
-            Hint = "Order → validation", Icon = "ri-timer-line" });
-        d.Kpis.Add(new KpiDto { Key = "critical", Label = "Critical results today", Value = critical, Tone = critical > 0 ? "critical" : "good",
-            Hint = "Notify the requesting doctor", Icon = "ri-alarm-warning-line" });
+        d.Kpis.Add(new KpiDto { Key = "validatedToday", Label = T("Validated today"), Value = validatedToday, Icon = "ri-checkbox-circle-line" });
+        d.Kpis.Add(new KpiDto { Key = "tat", Label = T("Avg turnaround (30 days)"), Value = tat, Format = "hours", InverseDelta = true,
+            Hint = T("Order → validation"), Icon = "ri-timer-line" });
+        d.Kpis.Add(new KpiDto { Key = "critical", Label = T("Critical results today"), Value = critical, Tone = critical > 0 ? "critical" : "good",
+            Hint = T("Notify the requesting doctor"), Icon = "ri-alarm-warning-line" });
 
         var stages = new[]
         {
             LaboratoryOrderStatus.Ordered, LaboratoryOrderStatus.Paid, LaboratoryOrderStatus.SampleCollected,
             LaboratoryOrderStatus.InProcess, LaboratoryOrderStatus.Completed, LaboratoryOrderStatus.Validated, LaboratoryOrderStatus.ReTest
         };
-        d.Charts.Add(new ChartDto { Key = "pipeline", Title = "Work in progress", Subtitle = "Open orders by stage", Type = "bar", Width = 6,
+        d.Charts.Add(new ChartDto { Key = "pipeline", Title = T("Work in progress"), Subtitle = T("Open orders by stage"), Type = "bar", Width = 6,
             Route = "/diagnostics/laboratory-workflow",
-            Labels = stages.Select(s => s == LaboratoryOrderStatus.SampleCollected ? "Sampled" : s == LaboratoryOrderStatus.InProcess ? "In process" : s.ToString()).ToList(),
-            Series = [new ChartSeriesDto { Name = "Orders", Values = stages.Select(s => (decimal)pipeline.Where(p => p.Key == s).Sum(p => p.Count)).ToList() }] });
+            Labels = stages.Select(s => s == LaboratoryOrderStatus.SampleCollected ? T("Sampled") : s == LaboratoryOrderStatus.InProcess ? T("In process") : T(s)).ToList(),
+            Series = [new ChartSeriesDto { Name = T("Orders"), Values = stages.Select(s => (decimal)pipeline.Where(p => p.Key == s).Sum(p => p.Count)).ToList() }] });
 
         var since14 = c.Today.AddDays(-13);
         var ordered14 = await LabOrders(c).AsNoTracking().Where(o => o.OrderedAt >= c.UtcStartOf(since14)).Select(o => o.OrderedAt).ToListAsync(ct);
-        d.Charts.Add(new ChartDto { Key = "orders14", Title = "Orders received", Subtitle = "Last 14 days", Type = "bar", Width = 6,
+        d.Charts.Add(new ChartDto { Key = "orders14", Title = T("Orders received"), Subtitle = T("Last 14 days"), Type = "bar", Width = 6,
             Labels = DayLabels(since14, 14),
-            Series = [new ChartSeriesDto { Name = "Orders", Values = DayBuckets(ordered14.Select(o => (c.Local(o), 1m)), since14, 14) }] });
+            Series = [new ChartSeriesDto { Name = T("Orders"), Values = DayBuckets(ordered14.Select(o => (c.Local(o), 1m)), since14, 14) }] });
 
         var topTests = await _db.LaboratoryOrderItems.AsNoTracking()
             .Where(i => i.LaboratoryOrder.OrderedAt >= since30Utc && (c.FacilityId == null || i.LaboratoryOrder.FacilityId == c.FacilityId))
             .GroupBy(i => i.DiagnosticTest.Name)
             .Select(g => new { Name = g.Key, Count = g.Count() })
             .OrderByDescending(x => x.Count).Take(8).ToListAsync(ct);
-        d.Charts.Add(HBar("topTests", "Most requested tests", "Last 30 days", topTests.Select(t => (Short(t.Name, 28), (decimal)t.Count)).ToList(), "Requests", width: 6,
+        d.Charts.Add(HBar("topTests", T("Most requested tests"), T("Last 30 days"), topTests.Select(t => (Short(t.Name, 28), (decimal)t.Count)).ToList(), T("Requests"), width: 6,
             route: "/diagnostics/test-catalog"));
 
         d.Lists.Add(new ListDto
         {
-            Key = "urgent", Title = "Urgent orders", Route = "/diagnostics/laboratory-workflow", EmptyText = "No urgent orders open.",
+            Key = "urgent", Title = T("Urgent orders"), Route = "/diagnostics/laboratory-workflow", EmptyText = T("No urgent orders open."),
             Rows = urgent.Select(o => new ListRowDto
             {
-                Primary = o.FullName, Secondary = $"Order #{o.Id} · {o.Tests} tests · {o.Status}",
+                Primary = o.FullName, Secondary = F("Order #{0} · {1} tests · {2}", o.Id, o.Tests, T(o.Status)),
                 Meta = c.Local(o.OrderedAt).ToString("dd.MM HH:mm"),
-                Badge = o.Priority.ToString(), BadgeTone = o.Priority == LabPriority.Urgent ? "critical" : "warning",
+                Badge = T(o.Priority), BadgeTone = o.Priority == LabPriority.Urgent ? "critical" : "warning",
                 Route = $"/diagnostics/laboratory-workflow?orderId={o.Id}"
             }).ToList()
         });

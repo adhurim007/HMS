@@ -185,6 +185,19 @@ app.UseHttpsRedirection();
 
 app.UseCors("AllowFrontend");
 
+// Language of server-built texts (dashboards, messages, documents) from the Accept-Language header:
+// Albanian by default, English second. Only the UI culture changes; number/date parsing stays invariant-style (en-US).
+var uiCultures = HrmsH.Application.Common.Localization.Tr.SupportedLanguages
+    .Select(l => new System.Globalization.CultureInfo(l)).ToList();
+app.UseRequestLocalization(new Microsoft.AspNetCore.Builder.RequestLocalizationOptions
+{
+    DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture(
+        culture: "en-US", uiCulture: HrmsH.Application.Common.Localization.Tr.DefaultLanguage),
+    SupportedCultures = [new System.Globalization.CultureInfo("en-US")],
+    SupportedUICultures = uiCultures,
+    RequestCultureProviders = [new Microsoft.AspNetCore.Localization.AcceptLanguageHeaderRequestCultureProvider()],
+});
+
 app.UseMiddleware<HrmsH.Api.Middlewares.ExceptionHandlingMiddleware>();
 
 app.UseAuthentication();

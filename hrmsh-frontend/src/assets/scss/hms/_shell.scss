@@ -488,10 +488,11 @@ $hms-lg: 992px;
 }
 
 // ---------- Content ----------
+// Full width: pages use the whole screen; wide content sits on fluid grids.
 .hms-content {
   flex: 1;
   width: 100%;
-  max-width: 1440px;
+  min-width: 0;
   padding: 24px 28px 32px;
 }
 

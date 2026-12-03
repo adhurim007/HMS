@@ -14,6 +14,9 @@ import { HBarChartComponent } from '../../shared/charts/hbar-chart.component';
 import { DonutChartComponent } from '../../shared/charts/donut-chart.component';
 import { SparklineComponent } from '../../shared/charts/sparkline.component';
 import { formatValue } from '../../shared/charts/chart-utils';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { SkeletonComponent } from '../../shared/ui';
 
 const ROLE_KEY = 'dashboard.role';
 
@@ -32,9 +35,10 @@ const ROLE_KEY = 'dashboard.role';
         HBarChartComponent,
         DonutChartComponent,
         SparklineComponent,
+        TranslatePipe,
+        SkeletonComponent,
     ],
     templateUrl: './dashboard.page.html',
-    styleUrl: './dashboard.page.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardPage implements OnInit {
@@ -42,6 +46,7 @@ export class DashboardPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly i18n = inject(I18nService);
 
   readonly roleMeta = ROLE_META;
   readonly roles = signal<RoleDashboardKey[]>([]);
@@ -53,8 +58,14 @@ export class DashboardPage implements OnInit {
   readonly lastUpdated = signal<Date | null>(null);
 
   readonly today = new Date();
-  readonly greeting = this.buildGreeting();
-  readonly userName = (this.auth.getEmail() ?? '').split('@')[0];
+  readonly greetingKey = this.buildGreetingKey();
+  /** "arta.krasniqi@…" → "Arta Krasniqi" */
+  readonly displayName = (this.auth.getEmail() ?? '')
+    .split('@')[0]
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((p) => p[0].toUpperCase() + p.slice(1))
+    .join(' ');
 
   readonly shortcuts = computed(() => (this.role() ? ROLE_SHORTCUTS[this.role()!] : []));
 
@@ -71,7 +82,7 @@ export class DashboardPage implements OnInit {
           this.select(initial);
         } else {
           this.loading.set(false);
-          this.error.set('No dashboard is available for your role yet.');
+          this.error.set(this.i18n.t('dashboard.noDashboard'));
         }
       });
 
@@ -113,17 +124,14 @@ export class DashboardPage implements OnInit {
     this.tableView.update((t) => ({ ...t, [key]: !t[key] }));
   }
 
-  colClass(c: ChartDto): string {
-    switch (c.width) {
-      case 12:
-        return 'col-12';
-      case 8:
-        return 'col-xl-8';
-      case 4:
-        return 'col-xl-4 col-md-6';
-      default:
-        return 'col-xl-6';
-    }
+  /** Grid span on the 12-column dashboard grid (the server sends 4, 6, 8 or 12). */
+  spanClass(width: number | null | undefined): string {
+    return `span-${[4, 6, 8, 12].includes(width ?? 0) ? width : 6}`;
+  }
+
+  initials(text: string): string {
+    const parts = (text ?? '').trim().split(/s+/).filter(Boolean);
+    return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '•';
   }
 
   vals(c: ChartDto): number[] {
@@ -140,41 +148,31 @@ export class DashboardPage implements OnInit {
 
   /** Delta badge colour: up is good unless the KPI says an increase is bad. */
   deltaClass(k: KpiDto): string {
-    if (k.deltaPercent === null || k.deltaPercent === undefined || k.deltaPercent === 0) return 'bg-light text-body';
+    if (k.deltaPercent === null || k.deltaPercent === undefined || k.deltaPercent === 0) return 'hms-badge--neutral';
     const up = k.deltaPercent > 0;
     const good = k.inverseDelta ? !up : up;
-    return good ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger';
-  }
-
-  toneClass(tone: string): string {
-    return (
-      {
-        good: 'tone-good',
-        warning: 'tone-warning',
-        critical: 'tone-critical',
-      } as Record<string, string>
-    )[tone] ?? '';
+    return good ? 'hms-badge--success' : 'hms-badge--danger';
   }
 
   badgeClass(tone: string): string {
     return (
       {
-        good: 'bg-success-subtle text-success',
-        warning: 'bg-warning-subtle text-warning',
-        critical: 'bg-danger-subtle text-danger',
-        info: 'bg-info-subtle text-info',
+        good: 'hms-badge--success',
+        warning: 'hms-badge--warning',
+        critical: 'hms-badge--danger',
+        info: 'hms-badge--info',
       } as Record<string, string>
-    )[tone] ?? 'bg-light text-body';
+    )[tone] ?? 'hms-badge--neutral';
   }
 
   open(route: string | null | undefined): void {
     if (route) this.router.navigateByUrl(route);
   }
 
-  private buildGreeting(): string {
+  private buildGreetingKey(): string {
     const h = new Date().getHours();
-    if (h < 12) return 'Good morning';
-    if (h < 18) return 'Good afternoon';
-    return 'Good evening';
+    if (h < 12) return 'dashboard.greeting.morning';
+    if (h < 18) return 'dashboard.greeting.afternoon';
+    return 'dashboard.greeting.evening';
   }
 }

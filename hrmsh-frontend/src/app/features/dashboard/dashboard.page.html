@@ -1,111 +1,126 @@
-<!-- Header -->
-<div class="dash-head d-flex flex-wrap align-items-center gap-3 mb-3">
-  <div class="flex-grow-1">
-    <h4 class="mb-1">{{ greeting }}{{ userName ? ', ' + userName : '' }} <span class="wave" aria-hidden="true">👋</span></h4>
-    <p class="text-muted mb-0">
-      {{ today | date: 'EEEE, d MMMM yyyy' }}
-      @if (data(); as d) { · <span class="fw-medium">{{ d.title }}</span> }
-    </p>
-  </div>
-  <div class="d-flex align-items-center gap-2">
-    <span class="text-muted small d-none d-lg-inline"><kbd>Ctrl</kbd> + <kbd>K</kbd> search</span>
-    @if (lastUpdated()) {
-      <span class="text-muted small d-none d-md-inline">Updated {{ lastUpdated() | date: 'HH:mm' }}</span>
-    }
-    <button type="button" class="btn btn-sm btn-soft-secondary" (click)="load()" [disabled]="loading()" title="Refresh" aria-label="Refresh">
-      <i class="ri-refresh-line" [class.spin]="loading()"></i>
-    </button>
-  </div>
-</div>
-
-<!-- Role switcher (only when the user has more than one dashboard) -->
-@if (roles().length > 1) {
-  <div class="role-tabs mb-3" role="tablist" aria-label="Dashboard">
-    @for (r of roles(); track r) {
-      <button type="button" role="tab" class="role-tab" [class.active]="role() === r" [attr.aria-selected]="role() === r" (click)="select(r)">
-        <i [class]="roleMeta[r].icon"></i> {{ roleMeta[r].label }}
+<section class="dash">
+  <!-- Greeting -->
+  <header class="dash-hero">
+    <div class="dash-hero-text">
+      <p class="dash-date">{{ today | date: 'EEEE, d MMMM y' }}</p>
+      <h1 class="dash-title">
+        {{ greetingKey | t }}@if (displayName) {<span>, {{ displayName }}</span>}
+      </h1>
+      @if (data(); as d) {
+        <p class="dash-sub">{{ d.title }}</p>
+      }
+    </div>
+    <div class="dash-hero-actions">
+      @if (lastUpdated(); as updated) {
+        <span class="dash-updated">{{ 'dashboard.updatedAt' | t: { time: (updated | date: 'HH:mm') } }}</span>
+      }
+      <button type="button" class="hms-icon-btn" (click)="load()" [disabled]="loading()" [attr.aria-label]="'dashboard.refresh' | t">
+        <i class="ri-refresh-line" [class.dash-spin]="loading()" aria-hidden="true"></i>
       </button>
-    }
-  </div>
-}
+    </div>
+  </header>
 
-@if (error()) {
-  <div class="alert alert-warning">{{ error() }}</div>
-}
+  <!-- Role switcher (only when the user has more than one dashboard) -->
+  @if (roles().length > 1) {
+    <div class="dash-roles" role="tablist" [attr.aria-label]="'dashboard.roleSwitch' | t">
+      @for (r of roles(); track r) {
+        <button type="button" role="tab" class="dash-role" [class.is-active]="role() === r" [attr.aria-selected]="role() === r" (click)="select(r)">
+          <i [class]="roleMeta[r].icon" aria-hidden="true"></i>
+          <span>{{ roleMeta[r].labelKey | t }}</span>
+        </button>
+      }
+    </div>
+  }
 
-<!-- Shortcuts -->
-@if (shortcuts().length) {
-  <div class="shortcuts mb-4">
-    @for (s of shortcuts(); track s.route + s.label) {
-      <a class="shortcut" [routerLink]="s.route" [queryParams]="s.query ?? null">
-        <span class="sc-icon" [ngClass]="'bg-' + s.accent + '-subtle text-' + s.accent"><i [class]="s.icon"></i></span>
-        <span class="sc-text">
-          <span class="sc-label">{{ s.label }}</span>
-          <span class="sc-hint">{{ s.hint }}</span>
-        </span>
-        <i class="ri-arrow-right-s-line sc-arrow"></i>
-      </a>
-    }
-  </div>
-}
+  @if (error()) {
+    <div class="alert alert-warning mb-0">{{ error() }}</div>
+  }
 
-@if (data(); as d) {
-  <!-- KPI tiles -->
-  <div class="kpis mb-2">
-    @for (k of d.kpis; track k.key) {
-      <div class="card kpi card-animate" [ngClass]="toneClass(k.tone)" [class.clickable]="!!k.route"
-           (click)="open(k.route)" (keydown.enter)="open(k.route)" [attr.tabindex]="k.route ? 0 : null"
-           [attr.role]="k.route ? 'link' : null">
-        <div class="card-body">
-          <div class="d-flex align-items-start justify-content-between">
-            <p class="kpi-label mb-2">{{ k.label }}</p>
-            <span class="kpi-icon"><i [class]="k.icon"></i></span>
+  <!-- Quick actions -->
+  @if (shortcuts().length) {
+    <section class="dash-section" aria-labelledby="dash-quick-title">
+      <h2 id="dash-quick-title" class="dash-section-title">{{ 'dashboard.quickActions' | t }}</h2>
+      <div class="dash-shortcuts">
+        @for (s of shortcuts(); track s.route + s.labelKey) {
+          <a class="dash-shortcut" [routerLink]="s.route" [queryParams]="s.query ?? null">
+            <span class="dash-shortcut-icon tone-{{ s.accent }}" aria-hidden="true"><i [class]="s.icon"></i></span>
+            <span class="dash-shortcut-text">
+              <span class="dash-shortcut-label">{{ s.labelKey | t }}</span>
+              <span class="dash-shortcut-hint">{{ s.hintKey | t }}</span>
+            </span>
+            <i class="ri-arrow-right-up-line dash-shortcut-arrow" aria-hidden="true"></i>
+          </a>
+        }
+      </div>
+    </section>
+  }
+
+  @if (data(); as d) {
+    <!-- KPIs -->
+    <section class="dash-kpis" [attr.aria-label]="'dashboard.overview' | t">
+      @for (k of d.kpis; track k.key) {
+        <div class="dash-kpi tone-{{ k.tone }}" [class.is-link]="!!k.route"
+             (click)="open(k.route)" (keydown.enter)="open(k.route)"
+             [attr.tabindex]="k.route ? 0 : null" [attr.role]="k.route ? 'link' : null">
+          <div class="dash-kpi-head">
+            <span class="dash-kpi-icon" aria-hidden="true"><i [class]="k.icon"></i></span>
+            <span class="dash-kpi-label">{{ k.label }}</span>
           </div>
-          <h3 class="kpi-value mb-1">{{ fmt(k.value, k.format) }}</h3>
-          <div class="d-flex flex-wrap align-items-center gap-1 small">
+          <div class="dash-kpi-value">{{ fmt(k.value, k.format) }}</div>
+          <div class="dash-kpi-foot">
             @if (k.deltaPercent != null && k.deltaPercent !== 0) {
-              <span class="badge" [ngClass]="deltaClass(k)">
-                <i [class]="k.deltaPercent >= 0 ? 'ri-arrow-up-line' : 'ri-arrow-down-line'"></i>
+              <span class="hms-badge" [ngClass]="deltaClass(k)">
+                <i [class]="k.deltaPercent >= 0 ? 'ri-arrow-up-line' : 'ri-arrow-down-line'" aria-hidden="true"></i>
                 {{ k.deltaPercent > 0 ? '+' : '' }}{{ k.deltaPercent }}%
               </span>
-              <span class="text-muted">{{ k.deltaLabel }}</span>
+              <span class="dash-kpi-note">{{ k.deltaLabel }}</span>
             } @else if (k.hint) {
-              <span class="text-muted">{{ k.hint }}</span>
+              <span class="dash-kpi-note">{{ k.hint }}</span>
             }
           </div>
           @if (k.trend && k.trend.length > 1) {
-            <hms-sparkline class="mt-2" [data]="k.trend"></hms-sparkline>
+            <hms-sparkline class="dash-kpi-spark" [data]="k.trend"></hms-sparkline>
           }
         </div>
-      </div>
-    }
-  </div>
+      }
+    </section>
 
-  <!-- Charts -->
-  <div class="row">
-    @for (c of d.charts; track c.key) {
-      <div [class]="colClass(c) + ' d-flex'">
-        <div class="card chart-card w-100">
-          <div class="card-header d-flex align-items-center gap-2">
-            <div class="flex-grow-1 min-w-0">
-              <h5 class="card-title mb-0 text-truncate">{{ c.title }}</h5>
-              @if (c.subtitle) { <small class="text-muted">{{ c.subtitle }}</small> }
+    <!-- Charts and work lists on a 12-column grid that uses the full width -->
+    <div class="dash-grid">
+      @for (c of d.charts; track c.key) {
+        <article class="dash-card" [ngClass]="spanClass(c.width)">
+          <header class="dash-card-head">
+            <div class="dash-card-titles">
+              <h2 class="dash-card-title">{{ c.title }}</h2>
+              @if (c.subtitle) {
+                <p class="dash-card-sub">{{ c.subtitle }}</p>
+              }
             </div>
-            @if (c.type !== 'hbar' && c.type !== 'donut') {
-              <button type="button" class="btn btn-sm btn-ghost-secondary" (click)="toggleTable(c.key)"
-                      [title]="tableView()[c.key] ? 'Show chart' : 'Show as table'" [attr.aria-pressed]="!!tableView()[c.key]">
-                <i [class]="tableView()[c.key] ? 'ri-bar-chart-2-line' : 'ri-table-line'"></i>
-              </button>
-            }
-            @if (c.route) {
-              <a [routerLink]="c.route" class="btn btn-sm btn-ghost-primary" title="Open module"><i class="ri-arrow-right-up-line"></i></a>
-            }
-          </div>
-          <div class="card-body">
+            <div class="dash-card-actions">
+              @if (c.type !== 'hbar' && c.type !== 'donut') {
+                <button type="button" class="hms-icon-btn hms-icon-btn--sm" (click)="toggleTable(c.key)"
+                        [attr.aria-label]="(tableView()[c.key] ? 'dashboard.showChart' : 'dashboard.showTable') | t"
+                        [attr.aria-pressed]="!!tableView()[c.key]">
+                  <i [class]="tableView()[c.key] ? 'ri-bar-chart-2-line' : 'ri-table-line'" aria-hidden="true"></i>
+                </button>
+              }
+              @if (c.route) {
+                <a [routerLink]="c.route" class="hms-icon-btn hms-icon-btn--sm" [attr.aria-label]="'dashboard.openModule' | t">
+                  <i class="ri-arrow-right-up-line" aria-hidden="true"></i>
+                </a>
+              }
+            </div>
+          </header>
+          <div class="dash-card-body">
             @if (tableView()[c.key]) {
-              <div class="table-responsive chart-table">
-                <table class="table table-sm mb-0">
-                  <thead class="table-light"><tr><th>{{ c.type === 'area' || c.type === 'bar' ? 'Period' : 'Category' }}</th><th class="text-end">{{ seriesName(c) }}</th></tr></thead>
+              <div class="dash-chart-table">
+                <table class="hms-table">
+                  <thead>
+                    <tr>
+                      <th>{{ (c.type === 'area' || c.type === 'bar' ? 'dashboard.period' : 'dashboard.category') | t }}</th>
+                      <th class="text-end">{{ seriesName(c) }}</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     @for (l of c.labels; track $index) {
                       <tr><td>{{ l }}</td><td class="text-end">{{ fmt(vals(c)[$index], c.format) }}</td></tr>
@@ -130,49 +145,52 @@
               }
             }
           </div>
-        </div>
-      </div>
-    }
+        </article>
+      }
 
-    <!-- Work lists -->
-    @for (l of d.lists; track l.key) {
-      <div class="col-xl-6">
-        <div class="card">
-          <div class="card-header d-flex align-items-center">
-            <h5 class="card-title mb-0 flex-grow-1">{{ l.title }}</h5>
-            @if (l.route) { <a [routerLink]="l.route" class="small">View all <i class="ri-arrow-right-line"></i></a> }
-          </div>
-          <div class="card-body p-0">
-            <ul class="list-group list-group-flush work-list">
-              @for (r of l.rows; track $index) {
-                <li class="list-group-item d-flex align-items-center gap-3" [class.clickable]="!!r.route" (click)="open(r.route)">
-                  @if (r.meta) { <span class="meta text-muted small">{{ r.meta }}</span> }
-                  <div class="flex-grow-1 min-w-0">
-                    <div class="fw-medium text-truncate">{{ r.primary }}</div>
-                    @if (r.secondary) { <div class="text-muted small text-truncate">{{ r.secondary }}</div> }
-                  </div>
-                  @if (r.badge) { <span class="badge" [ngClass]="badgeClass(r.badgeTone)">{{ r.badge }}</span> }
-                </li>
-              } @empty {
-                <li class="list-group-item text-muted text-center py-4"><i class="ri-checkbox-circle-line me-1"></i>{{ l.emptyText || 'Nothing here.' }}</li>
-              }
-            </ul>
-          </div>
-        </div>
-      </div>
-    }
-  </div>
-} @else if (loading()) {
-  <!-- Skeleton -->
-  <div class="kpis mb-3">
-    @for (i of [1, 2, 3, 4, 5]; track i) {
-      <div class="card kpi"><div class="card-body placeholder-glow">
-        <span class="placeholder col-7"></span><h3 class="placeholder col-5 mt-3"></h3>
-      </div></div>
-    }
-  </div>
-  <div class="row">
-    <div class="col-xl-8"><div class="card"><div class="card-body placeholder-glow" style="height: 280px"><span class="placeholder col-12 h-100"></span></div></div></div>
-    <div class="col-xl-4"><div class="card"><div class="card-body placeholder-glow" style="height: 280px"><span class="placeholder col-12 h-100"></span></div></div></div>
-  </div>
-}
+      @for (l of d.lists; track l.key) {
+        <article class="dash-card span-6">
+          <header class="dash-card-head">
+            <div class="dash-card-titles">
+              <h2 class="dash-card-title">{{ l.title }}</h2>
+            </div>
+            @if (l.route) {
+              <a [routerLink]="l.route" class="dash-card-link">{{ 'dashboard.viewAll' | t }} <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
+            }
+          </header>
+          <ul class="dash-list">
+            @for (r of l.rows; track $index) {
+              <li class="dash-list-row" [class.is-link]="!!r.route" (click)="open(r.route)">
+                @if (r.meta) {
+                  <span class="dash-list-meta">{{ r.meta }}</span>
+                } @else {
+                  <span class="dash-list-avatar" aria-hidden="true">{{ initials(r.primary) }}</span>
+                }
+                <span class="dash-list-text">
+                  <span class="dash-list-primary">{{ r.primary }}</span>
+                  @if (r.secondary) {
+                    <span class="dash-list-secondary">{{ r.secondary }}</span>
+                  }
+                </span>
+                @if (r.badge) {
+                  <span class="hms-badge" [ngClass]="badgeClass(r.badgeTone)">{{ r.badge }}</span>
+                }
+              </li>
+            } @empty {
+              <li class="dash-list-empty">
+                <i class="ri-checkbox-circle-line" aria-hidden="true"></i>
+                {{ l.emptyText || ('dashboard.nothingHere' | t) }}
+              </li>
+            }
+          </ul>
+        </article>
+      }
+    </div>
+  } @else if (loading()) {
+    <hms-skeleton variant="cards" [rows]="4" [label]="'common.loading' | t" />
+    <div class="dash-grid">
+      <div class="dash-card span-8 dash-placeholder"></div>
+      <div class="dash-card span-4 dash-placeholder"></div>
+    </div>
+  }
+</section>

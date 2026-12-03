@@ -3,7 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../core/services/auth.service';
-import { I18nService } from '../core/i18n/i18n.service';
+import { I18nService, SUPPORTED_LANGS } from '../core/i18n/i18n.service';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
 import { MenusService } from '../features/admin/menus/menus.service';
 import { MenuDto } from '../features/admin/menus/menus.api';
@@ -41,10 +41,7 @@ interface NavItem {
 export class MainLayoutComponent implements OnInit {
   year = new Date().getFullYear();
   userEmail: string | null = null;
-  languages = [
-    { code: 'en', label: 'EN' },
-    { code: 'sq', label: 'AL' },
-  ];
+  readonly languages = SUPPORTED_LANGS;
 
   navItems: NavItem[] = [];
   loadingMenus = false;
