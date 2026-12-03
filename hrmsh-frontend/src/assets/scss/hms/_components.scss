@@ -1,0 +1,689 @@
+// HMS UI shared components (src/app/shared/ui). Global so they fit the per-component style budget.
+
+// ---------- Page header ----------
+.hms-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.hms-page-header-text {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.hms-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  color: var(--hms-muted);
+
+  a {
+    color: var(--hms-muted);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--hms-primary);
+    }
+  }
+}
+
+.hms-page-title {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--hms-text);
+}
+
+.hms-page-count {
+  margin-left: 6px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--hms-muted);
+}
+
+.hms-page-subtitle {
+  margin: 4px 0 0;
+  color: var(--hms-muted);
+}
+
+.hms-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+// ---------- Status badge ----------
+.hms-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+
+  @each $tone in success, warning, danger, info, neutral {
+    &--#{$tone} {
+      background: var(--hms-#{$tone}-bg);
+      color: var(--hms-#{$tone}-fg);
+    }
+  }
+
+  &--primary {
+    background: var(--hms-primary-soft);
+    color: var(--hms-primary-soft-text);
+  }
+}
+
+.hms-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+// ---------- Empty state ----------
+.hms-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 48px 20px;
+  text-align: center;
+
+  &--compact {
+    padding: 24px 16px;
+  }
+}
+
+.hms-empty-icon {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--hms-primary-soft);
+  color: var(--hms-primary-soft-text);
+  font-size: 1.6rem;
+}
+
+.hms-empty-title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.hms-empty-text {
+  margin: 0;
+  max-width: 420px;
+  color: var(--hms-muted);
+}
+
+.hms-empty-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+// ---------- Skeleton ----------
+@keyframes hms-shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+%hms-skeleton-fill {
+  background: linear-gradient(90deg, var(--hms-neutral-bg) 0, var(--hms-surface-2) 50%, var(--hms-neutral-bg) 100%);
+  background-size: 800px 100%;
+  animation: hms-shimmer 1.4s linear infinite;
+}
+
+.hms-skeleton-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.hms-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--hms-border);
+}
+
+.hms-skeleton-avatar {
+  @extend %hms-skeleton-fill;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+}
+
+.hms-skeleton-stack {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hms-skeleton-line {
+  @extend %hms-skeleton-fill;
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+
+  &--sm {
+    height: 10px;
+  }
+
+  &--lg {
+    height: 26px;
+  }
+}
+
+.hms-skeleton-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.hms-skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--hms-border);
+  border-radius: var(--hms-radius-lg);
+  background: var(--hms-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hms-skeleton-avatar,
+  .hms-skeleton-line {
+    animation: none;
+  }
+}
+
+// ---------- Stat card ----------
+.hms-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--hms-border);
+  border-radius: var(--hms-radius-lg);
+  background: var(--hms-surface);
+  box-shadow: var(--hms-shadow-sm);
+  color: var(--hms-text);
+  text-decoration: none;
+
+  &--link:hover {
+    color: var(--hms-text);
+    border-color: var(--hms-primary);
+    box-shadow: var(--hms-shadow-md);
+  }
+}
+
+.hms-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hms-stat-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--hms-muted);
+  font-weight: 500;
+
+  i {
+    color: var(--hms-primary);
+    font-size: 1.1rem;
+  }
+}
+
+.hms-stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.hms-stat-note {
+  color: var(--hms-muted);
+  font-size: 0.8rem;
+}
+
+// ---------- Data table (desktop) ----------
+.hms-table-card {
+  border: 1px solid var(--hms-border);
+  border-radius: var(--hms-radius-lg);
+  background: var(--hms-surface);
+  box-shadow: var(--hms-shadow-sm);
+  overflow: hidden;
+}
+
+.hms-table-scroll {
+  overflow-x: auto;
+}
+
+.hms-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+
+  th {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--hms-border);
+    background: var(--hms-surface-2);
+    color: var(--hms-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--hms-border);
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  tbody tr.is-clickable {
+    cursor: pointer;
+
+    &:hover td {
+      background: var(--hms-surface-2);
+    }
+  }
+
+  &.is-loading tbody {
+    opacity: 0.55;
+  }
+}
+
+.hms-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--hms-text);
+  }
+}
+
+.hms-sort-idle {
+  opacity: 0.45;
+}
+
+.hms-actions-cell {
+  white-space: nowrap;
+  width: 1%;
+}
+
+// ---------- Data table (phone cards) ----------
+.hms-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  &.is-loading {
+    opacity: 0.55;
+  }
+}
+
+.hms-card-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--hms-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &.is-clickable {
+    cursor: pointer;
+
+    &:active {
+      background: var(--hms-surface-2);
+    }
+  }
+}
+
+.hms-card-row-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hms-card-row-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hms-card-row-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.hms-card-row-subtitle {
+  color: var(--hms-muted);
+  font-size: 0.82rem;
+}
+
+.hms-card-row-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 0;
+
+  dt {
+    color: var(--hms-muted);
+    font-size: 0.72rem;
+    font-weight: 500;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.85rem;
+  }
+}
+
+.hms-card-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  .btn {
+    min-height: 40px;
+  }
+}
+
+// ---------- Pager ----------
+.hms-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--hms-border);
+}
+
+.hms-pager-info {
+  color: var(--hms-muted);
+  font-size: 0.85rem;
+}
+
+.hms-pager-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.hms-pager-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--hms-border);
+  border-radius: var(--hms-radius-sm);
+  background: var(--hms-surface);
+  color: var(--hms-text);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--hms-surface-2);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &.is-active {
+    border-color: var(--hms-primary);
+    background: var(--hms-primary);
+    color: var(--hms-on-primary);
+    font-weight: 600;
+  }
+}
+
+// ---------- Drawer ----------
+.hms-drawer-backdrop,
+.hms-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  background: rgba(11, 37, 48, 0.4);
+}
+
+.hms-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 1061;
+  width: min(480px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--hms-surface);
+  box-shadow: var(--hms-shadow-lg);
+  animation: hms-drawer-in 0.2s ease-out;
+
+  &--wide {
+    width: min(720px, 100vw);
+  }
+}
+
+@keyframes hms-drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+.hms-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--hms-border);
+}
+
+.hms-drawer-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.hms-drawer-subtitle {
+  margin: 4px 0 0;
+  color: var(--hms-muted);
+  font-size: 0.82rem;
+}
+
+.hms-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+
+.hms-drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hms-border);
+
+  &:empty {
+    display: none;
+  }
+
+  .btn {
+    min-height: 44px;
+    padding-inline: 18px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .hms-drawer,
+  .hms-drawer--wide {
+    width: 100vw;
+  }
+
+  .hms-drawer-head,
+  .hms-drawer-body {
+    padding-inline: 16px;
+  }
+
+  .hms-drawer-foot {
+    padding-inline: 16px;
+
+    .btn {
+      flex: 1;
+    }
+  }
+}
+
+// ---------- Confirm dialog ----------
+.hms-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1071;
+  width: min(440px, calc(100vw - 32px));
+  padding: 24px;
+  border-radius: var(--hms-radius-lg);
+  background: var(--hms-surface);
+  box-shadow: var(--hms-shadow-lg);
+  transform: translate(-50%, -50%);
+}
+
+.hms-dialog-backdrop {
+  z-index: 1070;
+}
+
+.hms-dialog-title {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.hms-dialog-text {
+  margin: 0;
+  color: var(--hms-muted);
+}
+
+.hms-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+
+  .btn {
+    min-height: 44px;
+    padding-inline: 18px;
+  }
+}
+
+// ---------- Toasts ----------
+.hms-toasts {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1080;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.hms-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--hms-border);
+  border-left-width: 4px;
+  border-radius: var(--hms-radius);
+  background: var(--hms-surface);
+  box-shadow: var(--hms-shadow-md);
+  pointer-events: auto;
+
+  > i {
+    font-size: 1.2rem;
+    line-height: 1.2;
+  }
+
+  @each $tone in success, warning, danger, info, neutral {
+    &--#{$tone} {
+      border-left-color: var(--hms-#{$tone}-fg);
+
+      > i {
+        color: var(--hms-#{$tone}-fg);
+      }
+    }
+  }
+}
+
+.hms-toast-text {
+  flex: 1;
+  padding-top: 1px;
+}
+
+.hms-toast-close {
+  border: 0;
+  background: transparent;
+  color: var(--hms-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (max-width: 991.98px) {
+  .hms-toasts {
+    right: 12px;
+    bottom: calc(var(--hms-bottomnav-height) + 12px);
+  }
+}

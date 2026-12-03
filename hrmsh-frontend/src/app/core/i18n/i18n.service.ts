@@ -10,6 +10,24 @@ const STATIC_TRANSLATIONS: Record<LangCode, TranslationMap> = {
   en: {
     // Layout / menu
     'layout.brand': 'HRMSH',
+    'layout.menu': 'Menu',
+    'layout.openMenu': 'Open menu',
+    'layout.collapseMenu': 'Collapse menu',
+    'layout.expandMenu': 'Expand menu',
+    'layout.more': 'More',
+    'layout.profile': 'Profile',
+    'layout.logout': 'Log out',
+    'layout.notifications': 'Notifications',
+    'layout.noNotifications': 'No notifications',
+    'layout.loading': 'Loading…',
+    'layout.allFacilities': 'All facilities',
+    'layout.facility': 'Facility',
+    'layout.lightMode': 'Light mode',
+    'layout.darkMode': 'Dark mode',
+    'layout.language': 'Language',
+    'layout.close': 'Close',
+    'layout.search': 'Search patients, appointments, invoices…',
+    'layout.userMenu': 'Account menu',
     'app.tagline': 'Hospital Management System',
     'menu.dashboard': 'Dashboard',
     'menu.patients': 'Patients',
@@ -122,6 +140,24 @@ const STATIC_TRANSLATIONS: Record<LangCode, TranslationMap> = {
   sq: {
     // Layout / menu
     'layout.brand': 'HRMSH',
+    'layout.menu': 'Menyja',
+    'layout.openMenu': 'Hap menynë',
+    'layout.collapseMenu': 'Palos menynë',
+    'layout.expandMenu': 'Zgjero menynë',
+    'layout.more': 'Më shumë',
+    'layout.profile': 'Profili',
+    'layout.logout': 'Dil',
+    'layout.notifications': 'Njoftimet',
+    'layout.noNotifications': 'Nuk ka njoftime',
+    'layout.loading': 'Duke u ngarkuar…',
+    'layout.allFacilities': 'Të gjitha objektet',
+    'layout.facility': 'Objekti',
+    'layout.lightMode': 'Modaliteti i ndritshëm',
+    'layout.darkMode': 'Modaliteti i errët',
+    'layout.language': 'Gjuha',
+    'layout.close': 'Mbyll',
+    'layout.search': 'Kërko pacient, termin, faturë…',
+    'layout.userMenu': 'Menyja e llogarisë',
     'app.tagline': 'Sistemi i menaxhimit të spitalit',
     'menu.dashboard': 'Paneli',
     'menu.patients': 'Pacientët',
@@ -236,7 +272,8 @@ const STATIC_TRANSLATIONS: Record<LangCode, TranslationMap> = {
 
 @Injectable({ providedIn: 'root' })
 export class I18nService {
-  private currentLang: LangCode = 'en';
+  // Albanian is the primary language; English stays available from the language switch.
+  private currentLang: LangCode = 'sq';
   private loadedFromApi: Partial<Record<LangCode, TranslationMap>> = {};
 
   constructor(private readonly api: ApiService) {

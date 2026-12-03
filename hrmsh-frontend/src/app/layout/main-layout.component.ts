@@ -1,6 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { NgIf, NgForOf, NgClass } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../core/services/auth.service';
 import { I18nService } from '../core/i18n/i18n.service';
@@ -25,21 +25,18 @@ interface NavItem {
 }
 
 @Component({
-  selector: 'app-main-layout',
-  standalone: true,
-  imports: [
-    RouterOutlet,
-    RouterLink,
-    RouterLinkActive,
-    NgIf,
-    NgForOf,
-    NgClass,
-    FormsModule,
-    TranslatePipe,
-    GlobalSearchComponent,
-  ],
-  templateUrl: './main-layout.component.html',
-  styleUrl: './main-layout.component.scss',
+    selector: 'app-main-layout',
+    imports: [
+        RouterOutlet,
+        RouterLink,
+        RouterLinkActive,
+        NgClass,
+        FormsModule,
+        TranslatePipe,
+        GlobalSearchComponent,
+    ],
+    templateUrl: './main-layout.component.html',
+    styleUrl: './main-layout.component.scss'
 })
 export class MainLayoutComponent implements OnInit {
   year = new Date().getFullYear();
@@ -59,6 +56,68 @@ export class MainLayoutComponent implements OnInit {
   facilities: FacilityDto[] = [];
   facilityInput = '';
   selectedFacilityId: number | null = null;
+
+  /** Desktop: sidebar shrunk to an icon rail (remembered per browser). */
+  collapsed = localStorage.getItem('hms.sidebarCollapsed') === '1';
+  /** Phones/tablets: sidebar open as a drawer over the page. */
+  drawerOpen = false;
+  userMenuOpen = false;
+
+  /** Up to four leaf menu items for the phone bottom bar; the rest stay in the drawer ("More"). */
+  get bottomNavItems(): NavItem[] {
+    const leaves: NavItem[] = [];
+    const walk = (items: NavItem[]) => {
+      for (const item of items) {
+        if (item.children.length) walk(item.children);
+        else if (item.url) leaves.push(item);
+      }
+    };
+    walk(this.navItems);
+    return leaves.slice(0, 4);
+  }
+
+  get userInitials(): string {
+    const name = (this.userEmail ?? '').split('@')[0];
+    const parts = name.split(/[._-]+/).filter(Boolean);
+    const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : name.slice(0, 2);
+    return letters.toUpperCase() || '?';
+  }
+
+  get activeFacilityName(): string | null {
+    return this.facilities.find((f) => f.id === this.selectedFacilityId)?.name ?? null;
+  }
+
+  toggleCollapsed(): void {
+    this.collapsed = !this.collapsed;
+    localStorage.setItem('hms.sidebarCollapsed', this.collapsed ? '1' : '0');
+  }
+
+  openDrawer(): void {
+    this.drawerOpen = true;
+  }
+
+  closeDrawer(): void {
+    this.drawerOpen = false;
+  }
+
+  @HostListener('document:click')
+  closePopovers(): void {
+    this.userMenuOpen = false;
+    this.notificationsOpen = false;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closePopovers();
+    this.closeDrawer();
+  }
+
+  onFacilitySelected(facilityId: number | null): void {
+    this.selectedFacilityId = facilityId;
+    const selected = this.facilities.find((f) => f.id === facilityId);
+    this.facilityInput = selected ? this.getFacilityOptionLabel(selected) : '';
+    this.facilityContext.setActiveFacilityId(facilityId);
+  }
 
   constructor(
     private readonly auth: AuthService,
@@ -102,6 +161,7 @@ export class MainLayoutComponent implements OnInit {
   }
 
   toggleNotificationsDropdown(): void {
+    this.userMenuOpen = false;
     this.notificationsOpen = !this.notificationsOpen;
     if (this.notificationsOpen) {
       this.loadNotifications();
@@ -137,15 +197,6 @@ export class MainLayoutComponent implements OnInit {
 
   closeNotificationsDropdown(): void {
     this.notificationsOpen = false;
-  }
-
-  toggleMobileMenu(): void {
-    document.body.classList.toggle('vertical-sidebar-enable');
-    document.querySelector('.hamburger-icon')?.classList.toggle('open');
-  }
-
-  sidebarHide(): void {
-    document.body.classList.remove('vertical-sidebar-enable');
   }
 
   logout(): void {

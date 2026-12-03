@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 import { ApiService } from '../core/services/api.service';
+import { TranslatePipe } from '../core/i18n/translate.pipe';
 
 interface SearchResult {
   type: 'patient' | 'invoice' | string;
@@ -31,15 +32,14 @@ interface ApiResponse<T> {
  * and invoices (number). Arrow keys move, Enter opens, Esc closes.
  */
 @Component({
-  selector: 'app-global-search',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <button type="button" class="btn btn-soft-secondary btn-sm d-flex align-items-center gap-2" (click)="open()"
-            title="Search (Ctrl+K)">
-      <i class="ri-search-line fs-15"></i>
-      <span class="d-none d-lg-inline text-muted">Search…</span>
-      <kbd class="d-none d-lg-inline">Ctrl K</kbd>
+    selector: 'app-global-search',
+    imports: [TranslatePipe],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
+    <button type="button" class="hms-search-trigger" (click)="open()" [attr.aria-label]="'layout.search' | t">
+      <i class="ri-search-line" aria-hidden="true"></i>
+      <span class="hms-search-placeholder">{{ 'layout.search' | t }}</span>
+      <kbd class="hms-kbd">Ctrl K</kbd>
     </button>
 
     @if (isOpen()) {
@@ -96,8 +96,8 @@ interface ApiResponse<T> {
       </div>
     }
   `,
-  styles: [
-    `
+    styles: [
+        `
       kbd { font-size: 10px; padding: 1px 5px; }
       .gs-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); z-index: 1060; }
       .gs-panel {
@@ -112,7 +112,7 @@ interface ApiResponse<T> {
       .gs-item.active { background: var(--vz-primary-bg-subtle, #eef1ff); }
       .min-w-0 { min-width: 0; }
     `,
-  ],
+    ]
 })
 export class GlobalSearchComponent {
   private readonly api = inject(ApiService);

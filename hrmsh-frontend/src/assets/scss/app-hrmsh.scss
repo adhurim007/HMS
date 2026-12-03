@@ -4,12 +4,8 @@
 */
 @import "fonts/fonts";
 
-// Structure
-@import "structure/topbar";
+// Structure (Velzon's topbar / vertical sidebar / footer / layout shells were replaced by hms/shell)
 @import "structure/page-head";
-@import "structure/footer";
-@import "structure/vertical";
-@import "structure/layouts";
 
 // Components (minimal set)
 @import "components/helper";
@@ -41,3 +37,8 @@
 // Pages
 @import "pages/authentication";
 @import "pages/invoice";
+
+// HMS UI: design tokens, application shell and shared components
+@import "hms/tokens";
+@import "hms/shell";
+@import "hms/components";

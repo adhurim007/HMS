@@ -6,7 +6,7 @@
 // Global colors
 //
 
-$body-bg-dark:                                                      #1a1d21;
+$body-bg-dark:                                                      #0e1a22;
 
 // scss-docs-start sass-dark-mode-vars
 // scss-docs-start theme-text-body-variables
@@ -42,15 +42,15 @@ $light-border-subtle-dark:                                          tint-color($
 $dark-border-subtle-dark:                                           tint-color($body-bg-dark, 15%);
 // scss-docs-end theme-border-subtle-dark-variables
 
-$body-color-dark:                                                   #ced4da;
-$body-secondary-color-dark:                                         #878a99;
-$body-secondary-bg-dark:                                            #212529;
+$body-color-dark:                                                   #d6e0e6;
+$body-secondary-color-dark:                                         #93a6b3;
+$body-secondary-bg-dark:                                            #13222c;
 $body-tertiary-color-dark:                                          rgba($body-color-dark, .75);
 $body-tertiary-bg-dark:                                             tint-color($body-bg-dark, 7%);
 $body-emphasis-color-dark:                                          $white;
-$border-color-dark:                                                 #32383e;
-$border-color-translucent-dark:                                     #32383e;
-$headings-color-dark:                                               #ced4da;
+$border-color-dark:                                                 #22343f;
+$border-color-translucent-dark:                                     #22343f;
+$headings-color-dark:                                               #e8eef2;
 $link-color-dark:                                                   tint-color($primary, 80%);
 $link-hover-color-dark:                                             shift-color($link-color-dark, -$link-shade-percentage);
 $code-color-dark:                                                   $code-color;
@@ -59,7 +59,7 @@ $code-color-dark:                                                   $code-color;
 $light-dark:                                                        tint-color($body-bg-dark, 6%);
 $dark-color:                                                        tint-color($body-bg-dark, 10%);
 
-$dropdown-bg-dark:                                                  #292e33;
+$dropdown-bg-dark:                                                  #172833;
 $dropdown-link-color-dark:                                          #adb5bd;
 $dropdown-link-hover-color-dark:                                    #b9bfc4;
 $dropdown-link-hover-bg-dark:                                       #2f343a;

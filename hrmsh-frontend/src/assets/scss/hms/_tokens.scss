@@ -1,0 +1,108 @@
+// HMS UI design tokens.
+// Built on the theme's CSS variables (--vz-*) so light/dark mode keeps working;
+// the --hms-* names are what the new layout and shared UI components use.
+
+:root,
+[data-bs-theme='light'] {
+  --hms-bg: var(--vz-body-bg);
+  --hms-surface: var(--vz-secondary-bg);
+  --hms-surface-2: #f8fafb;
+  --hms-text: var(--vz-body-color);
+  --hms-muted: var(--vz-secondary-color);
+  --hms-border: var(--vz-border-color);
+  --hms-border-strong: #d5dde3;
+
+  --hms-primary: var(--vz-primary);
+  --hms-primary-hover: #0a5e5d;
+  --hms-primary-soft: #e3f4f3;
+  --hms-primary-soft-text: #0a5e5d;
+  --hms-on-primary: #ffffff;
+
+  --hms-sidebar-bg: #0b2530;
+  --hms-sidebar-text: #c5d3dc;
+  --hms-sidebar-muted: #8ca3b1;
+  --hms-sidebar-active-bg: #13403f;
+  --hms-sidebar-active-icon: #5fd1c9;
+  --hms-sidebar-divider: #1c3a47;
+
+  // Status pairs: background + text. Text colours pass 4.5:1 on their background.
+  --hms-success-bg: #e6f4ea;
+  --hms-success-fg: #146c34;
+  --hms-warning-bg: #fdf0e1;
+  --hms-warning-fg: #9a4f06;
+  --hms-danger-bg: #fbe9e8;
+  --hms-danger-fg: #b02e28;
+  --hms-info-bg: #e6effa;
+  --hms-info-fg: #1f5fad;
+  --hms-neutral-bg: #eef1f4;
+  --hms-neutral-fg: #3e4c59;
+
+  --hms-radius-sm: 6px;
+  --hms-radius: 10px;
+  --hms-radius-lg: 14px;
+  --hms-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --hms-shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
+  --hms-shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.16);
+
+  --hms-sidebar-width: 256px;
+  --hms-sidebar-collapsed: 76px;
+  --hms-topbar-height: 68px;
+  --hms-bottomnav-height: 68px;
+  --hms-control-height: 42px;
+}
+
+[data-bs-theme='dark'] {
+  --hms-surface-2: #172833;
+  --hms-border-strong: #2c4250;
+
+  --hms-primary-hover: #12a09f;
+  --hms-primary-soft: rgba(14, 124, 123, 0.22);
+  --hms-primary-soft-text: #7fdcd5;
+
+  --hms-sidebar-bg: #091820;
+  --hms-sidebar-active-bg: #12393b;
+  --hms-sidebar-divider: #17303b;
+
+  --hms-success-bg: rgba(30, 138, 76, 0.2);
+  --hms-success-fg: #7ad49d;
+  --hms-warning-bg: rgba(217, 130, 43, 0.2);
+  --hms-warning-fg: #f1b77a;
+  --hms-danger-bg: rgba(194, 54, 47, 0.22);
+  --hms-danger-fg: #f29a94;
+  --hms-info-bg: rgba(31, 95, 173, 0.24);
+  --hms-info-fg: #9cc2f0;
+  --hms-neutral-bg: rgba(147, 166, 179, 0.16);
+  --hms-neutral-fg: #c3d0d8;
+
+  --hms-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --hms-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --hms-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+// Existing pages: softer cards and tables in the new style, without touching their markup.
+.card {
+  box-shadow: var(--hms-shadow-sm);
+}
+
+.table > thead.table-light > tr > th,
+.table > thead > tr > th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--hms-muted);
+}
+
+.form-control,
+.form-select {
+  min-height: var(--hms-control-height);
+}
+
+.btn {
+  border-radius: var(--hms-radius);
+}
