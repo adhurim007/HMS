@@ -104,6 +104,24 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Appended to the configuration errors below. User-secrets are read only when the environment
+// is Development, so a missing secret is usually a launch without ASPNETCORE_ENVIRONMENT=Development.
+string ConfigHint()
+{
+    var secretsId = System.Reflection.CustomAttributeExtensions
+        .GetCustomAttribute<Microsoft.Extensions.Configuration.UserSecrets.UserSecretsIdAttribute>(typeof(Program).Assembly)
+        ?.UserSecretsId;
+    var secretsPath = secretsId is null
+        ? null
+        : Microsoft.Extensions.Configuration.UserSecrets.PathHelper.GetSecretsPathFromSecretsId(secretsId);
+    var secretsLoaded = builder.Configuration.Sources
+        .OfType<Microsoft.Extensions.Configuration.Json.JsonConfigurationSource>()
+        .Any(s => string.Equals(s.Path, "secrets.json", StringComparison.OrdinalIgnoreCase));
+    var fileState = secretsPath is not null && System.IO.File.Exists(secretsPath) ? "found" : "missing";
+    return $" [Environment: {builder.Environment.EnvironmentName}; user-secrets file {fileState}: {secretsPath ?? "(no UserSecretsId)"}; " +
+           $"user-secrets loaded: {(secretsLoaded ? "yes" : "no, they are read only when ASPNETCORE_ENVIRONMENT=Development")}]";
+}
+
 var jwtSection = builder.Configuration.GetSection("Jwt");
 var jwtKey = jwtSection["Key"];
 if (string.IsNullOrWhiteSpace(jwtKey) ||
@@ -111,13 +129,13 @@ if (string.IsNullOrWhiteSpace(jwtKey) ||
     System.Text.Encoding.UTF8.GetByteCount(jwtKey) < 32)
 {
     throw new InvalidOperationException(
-        "Jwt:Key must be configured (user-secrets or environment variable Jwt__Key) and be at least 32 bytes long.");
+        "Jwt:Key must be configured (user-secrets or environment variable Jwt__Key) and be at least 32 bytes long." + ConfigHint());
 }
 
 if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("DefaultConnection")))
 {
     throw new InvalidOperationException(
-        "ConnectionStrings:DefaultConnection must be configured (user-secrets or environment variable ConnectionStrings__DefaultConnection).");
+        "ConnectionStrings:DefaultConnection must be configured (user-secrets or environment variable ConnectionStrings__DefaultConnection)." + ConfigHint());
 }
 var jwtIssuer = jwtSection["Issuer"];
 var jwtAudience = jwtSection["Audience"];
