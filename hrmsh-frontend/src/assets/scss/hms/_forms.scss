@@ -1,0 +1,382 @@
+// HMS UI form building blocks: sections, field grid, labels/hints/errors and a sticky save bar.
+// Used by every create/edit page so forms look and behave the same everywhere.
+
+.hms-form-section {
+  padding: 22px 24px;
+  border: 1px solid var(--hms-border);
+  border-radius: var(--hms-radius-lg);
+  background: var(--hms-surface);
+  box-shadow: var(--hms-shadow-sm);
+
+  & + & {
+    margin-top: 16px;
+  }
+}
+
+.hms-form-section-head {
+  margin-bottom: 18px;
+
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 4px 0 0;
+    color: var(--hms-muted);
+    font-size: 0.85rem;
+  }
+}
+
+.hms-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 18px;
+
+  .span-2 {
+    grid-column: span 2;
+  }
+}
+
+.hms-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+
+  .form-control,
+  .form-select {
+    min-height: 44px;
+  }
+
+  textarea.form-control {
+    min-height: 88px;
+  }
+}
+
+.hms-field-label {
+  font-weight: 500;
+  color: var(--hms-text);
+}
+
+.hms-field-hint {
+  color: var(--hms-muted);
+  font-size: 0.8rem;
+}
+
+.hms-field-error {
+  color: var(--hms-danger-fg);
+  font-size: 0.8rem;
+}
+
+.hms-inline-select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--hms-muted);
+  font-weight: 500;
+
+  .form-select {
+    min-width: 220px;
+  }
+}
+
+// Sticky save bar at the bottom of long forms; on phones it sits above the bottom navigation.
+.hms-save-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--hms-border);
+  border-radius: var(--hms-radius-lg);
+  background: var(--hms-surface);
+  box-shadow: var(--hms-shadow-md);
+
+  &.is-dirty {
+    border-color: var(--hms-primary);
+  }
+}
+
+.hms-save-bar-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--hms-muted);
+  font-size: 0.85rem;
+
+  .is-dirty & {
+    color: var(--hms-primary-soft-text);
+    font-weight: 500;
+  }
+}
+
+.hms-save-bar-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+
+  .btn {
+    min-height: 44px;
+    padding-inline: 20px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .hms-form-section {
+    padding: 18px 16px;
+  }
+
+  .hms-field-grid {
+    grid-template-columns: minmax(0, 1fr);
+
+    .span-2 {
+      grid-column: auto;
+    }
+  }
+
+  .hms-save-bar {
+    bottom: calc(var(--hms-bottomnav-height) + 8px);
+  }
+
+  .hms-save-bar-actions {
+    width: 100%;
+
+    .btn {
+      flex: 1;
+    }
+  }
+
+  .hms-inline-select {
+    width: 100%;
+
+    .form-select {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+}
+
+// ---------- Hospital settings page ----------
+.hs-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 20px;
+  align-items: start;
+}
+
+.hs-preview {
+  position: sticky;
+  top: calc(var(--hms-topbar-height) + 16px);
+}
+
+.hs-preview-title {
+  margin: 0 0 10px;
+  color: var(--hms-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hs-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.hs-logo {
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  border: 1px solid var(--hms-border);
+  border-radius: var(--hms-radius-lg);
+  background: var(--hms-surface-2);
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  &.is-empty {
+    border-style: dashed;
+    color: var(--hms-muted);
+    font-size: 1.8rem;
+  }
+}
+
+.hs-logo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hs-logo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+  }
+}
+
+.hs-color {
+  display: flex;
+  gap: 8px;
+
+  input[type='color'] {
+    flex-shrink: 0;
+    width: 52px;
+    height: 44px;
+    padding: 4px;
+    border: 1px solid var(--hms-border);
+    border-radius: var(--hms-radius);
+    background: var(--hms-surface);
+    cursor: pointer;
+  }
+}
+
+.hs-mono {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+// Miniature A4 page: same structure as the printed document header and footer.
+.hs-paper {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 1 / 1.414;
+  padding: 18px 18px 12px;
+  border: 1px solid var(--hms-border);
+  border-radius: 6px;
+  background: #fff;
+  color: #0f1a24;
+  box-shadow: var(--hms-shadow-md);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.hs-paper-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #0e7c7b;
+}
+
+.hs-paper-logo {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  &.is-empty {
+    border: 1px dashed #9db2bf;
+    border-radius: 6px;
+    color: #5b6b7a;
+    font-size: 7px;
+    font-weight: 600;
+  }
+}
+
+.hs-paper-org {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+
+  strong {
+    font-size: 11px;
+  }
+}
+
+.hs-muted {
+  color: #5b6b7a;
+}
+
+.hs-paper-doc {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font-weight: 600;
+}
+
+.hs-paper-badge {
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 7px;
+  letter-spacing: 0.08em;
+}
+
+.hs-paper-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 0;
+
+  span {
+    height: 6px;
+    border-radius: 3px;
+    background: #eef1f4;
+
+    &.short {
+      width: 60%;
+    }
+  }
+}
+
+.hs-paper-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 6px;
+  border-top: 1px solid #d5dde3;
+  color: #5b6b7a;
+  font-size: 7.5px;
+}
+
+.hs-paper-page {
+  align-self: flex-end;
+  font-weight: 600;
+  color: #33424f;
+}
+
+@media (max-width: 1199.98px) {
+  .hs-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hs-preview {
+    position: static;
+    max-width: 420px;
+  }
+}

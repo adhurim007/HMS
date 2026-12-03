@@ -4668,3 +4668,136 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203223850_HospitalSettings'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [BankAccount] nvarchar(50) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203223850_HospitalSettings'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [BankName] nvarchar(100) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203223850_HospitalSettings'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [BrandColor] nvarchar(7) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203223850_HospitalSettings'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [BusinessNumber] nvarchar(50) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203223850_HospitalSettings'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [City] nvarchar(100) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203223850_HospitalSettings'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [DocumentFooter] nvarchar(500) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203223850_HospitalSettings'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [Email] nvarchar(200) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203223850_HospitalSettings'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [LegalName] nvarchar(200) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203223850_HospitalSettings'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [Logo] varbinary(max) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203223850_HospitalSettings'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [LogoContentType] nvarchar(50) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203223850_HospitalSettings'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [Phone] nvarchar(50) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203223850_HospitalSettings'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [TaxNumber] nvarchar(50) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203223850_HospitalSettings'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [Website] nvarchar(200) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261203223850_HospitalSettings'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261203223850_HospitalSettings', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

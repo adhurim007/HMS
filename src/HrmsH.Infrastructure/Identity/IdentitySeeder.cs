@@ -155,6 +155,16 @@ public static class IdentitySeeder
             displayOrder: 9,
             roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Finance,
                     SystemRoles.Pharmacist, SystemRoles.Doctor, SystemRoles.Nurse, SystemRoles.Reception, SystemRoles.Laboratory]);
+
+        // Hospital identity, legal numbers, bank and document branding (logo, colour, footer).
+        await EnsureMenuAsync(context, roleManager,
+            name: "Hospital settings",
+            menuKey: "menu.hospitalSettings",
+            url: "/admin/hospital-settings",
+            icon: "ri-hospital-line",
+            displayOrder: 0,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager],
+            parentKey: "menu.admin");
     }
 
     /// <summary>

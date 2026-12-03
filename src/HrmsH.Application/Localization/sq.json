@@ -28,7 +28,6 @@
   "BankTransfer": "Transfertë bankare",
   "Bank transfer": "Transfertë bankare",
   "Insurance": "Sigurim",
-
   "Hospital overview": "Pasqyra e spitalit",
   "Revenue this month": "Të ardhurat këtë muaj",
   "vs same days last month": "krahasuar me të njëjtat ditë të muajit të kaluar",
@@ -52,7 +51,6 @@
   "Most active doctors": "Mjekët më aktivë",
   "Visits, last 30 days": "Vizitat, 30 ditët e fundit",
   "Unknown": "I panjohur",
-
   "My day": "Dita ime",
   "Profile not linked": "Profili nuk është i lidhur",
   "Your user is not linked to a doctor profile. Ask an administrator to link it.": "Përdoruesi juaj nuk është i lidhur me një profil mjeku. Kërkojini administratorit ta lidhë.",
@@ -67,7 +65,6 @@
   "My most frequent diagnoses": "Diagnozat e mia më të shpeshta",
   "Today's schedule": "Orari i sotëm",
   "No appointments booked for today.": "Nuk ka termine të rezervuara për sot.",
-
   "Ward & triage": "Reparti dhe triazhi",
   "Inpatients": "Të shtruarit",
   "Medication doses due": "Doza barnash për t'u dhënë",
@@ -89,7 +86,6 @@
   "No admitted patients.": "Nuk ka pacientë të shtruar.",
   "no observations": "pa vëzhgime",
   "last obs {0}": "vëzhgimi i fundit {0}",
-
   "Front desk": "Recepsioni",
   "Appointments today": "Terminet sot",
   "{0} completed": "{0} të përfunduara",
@@ -107,7 +103,6 @@
   "Expected arrivals": "Ardhjet e pritura",
   "Everyone booked for today has arrived.": "Të gjithë të rezervuarit për sot kanë ardhur.",
   "Late": "I vonuar",
-
   "Finance": "Financa",
   "Collected today": "Arkëtuar sot",
   "Collected this month": "Arkëtuar këtë muaj",
@@ -137,7 +132,6 @@
   "Largest unpaid invoices": "Faturat më të mëdha të papaguara",
   "No unpaid invoices.": "Nuk ka fatura të papaguara.",
   "{0} days": "{0} ditë",
-
   "Pharmacy": "Farmacia",
   "Sales today": "Shitjet sot",
   "Gross margin (30 days)": "Marzha bruto (30 ditë)",
@@ -160,7 +154,6 @@
   "No batches expiring soon.": "Asnjë seri nuk skadon së shpejti.",
   "Batch {0}": "Seria {0}",
   "{0} units": "{0} njësi",
-
   "Laboratory": "Laboratori",
   "Open orders": "Porosi të hapura",
   "Urgent / high priority": "Urgjente / prioritet i lartë",
@@ -179,5 +172,23 @@
   "Requests": "Kërkesa",
   "Urgent orders": "Porosi urgjente",
   "No urgent orders open.": "Nuk ka porosi urgjente të hapura.",
-  "Order #{0} · {1} tests · {2}": "Porosia #{0} · {1} analiza · {2}"
+  "Order #{0} · {1} tests · {2}": "Porosia #{0} · {1} analiza · {2}",
+  "Choose a hospital first.": "Zgjidhni fillimisht një spital.",
+  "Your account is not linked to a hospital.": "Llogaria juaj nuk është e lidhur me një spital.",
+  "You can only manage your own hospital's settings.": "Mund të menaxhoni vetëm cilësimet e spitalit tuaj.",
+  "Hospital not found.": "Spitali nuk u gjet.",
+  "Name is required.": "Emri është i detyrueshëm.",
+  "The fiscal number may contain only letters, digits and dashes.": "Numri fiskal mund të përmbajë vetëm shkronja, shifra dhe viza.",
+  "The business number may contain only letters, digits and dashes.": "Numri i biznesit mund të përmbajë vetëm shkronja, shifra dhe viza.",
+  "Enter a valid phone number.": "Shkruani një numër telefoni të vlefshëm.",
+  "Enter a valid email address.": "Shkruani një adresë email-i të vlefshme.",
+  "The account number may contain only letters, digits and spaces.": "Numri i llogarisë mund të përmbajë vetëm shkronja, shifra dhe hapësira.",
+  "Choose a colour in the form #RRGGBB.": "Zgjidhni një ngjyrë në formatin #RRGGBB.",
+  "Choose an image file.": "Zgjidhni një skedar imazhi.",
+  "The logo must be 512 KB or smaller.": "Logoja duhet të jetë deri në 512 KB.",
+  "The file is not a PNG, JPEG or WebP image.": "Skedari nuk është imazh PNG, JPEG ose WebP.",
+  "The logo must be a PNG, JPEG or WebP image.": "Logoja duhet të jetë imazh PNG, JPEG ose WebP.",
+  "Validation failed.": "Të dhënat nuk janë të vlefshme.",
+  "An unexpected error occurred.": "Ndodhi një gabim i papritur.",
+  "The record was changed by another user. Reload and try again.": "Regjistrimi u ndryshua nga një përdorues tjetër. Rifreskoni dhe provoni përsëri."
 }

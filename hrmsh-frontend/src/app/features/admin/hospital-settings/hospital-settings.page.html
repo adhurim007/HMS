@@ -1,0 +1,211 @@
+<hms-page-header
+  [title]="'hospitalSettings.title' | t"
+  [subtitle]="'hospitalSettings.subtitle' | t"
+  [breadcrumb]="[{ label: 'menu.admin' | t }]"
+>
+  @if (isSuperAdmin && hospitals().length > 1) {
+    <label class="hms-inline-select">
+      <span>{{ 'hospitalSettings.hospital' | t }}</span>
+      <select class="form-select" [ngModel]="hospitalId()" (ngModelChange)="selectHospital($event)">
+        @for (h of hospitals(); track h.id) {
+          <option [ngValue]="h.id">{{ h.name }}</option>
+        }
+      </select>
+    </label>
+  }
+</hms-page-header>
+
+@if (loading()) {
+  <hms-skeleton variant="cards" [rows]="3" [label]="'common.loading' | t" />
+} @else if (settings()) {
+  @if (settings(); as s) {
+  <div class="hs-layout">
+    <form class="hs-form" (input)="changed()" (change)="changed()" (ngSubmit)="save()" novalidate>
+      <!-- Identity -->
+      <section class="hms-form-section" aria-labelledby="hs-identity">
+        <header class="hms-form-section-head">
+          <h2 id="hs-identity">{{ 'hospitalSettings.identity' | t }}</h2>
+          <p>{{ 'hospitalSettings.identityHint' | t }}</p>
+        </header>
+
+        <div class="hs-logo-row">
+          <div class="hs-logo" [class.is-empty]="!logoUrl()">
+            @if (logoUrl(); as url) {
+              <img [src]="url" [alt]="'hospitalSettings.logo' | t" />
+            } @else {
+              <i class="ri-image-add-line" aria-hidden="true"></i>
+            }
+          </div>
+          <div class="hs-logo-actions">
+            <span class="hms-field-label">{{ 'hospitalSettings.logo' | t }}</span>
+            <span class="hms-field-hint">{{ 'hospitalSettings.logoHint' | t }}</span>
+            <div class="hs-logo-buttons">
+              <label class="btn btn-light" [class.disabled]="logoBusy()">
+                <i class="ri-upload-2-line" aria-hidden="true"></i>
+                {{ (s.hasLogo ? 'hospitalSettings.replaceLogo' : 'hospitalSettings.uploadLogo') | t }}
+                <input type="file" class="visually-hidden" accept="image/png,image/jpeg,image/webp" (change)="onLogoPicked($event)" [disabled]="logoBusy()" />
+              </label>
+              @if (s.hasLogo) {
+                <button type="button" class="btn btn-link text-danger" (click)="removeLogo()" [disabled]="logoBusy()">{{ 'hospitalSettings.removeLogo' | t }}</button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="hms-field-grid">
+          <label class="hms-field span-2">
+            <span class="hms-field-label">{{ 'hospitalSettings.name' | t }} *</span>
+            <input class="form-control" name="name" [(ngModel)]="form.name" maxlength="200" required
+                   [class.is-invalid]="submitted() && fieldError('name')" />
+            @if (submitted() && fieldError('name'); as e) { <span class="hms-field-error">{{ e | t }}</span> }
+          </label>
+          <label class="hms-field">
+            <span class="hms-field-label">{{ 'hospitalSettings.legalName' | t }}</span>
+            <input class="form-control" name="legalName" [(ngModel)]="form.legalName" maxlength="200" [placeholder]="'hospitalSettings.legalNamePlaceholder' | t" />
+          </label>
+          <label class="hms-field">
+            <span class="hms-field-label">{{ 'hospitalSettings.brandColor' | t }}</span>
+            <span class="hs-color">
+              <input type="color" name="brandColorPicker" [(ngModel)]="form.brandColor" [attr.aria-label]="'hospitalSettings.brandColor' | t" />
+              <input class="form-control" name="brandColor" [(ngModel)]="form.brandColor" maxlength="7"
+                     [class.is-invalid]="submitted() && fieldError('brandColor')" />
+            </span>
+            @if (submitted() && fieldError('brandColor'); as e) { <span class="hms-field-error">{{ e | t }}</span> }
+          </label>
+        </div>
+      </section>
+
+      <!-- Legal -->
+      <section class="hms-form-section" aria-labelledby="hs-legal">
+        <header class="hms-form-section-head">
+          <h2 id="hs-legal">{{ 'hospitalSettings.legal' | t }}</h2>
+        </header>
+        <div class="hms-field-grid">
+          <label class="hms-field">
+            <span class="hms-field-label">{{ 'hospitalSettings.taxNumber' | t }}</span>
+            <input class="form-control" name="taxNumber" [(ngModel)]="form.taxNumber" maxlength="50" inputmode="numeric" />
+          </label>
+          <label class="hms-field">
+            <span class="hms-field-label">{{ 'hospitalSettings.businessNumber' | t }}</span>
+            <input class="form-control" name="businessNumber" [(ngModel)]="form.businessNumber" maxlength="50" inputmode="numeric" />
+          </label>
+        </div>
+      </section>
+
+      <!-- Contact -->
+      <section class="hms-form-section" aria-labelledby="hs-contact">
+        <header class="hms-form-section-head">
+          <h2 id="hs-contact">{{ 'hospitalSettings.contact' | t }}</h2>
+        </header>
+        <div class="hms-field-grid">
+          <label class="hms-field span-2">
+            <span class="hms-field-label">{{ 'hospitalSettings.address' | t }}</span>
+            <input class="form-control" name="address" [(ngModel)]="form.address" maxlength="500" autocomplete="street-address" />
+          </label>
+          <label class="hms-field">
+            <span class="hms-field-label">{{ 'hospitalSettings.city' | t }}</span>
+            <input class="form-control" name="city" [(ngModel)]="form.city" maxlength="100" autocomplete="address-level2" />
+          </label>
+          <label class="hms-field">
+            <span class="hms-field-label">{{ 'hospitalSettings.phone' | t }}</span>
+            <input class="form-control" name="phone" type="tel" [(ngModel)]="form.phone" maxlength="50" autocomplete="tel"
+                   [class.is-invalid]="submitted() && fieldError('phone')" />
+            @if (submitted() && fieldError('phone'); as e) { <span class="hms-field-error">{{ e | t }}</span> }
+          </label>
+          <label class="hms-field">
+            <span class="hms-field-label">{{ 'hospitalSettings.email' | t }}</span>
+            <input class="form-control" name="email" type="email" [(ngModel)]="form.email" maxlength="200" autocomplete="email"
+                   [class.is-invalid]="submitted() && fieldError('email')" />
+            @if (submitted() && fieldError('email'); as e) { <span class="hms-field-error">{{ e | t }}</span> }
+          </label>
+          <label class="hms-field">
+            <span class="hms-field-label">{{ 'hospitalSettings.website' | t }}</span>
+            <input class="form-control" name="website" type="url" [(ngModel)]="form.website" maxlength="200" placeholder="www.klinika.com" />
+          </label>
+        </div>
+      </section>
+
+      <!-- Bank -->
+      <section class="hms-form-section" aria-labelledby="hs-bank">
+        <header class="hms-form-section-head">
+          <h2 id="hs-bank">{{ 'hospitalSettings.bank' | t }}</h2>
+        </header>
+        <div class="hms-field-grid">
+          <label class="hms-field">
+            <span class="hms-field-label">{{ 'hospitalSettings.bankName' | t }}</span>
+            <input class="form-control" name="bankName" [(ngModel)]="form.bankName" maxlength="100" />
+          </label>
+          <label class="hms-field">
+            <span class="hms-field-label">{{ 'hospitalSettings.bankAccount' | t }}</span>
+            <input class="form-control hs-mono" name="bankAccount" [(ngModel)]="form.bankAccount" maxlength="50" />
+          </label>
+        </div>
+      </section>
+
+      <!-- Documents -->
+      <section class="hms-form-section" aria-labelledby="hs-docs">
+        <header class="hms-form-section-head">
+          <h2 id="hs-docs">{{ 'hospitalSettings.documents' | t }}</h2>
+          <p>{{ 'hospitalSettings.documentsHint' | t }}</p>
+        </header>
+        <label class="hms-field">
+          <span class="hms-field-label">{{ 'hospitalSettings.footer' | t }}</span>
+          <textarea class="form-control" name="documentFooter" rows="3" [(ngModel)]="form.documentFooter" maxlength="500"
+                    [placeholder]="'hospitalSettings.footerPlaceholder' | t"></textarea>
+        </label>
+      </section>
+
+      <!-- Save bar: always reachable -->
+      <div class="hms-save-bar" [class.is-dirty]="dirty()">
+        <span class="hms-save-bar-status">
+          @if (dirty()) {
+            <i class="ri-edit-circle-line" aria-hidden="true"></i> {{ 'hospitalSettings.unsaved' | t }}
+          } @else if (s.updatedAt) {
+            <i class="ri-check-line" aria-hidden="true"></i> {{ 'hospitalSettings.lastSaved' | t: { date: (s.updatedAt | date: 'd MMM y, HH:mm') } }}
+          }
+        </span>
+        <div class="hms-save-bar-actions">
+          <button type="button" class="btn btn-light" (click)="reset()" [disabled]="!dirty() || saving()">{{ 'common.cancel' | t }}</button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving() || !dirty()">
+            @if (saving()) { <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> }
+            {{ 'common.save' | t }}
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Live preview of the printed document header and footer -->
+    <aside class="hs-preview" [attr.aria-label]="'hospitalSettings.preview' | t">
+      <p class="hs-preview-title">{{ 'hospitalSettings.preview' | t }}</p>
+      @if (preview(); as p) {
+        <div class="hs-paper">
+          <div class="hs-paper-head" [style.border-bottom-color]="accent()">
+            <div class="hs-paper-logo" [class.is-empty]="!logoUrl()">
+              @if (logoUrl(); as url) { <img [src]="url" alt="" /> } @else { LOGO }
+            </div>
+            <div class="hs-paper-org">
+              <strong [style.color]="accent()">{{ p.name || ('hospitalSettings.name' | t) }}</strong>
+              @if (p.legalName) { <span>{{ p.legalName }}</span> }
+              <span class="hs-muted">{{ join([p.address, p.city], ', ') }}</span>
+              <span class="hs-muted">{{ join([p.phone, p.email, p.website]) }}</span>
+            </div>
+            <div class="hs-paper-doc">
+              <span class="hs-paper-badge" [style.background]="accent()">{{ 'hospitalSettings.sampleDocument' | t }}</span>
+              <span>Nr. 2026-00418</span>
+            </div>
+          </div>
+          <div class="hs-paper-lines" aria-hidden="true">
+            <span></span><span></span><span class="short"></span><span></span><span class="short"></span>
+          </div>
+          <div class="hs-paper-foot">
+            <span>{{ join([p.legalName || p.name, p.taxNumber ? 'NUI ' + p.taxNumber : null, p.businessNumber ? 'NRB ' + p.businessNumber : null]) }}</span>
+            @if (p.bankName || p.bankAccount) { <span>{{ join([p.bankName, p.bankAccount]) }}</span> }
+            @if (p.documentFooter) { <span>{{ p.documentFooter }}</span> }
+            <span class="hs-paper-page">{{ 'hospitalSettings.pageOf' | t }}</span>
+          </div>
+        </div>
+      }
+    </aside>
+  </div>
+  }
+}

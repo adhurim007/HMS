@@ -56,16 +56,37 @@ function templatesOf(file) {
   if (file.endsWith('.html')) return [text];
   return [...text.matchAll(/template:\s*`([\s\S]*?)`/g)].map((m) => m[1]);
 }
+/** Removes "@if (…)", "@for (…)" etc. including nested parentheses, plus the block braces. */
+function stripControlFlow(tpl) {
+  let out = '';
+  for (let i = 0; i < tpl.length; ) {
+    const m = /^@(else if|if|for|switch|case|defer)\s*\(/.exec(tpl.slice(i, i + 20));
+    if (m) {
+      let depth = 0;
+      let j = i + m[0].length - 1;
+      for (; j < tpl.length; j++) {
+        if (tpl[j] === '(') depth++;
+        else if (tpl[j] === ')' && --depth === 0) break;
+      }
+      i = j + 1;
+      out += ' ';
+      continue;
+    }
+    out += tpl[i++];
+  }
+  return out.replace(/@(else|default|empty)\b/g, ' ').replace(/[{}]/g, ' ');
+}
+
 const report = [];
 for (const f of files) {
   let count = 0;
   for (const tpl of templatesOf(f)) {
-    const cleaned = tpl
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/<(script|style)[\s\S]*?<\/\1>/g, '')
-      .replace(/\{\{[\s\S]*?\}\}/g, ' ')
-      .replace(/@(if|else if|for|switch|case)\s*\([^)]*\)/g, ' ')
-      .replace(/@(else|default|empty)\b/g, ' ');
+    const cleaned = stripControlFlow(
+      tpl
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/<(script|style)[\s\S]*?<\/\1>/g, '')
+        .replace(/\{\{[\s\S]*?\}\}/g, ' '),
+    );
     for (const m of cleaned.matchAll(/>([^<>]+)</g)) {
       const t = m[1].replace(/&[a-z]+;|&#\d+;/g, ' ').trim();
       if (/[A-Za-zËëÇç]{2,}/.test(t) && !/^[{}\s;]*$/.test(t)) count++;

@@ -3,6 +3,7 @@ using HrmsH.Api.Models;
 using HrmsH.Application.Common.Exceptions;
 using System.Net;
 using System.Text.Json;
+using static HrmsH.Application.Common.Localization.Tr;
 
 namespace HrmsH.Api.Middlewares;
 
@@ -27,31 +28,31 @@ public sealed class ExceptionHandlingMiddleware
         {
             var errors = ex.Errors
                 .GroupBy(e => e.PropertyName)
-                .ToDictionary(g => g.Key, g => g.Select(x => x.ErrorMessage).ToArray());
+                .ToDictionary(g => g.Key, g => g.Select(x => T(x.ErrorMessage)).ToArray());
 
-            await WriteError(context, HttpStatusCode.BadRequest, "Validation failed.", errors);
+            await WriteError(context, HttpStatusCode.BadRequest, T("Validation failed."), errors);
         }
         catch (NotFoundException ex)
         {
-            await WriteError(context, HttpStatusCode.NotFound, ex.Message);
+            await WriteError(context, HttpStatusCode.NotFound, T(ex.Message));
         }
         catch (ForbiddenAccessException ex)
         {
-            await WriteError(context, HttpStatusCode.Forbidden, ex.Message);
+            await WriteError(context, HttpStatusCode.Forbidden, T(ex.Message));
         }
         catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
         {
             await WriteError(context, HttpStatusCode.Conflict,
-                "The record was changed by another user. Reload and try again.");
+                T("The record was changed by another user. Reload and try again."));
         }
         catch (InvalidOperationException ex)
         {
-            await WriteError(context, HttpStatusCode.Conflict, ex.Message);
+            await WriteError(context, HttpStatusCode.Conflict, T(ex.Message));
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exception");
-            await WriteError(context, HttpStatusCode.InternalServerError, "An unexpected error occurred.");
+            await WriteError(context, HttpStatusCode.InternalServerError, T("An unexpected error occurred."));
         }
     }
 

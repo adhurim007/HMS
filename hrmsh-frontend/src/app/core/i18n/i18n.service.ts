@@ -23,6 +23,13 @@ export function storedLang(): LangCode {
   return SUPPORTED_LANGS.some((l) => l.code === saved) ? (saved as LangCode) : DEFAULT_LANG;
 }
 
+/** Translation outside components and services (plain functions, error helpers): built-in texts only. */
+export function tr(key: string, params?: TranslationParams | null): string {
+  const lang = storedLang();
+  const text = DICTIONARIES[lang][key] ?? DICTIONARIES[DEFAULT_LANG][key] ?? DICTIONARIES.en[key] ?? key;
+  return params ? text.replace(/\{(\w+)\}/g, (m, name: string) => (params[name] == null ? m : String(params[name]))) : text;
+}
+
 /** Angular locale id for dates, numbers and currency in the chosen language. */
 export function storedLocale(): string {
   return SUPPORTED_LANGS.find((l) => l.code === storedLang())?.locale ?? 'sq';

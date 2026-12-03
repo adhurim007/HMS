@@ -288,6 +288,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admin/hospital-settings',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
+        loadComponent: () =>
+          import('./features/admin/hospital-settings/hospital-settings.page').then(
+            (m) => m.HospitalSettingsPage,
+          ),
+      },
+      {
         path: 'admin/audit',
         canActivate: [roleGuard],
         data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },

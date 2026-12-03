@@ -44,18 +44,18 @@ interface ApiResponse<T> {
 
     @if (isOpen()) {
       <div class="gs-backdrop" (click)="close()"></div>
-      <div class="gs-panel card shadow-lg" role="dialog" aria-label="Search">
+      <div class="gs-panel card shadow-lg" role="dialog" [attr.aria-label]="'common.search' | t">
         <div class="card-header p-2 d-flex align-items-center gap-2">
           <i class="ri-search-line fs-18 text-muted ms-1"></i>
           <input
             #input
             type="text"
             class="form-control border-0 shadow-none fs-15"
-            placeholder="Patient name, MRN, phone or invoice number…"
+            [placeholder]="'search.placeholder' | t"
             [value]="term()"
             (input)="onInput($any($event.target).value)"
             (keydown)="onKeydown($event)"
-            aria-label="Search"
+            [attr.aria-label]="'common.search' | t"
             autocomplete="off"
           />
           @if (loading()) {
@@ -65,9 +65,9 @@ interface ApiResponse<T> {
         </div>
         <div class="gs-results">
           @if (term().trim().length < 2) {
-            <p class="text-muted text-center my-4 small">Type at least 2 characters.</p>
+            <p class="text-muted text-center my-4 small">{{ 'search.minChars' | t }}</p>
           } @else if (!loading() && results().length === 0) {
-            <p class="text-muted text-center my-4 small">No matches for “{{ term() }}”.</p>
+            <p class="text-muted text-center my-4 small">{{ 'search.noMatches' | t: { term: term() } }}</p>
           }
           @for (r of results(); track r.type + r.id; let i = $index) {
             <button
@@ -89,7 +89,7 @@ interface ApiResponse<T> {
                   <small class="d-block text-muted text-truncate">{{ r.subtitle }}</small>
                 }
               </span>
-              <small class="text-muted text-uppercase">{{ r.type }}</small>
+              <small class="text-muted text-uppercase">{{ (r.type === 'invoice' ? 'search.type.invoice' : 'search.type.patient') | t }}</small>
             </button>
           }
         </div>

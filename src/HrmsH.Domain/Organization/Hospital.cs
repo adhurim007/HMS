@@ -8,5 +8,28 @@ public sealed class Hospital : BaseEntity
     public string? Code { get; set; }
     public string? Address { get; set; }
 
+    // ---- Identity and branding: printed on invoices, prescriptions, lab reports and other documents.
+
+    /// <summary>Registered legal name (e.g. "Klinika X Sh.p.k."), when it differs from the display name.</summary>
+    public string? LegalName { get; set; }
+    /// <summary>Fiscal number (NUI).</summary>
+    public string? TaxNumber { get; set; }
+    /// <summary>Business registration number (NRB).</summary>
+    public string? BusinessNumber { get; set; }
+    public string? City { get; set; }
+    public string? Phone { get; set; }
+    public string? Email { get; set; }
+    public string? Website { get; set; }
+    public string? BankName { get; set; }
+    /// <summary>IBAN / account number shown in document footers.</summary>
+    public string? BankAccount { get; set; }
+    /// <summary>Accent colour for documents, as #RRGGBB.</summary>
+    public string? BrandColor { get; set; }
+    /// <summary>Extra footer line on documents (e.g. licence number or a thank-you note).</summary>
+    public string? DocumentFooter { get; set; }
+    /// <summary>Logo image (PNG, JPEG or WebP, up to 512 KB).</summary>
+    public byte[]? Logo { get; set; }
+    public string? LogoContentType { get; set; }
+
     public ICollection<Facility> Facilities { get; set; } = new List<Facility>();
 }
