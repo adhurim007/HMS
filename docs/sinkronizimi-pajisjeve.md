@@ -38,10 +38,19 @@ Skripti gjithashtu vendos `pull.rebase=true`, `rebase.autoStash=true` dhe `core.
 cd E:\GITHUB\Project\HRMSH
 git remote -v                   # duhet të tregojë github.com/adhurim007/HMS.git
 git fetch origin
-git checkout feature/platform-improvements
+git checkout main
 git pull --rebase
 .\sync.ps1 status
 ```
+
+Pastaj, **një herë në çdo kompjuter**, konfigurimi lokal (user-secrets: çelësi JWT, lidhja me SQL Server-in, admini):
+
+```powershell
+.\setup-local.ps1                      # vetëm konfigurimi; pyet për instancën e SQL Server-it
+.\setup-local.ps1 -Migrate -Demo       # edhe databaza me të gjitha migrimet dhe të dhënat demo
+```
+
+Pa këtë hap, API-ja ndalet me gabimin *"Jwt:Key must be configured … user-secrets file missing"*.
 
 Nëse dosja nuk është ende repo git:
 
