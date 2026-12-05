@@ -4930,3 +4930,64 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205202312_PatientAllergies'
+)
+BEGIN
+    ALTER TABLE [Prescriptions] ADD [AllergyOverrideReason] nvarchar(500) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205202312_PatientAllergies'
+)
+BEGIN
+    CREATE TABLE [PatientAllergies] (
+        [Id] int NOT NULL IDENTITY,
+        [PatientId] int NOT NULL,
+        [Substance] nvarchar(200) NOT NULL,
+        [Category] int NOT NULL,
+        [Severity] int NOT NULL,
+        [Reaction] nvarchar(500) NULL,
+        [Notes] nvarchar(1000) NULL,
+        [IsActive] bit NOT NULL,
+        [RecordedAt] datetime2 NOT NULL,
+        [RecordedByName] nvarchar(256) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_PatientAllergies] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_PatientAllergies_Patients_PatientId] FOREIGN KEY ([PatientId]) REFERENCES [Patients] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205202312_PatientAllergies'
+)
+BEGIN
+    CREATE INDEX [IX_PatientAllergies_PatientId_IsActive] ON [PatientAllergies] ([PatientId], [IsActive]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205202312_PatientAllergies'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261205202312_PatientAllergies', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

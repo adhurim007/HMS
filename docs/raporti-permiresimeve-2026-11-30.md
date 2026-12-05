@@ -864,3 +864,24 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
   - 124 teste, 3 të reja;
   - në databazën lokale u vendosën ngjyra `#0f766e` dhe një logo demo; fatura, receta, raporti mjekësor dhe raporti i të ardhurave u kontrolluan vizualisht.
 - **Mbetet:** disa etiketa brenda PDF-ve ("INVOICE", "Patient", "Signature and stamp") janë ende anglisht te fatura, kuponi, raporti i laboratorit, receta, epikriza dhe porosia. Duhen kaluar te `Tr.T`, siç janë tashmë raporti mjekësor dhe referimi.
+
+## 25. Faza 18: alergjitë e strukturuara dhe kontrolli gjatë përshkrimit të barnave (P1)
+
+- **Alergjitë e strukturuara:** për çdo alergji regjistrohen substanca, lloji (bar, ushqim, mjedisore, tjetër), rëndësia (e lehtë, mesatare, e rëndë, rrezikon jetën), reaksioni dhe shënimet. Alergjia mund të shënohet "e përjashtuar" dhe mbetet në kartelë. Në kartelën e pacientit ka një kartë "Alergjitë" me kornizë të kuqe kur ka alergji aktive. Teksti i lirë i vjetër shfaqet si "Shënim i mëparshëm".
+- **Kontrolli automatik** (`AllergyRules`) krahason çdo bar me alergjitë aktive ndaj barnave:
+  - **e njëjta substancë**: "Ibuprofen" ndaj "Brufen (ibuprofen)";
+  - **i njëjti grup barnash**: penicilinë → amoksicilinë ose augmentin; aspirinë → NSAID; makrolide; sulfonamide; kinolone; opioide;
+  - **reaksion i kryqëzuar**: penicilinë → cefalosporina, si kujdes.
+  - Emrat krahasohen pa shkronja të mëdha dhe pa diakritika, dhe me "çelës fonetik", që shqipja dhe anglishtja të përputhen: diklofenak = diclofenac, amoksicilin = amoxicillin, klaritromicin = clarithromycin.
+- **Gjatë përshkrimit:**
+  - forma e recetës paralajmëron ndërsa mjeku zgjedh barnat;
+  - receta me konflikt **nuk ruhet pa arsye**. Serveri kthen 409 me listën e konflikteve, mjeku shkruan arsyen (p.sh. "testi i lëkurës negativ"), dhe arsyeja ruhet te receta (`AllergyOverrideReason`);
+  - receta pa konflikt nuk ruan arsye.
+- **Në farmaci:** para dhënies së barnave shfaqet paralajmërimi bashkë me arsyen që dha mjeku.
+- **API:** `api/patients/{id}/allergies` (lista, shtimi, ndryshimi, fshirja e shënimeve të gabuara) dhe `…/allergies/check` për kontrollin.
+- **Të dhënat demo:** alergjitë e pacientëve demo u kthyen në alergji të strukturuara.
+- **Migrimi i ri:** `PatientAllergies` (tabela e alergjive dhe kolona e arsyes te recetat). Skripti `migrate-2026-12-05.sql` u rigjenerua.
+- **Verifikimi:**
+  - 136 teste, 13 të reja: rregullat e përputhjes, mungesa e paralajmërimeve të rreme, blloku dhe arsyeja, dyfishimi, alergjitë e përjashtuara;
+  - në SQL Server lokal, me `dr.faton` dhe një pacient alergjik ndaj penicilinës: kontrolli gjeti amoksicilinën, ruajtja pa arsye mori 409, ruajtja me arsye kaloi, dhe alergjia e dyfishtë u refuzua.
+- **Faqet nuk u panë në browser.**
