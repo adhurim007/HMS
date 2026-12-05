@@ -8,7 +8,25 @@ namespace HrmsH.Application.Billing.Documents;
 
 // ---------- Print models (renderer-agnostic) ----------
 
-public sealed record DocumentHeader(string HospitalName, string? HospitalAddress, string? FacilityName);
+/// <summary>Who issues the document. Brand fields come from Hospital settings (see <see cref="DocumentBranding"/>).</summary>
+public sealed record DocumentHeader(string HospitalName, string? HospitalAddress, string? FacilityName)
+{
+    public string? LegalName { get; init; }
+    public string? Phone { get; init; }
+    public string? Email { get; init; }
+    public string? Website { get; init; }
+    /// <summary>NUI / business registration number.</summary>
+    public string? BusinessNumber { get; init; }
+    /// <summary>NF / fiscal number.</summary>
+    public string? TaxNumber { get; init; }
+    public string? BankName { get; init; }
+    public string? BankAccount { get; init; }
+    /// <summary>Hex colour such as #0f766e; documents fall back to the default blue.</summary>
+    public string? BrandColor { get; init; }
+    /// <summary>Free text printed at the bottom of every document.</summary>
+    public string? Footer { get; init; }
+    public byte[]? Logo { get; init; }
+}
 
 public sealed record DocumentPatient(string FullName, string MedicalRecordNumber, string? Phone, DateTime? DateOfBirth);
 
@@ -218,11 +236,6 @@ public sealed class BillingDocumentHandlers :
             hospitalId ??= facility?.HospitalId;
         }
 
-        var hospital = hospitalId is int hid
-            ? await _db.Hospitals.AsNoTracking().Where(h => h.Id == hid)
-                .Select(h => new { h.Name, h.Address }).FirstOrDefaultAsync(ct)
-            : null;
-
-        return new DocumentHeader(hospital?.Name ?? "Hospital", hospital?.Address, facilityName);
+        return await DocumentBranding.LoadAsync(_db, hospitalId, facilityName, ct);
     }
 }

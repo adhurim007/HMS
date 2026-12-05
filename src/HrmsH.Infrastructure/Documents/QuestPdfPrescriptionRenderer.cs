@@ -9,35 +9,23 @@ namespace HrmsH.Infrastructure.Documents;
 /// <summary>A5 prescription ("Rp.") the patient takes to the pharmacy.</summary>
 public sealed class QuestPdfPrescriptionRenderer : IPrescriptionRenderer
 {
-    private const string Accent = "#405189";
+    private static string Accent => HmsDocument.Accent;
 
     static QuestPdfPrescriptionRenderer()
     {
         QuestPDF.Settings.License = LicenseType.Community;
     }
 
-    public byte[] RenderPrescription(PrescriptionPrintModel m) =>
-        Document.Create(doc => doc.Page(page =>
+    public byte[] RenderPrescription(PrescriptionPrintModel m)
+    {
+        using var brand = HmsDocument.UseBrand(m.Header);
+        return Document.Create(doc => doc.Page(page =>
         {
             page.Size(PageSizes.A5);
             page.Margin(24);
             page.DefaultTextStyle(x => x.FontSize(9));
 
-            page.Header().BorderBottom(1.5f).BorderColor(Accent).PaddingBottom(6).Row(row =>
-            {
-                row.RelativeItem().Column(c =>
-                {
-                    c.Item().Text(m.Header.HospitalName).FontSize(13).Bold().FontColor(Accent);
-                    if (!string.IsNullOrWhiteSpace(m.Header.FacilityName)) c.Item().Text(m.Header.FacilityName);
-                    if (!string.IsNullOrWhiteSpace(m.Header.HospitalAddress)) c.Item().Text(m.Header.HospitalAddress).FontSize(8).FontColor(Colors.Grey.Darken1);
-                });
-                row.ConstantItem(120).AlignRight().Column(c =>
-                {
-                    c.Item().AlignRight().Text("PRESCRIPTION").FontSize(11).SemiBold();
-                    c.Item().AlignRight().Text($"No. {m.PrescriptionId:D6}");
-                    c.Item().AlignRight().Text($"{m.IssuedAt:dd.MM.yyyy}").FontSize(8).FontColor(Colors.Grey.Darken1);
-                });
-            });
+            page.Header().Element(c => HmsDocument.Header(c, m.Header, "PRESCRIPTION", $"No. {m.PrescriptionId:D6}", $"{m.IssuedAt:dd.MM.yyyy}", compact: true));
 
             page.Content().PaddingVertical(10).Column(col =>
             {
@@ -106,8 +94,7 @@ public sealed class QuestPdfPrescriptionRenderer : IPrescriptionRenderer
                 });
             });
 
-            page.Footer().BorderTop(0.5f).BorderColor(Colors.Grey.Lighten1).PaddingTop(3)
-                .Text($"Printed {m.PrintedAt:dd.MM.yyyy HH:mm}{(m.PrintedBy is null ? "" : " by " + m.PrintedBy)}")
-                .FontSize(7).FontColor(Colors.Grey.Darken1);
+            page.Footer().Element(c => HmsDocument.Footer(c, m.Header, m.PrintedAt, m.PrintedBy, compact: true));
         })).GeneratePdf();
+    }
 }

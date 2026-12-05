@@ -9,7 +9,7 @@ namespace HrmsH.Infrastructure.Documents;
 /// <summary>A4 purchase order to send to a supplier.</summary>
 public sealed class QuestPdfPurchaseOrderRenderer : IPurchaseOrderRenderer
 {
-    private const string Accent = "#405189";
+    private static string Accent => HmsDocument.Accent;
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("de-DE");
 
     static QuestPdfPurchaseOrderRenderer()
@@ -19,29 +19,17 @@ public sealed class QuestPdfPurchaseOrderRenderer : IPurchaseOrderRenderer
 
     private static string Money(decimal v) => v.ToString("N2", Culture) + " €";
 
-    public byte[] RenderPurchaseOrder(PurchaseOrderPrintModel m) =>
-        Document.Create(doc => doc.Page(page =>
+    public byte[] RenderPurchaseOrder(PurchaseOrderPrintModel m)
+    {
+        using var brand = HmsDocument.UseBrand(m.Header);
+        return Document.Create(doc => doc.Page(page =>
         {
             var o = m.Order;
             page.Size(PageSizes.A4);
             page.Margin(36);
             page.DefaultTextStyle(x => x.FontSize(10));
 
-            page.Header().BorderBottom(2).BorderColor(Accent).PaddingBottom(8).Row(row =>
-            {
-                row.RelativeItem().Column(c =>
-                {
-                    c.Item().Text(m.Header.HospitalName).FontSize(16).Bold().FontColor(Accent);
-                    if (!string.IsNullOrWhiteSpace(m.Header.FacilityName)) c.Item().Text(m.Header.FacilityName);
-                    if (!string.IsNullOrWhiteSpace(m.Header.HospitalAddress)) c.Item().Text(m.Header.HospitalAddress).FontSize(9).FontColor(Colors.Grey.Darken1);
-                });
-                row.ConstantItem(180).AlignRight().Column(c =>
-                {
-                    c.Item().AlignRight().Text("PURCHASE ORDER").FontSize(13).SemiBold();
-                    c.Item().AlignRight().Text(o.OrderNumber).FontSize(11);
-                    c.Item().AlignRight().Text($"Date {(o.OrderedAt ?? o.CreatedAt):dd.MM.yyyy}").FontSize(9).FontColor(Colors.Grey.Darken1);
-                });
-            });
+            page.Header().Element(c => HmsDocument.Header(c, m.Header, "PURCHASE ORDER", m.Order.OrderNumber, $"Date {(m.Order.OrderedAt ?? m.Order.CreatedAt):dd.MM.yyyy}"));
 
             page.Content().PaddingVertical(14).Column(col =>
             {
@@ -121,8 +109,7 @@ public sealed class QuestPdfPurchaseOrderRenderer : IPurchaseOrderRenderer
                 });
             });
 
-            page.Footer().BorderTop(0.5f).BorderColor(Colors.Grey.Lighten1).PaddingTop(4)
-                .Text($"Printed {m.PrintedAt:dd.MM.yyyy HH:mm}{(m.PrintedBy is null ? "" : " by " + m.PrintedBy)}")
-                .FontSize(8).FontColor(Colors.Grey.Darken1);
+            page.Footer().Element(c => HmsDocument.Footer(c, m.Header, m.PrintedAt, m.PrintedBy));
         })).GeneratePdf();
+    }
 }

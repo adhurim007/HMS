@@ -130,12 +130,10 @@ public sealed class GetDischargeLetterPdfQueryHandler : IRequestHandler<GetDisch
         var facility = await _db.Facilities.AsNoTracking().Where(f => f.Id == a.FacilityId).Select(f => new { f.Name, f.HospitalId }).FirstOrDefaultAsync(ct);
         facilityName = facility?.Name;
         hospitalId ??= facility?.HospitalId;
-        var hospital = hospitalId is int hid
-            ? await _db.Hospitals.AsNoTracking().Where(h => h.Id == hid).Select(h => new { h.Name, h.Address }).FirstOrDefaultAsync(ct)
-            : null;
+        var header = await DocumentBranding.LoadAsync(_db, hospitalId, facilityName, ct);
 
         var model = new DischargeLetterModel(
-            new DocumentHeader(hospital?.Name ?? "Hospital", hospital?.Address, facilityName),
+            header,
             new DocumentPatient(a.FullName, a.MedicalRecordNumber, a.Phone, a.DateOfBirth),
             a.Gender.ToString(),
             a.Id,

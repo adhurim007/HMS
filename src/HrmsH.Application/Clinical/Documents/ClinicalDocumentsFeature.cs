@@ -391,13 +391,11 @@ public sealed class GetClinicalDocumentPdfQueryHandler : IRequestHandler<GetClin
             .Select(x => new { x.FullName, x.MedicalRecordNumber, x.Phone, x.DateOfBirth, x.Gender, x.HospitalId }).FirstAsync(ct);
         var profile = await _db.DoctorProfiles.AsNoTracking().Where(d => d.StaffMemberId == doctorId)
             .Select(d => new { d.Specialty, d.LicenseNumber }).FirstOrDefaultAsync(ct);
-        var hospital = p.HospitalId is int hid
-            ? await _db.Hospitals.AsNoTracking().Where(h => h.Id == hid).Select(h => new { h.Name, h.Address }).FirstOrDefaultAsync(ct)
-            : null;
+        var header = await DocumentBranding.LoadAsync(_db, p.HospitalId, null, ct);
         var tz = _clock.LocalTimeZone;
 
         var model = new ClinicalDocumentPrintModel(
-            new DocumentHeader(hospital?.Name ?? "Hospital", hospital?.Address, null),
+            header,
             new DocumentPatient(p.FullName, p.MedicalRecordNumber, p.Phone, p.DateOfBirth),
             Tr.T(p.Gender), r.Kind, cert, referral, profile?.Specialty, profile?.LicenseNumber,
             _links.Verification(code),

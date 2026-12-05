@@ -355,15 +355,13 @@ public sealed class GetPrescriptionPdfQueryHandler : IRequestHandler<GetPrescrip
         string? facilityName = null;
         if (visit?.FacilityId is int fid)
             facilityName = await _db.Facilities.AsNoTracking().Where(f => f.Id == fid).Select(f => f.Name).FirstOrDefaultAsync(ct);
-        var hospital = p.Patient.HospitalId is int hid
-            ? await _db.Hospitals.AsNoTracking().Where(h => h.Id == hid).Select(h => new { h.Name, h.Address }).FirstOrDefaultAsync(ct)
-            : null;
+        var header = await DocumentBranding.LoadAsync(_db, p.Patient.HospitalId, facilityName, ct);
 
         var tz = _clock.LocalTimeZone;
         DateTime Local(DateTime d) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(d, DateTimeKind.Utc), tz);
 
         var model = new PrescriptionPrintModel(
-            new DocumentHeader(hospital?.Name ?? "Hospital", hospital?.Address, facilityName),
+            header,
             new DocumentPatient(p.Patient.FullName, p.Patient.MedicalRecordNumber, p.Patient.Phone, p.Patient.DateOfBirth),
             p.Id, Local(p.CreatedAt), p.Doctor, visit?.Diagnosis, p.Notes, p.Status, p.Items, Local(_clock.UtcNow), _user.UserName);
 

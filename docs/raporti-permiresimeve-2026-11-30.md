@@ -849,3 +849,18 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
 ### 23.4 Të tjera
 - `node_modules` në këtë kompjuter u përditësua në Angular 19 (`npm ci`), sipas `package-lock.json` të `main`.
 - Diagnozat ICD-10 kanë vetëm titull anglisht; përkthimi i katalogut mbetet hap më vete.
+
+## 24. Faza 17: pamja e përbashkët e PDF-ve me markën e spitalit, dhe ICD-10 në shqip
+
+- **Layout-i i përbashkët `HmsDocument`**, me kokë dhe footer të njëjtë për të gjitha PDF-të: faturën, kuponin, raportin e laboratorit, recetën, epikrizën, porosinë e blerjes, raportin mjekësor, referimin dhe raportet e qendrës.
+  - **Koka:** logoja (nëse është ngarkuar), emri i spitalit me ngjyrën e markës, objekti, adresa me qytetin, telefoni, email-i dhe faqja e internetit.
+  - **Footer-i:** teksti i spitalit, emri ligjor, NUI, NF, llogaria bankare, kush e printoi dhe "Faqe X / Y".
+  - **Ngjyra e markës** zbatohet edhe te tabelat dhe titujt. Ngjyrat e pavlefshme injorohen dhe përdoret blu-ja standarde.
+- **Burim i vetëm për të dhënat e markës:** `DocumentBranding` merr nga "Cilësimet e spitalit" të gjitha të dhënat që shfaqen në dokumente. Ndryshimi i logos ose i ngjyrës shfaqet menjëherë në çdo dokument.
+- Kodi i dyfishtë i kokës dhe footer-it u hoq nga 6 renderer-a (−105 rreshta).
+- Kur përdoruesi nuk ka spital të caktuar (SuperAdmin) dhe sistemi ka vetëm një spital, dokumentet dalin me markën e atij spitali.
+- **ICD-10 në shqip:** të 105 kodet e katalogut kanë tani titull shqip (`LocalTitle`). Titujt plotësohen kur niset API-ja, vetëm aty ku mungojnë, kështu që korrigjimet e administratorit nuk prishen.
+- **Verifikimi:**
+  - 124 teste, 3 të reja;
+  - në databazën lokale u vendosën ngjyra `#0f766e` dhe një logo demo; fatura, receta, raporti mjekësor dhe raporti i të ardhurave u kontrolluan vizualisht.
+- **Mbetet:** disa etiketa brenda PDF-ve ("INVOICE", "Patient", "Signature and stamp") janë ende anglisht te fatura, kuponi, raporti i laboratorit, receta, epikriza dhe porosia. Duhen kaluar te `Tr.T`, siç janë tashmë raporti mjekësor dhe referimi.

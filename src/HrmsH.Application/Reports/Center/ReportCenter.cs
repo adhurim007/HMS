@@ -153,10 +153,7 @@ internal static class ReportHeader
             facility = f?.Name;
             hospitalId ??= f?.HospitalId;
         }
-        var h = hospitalId is int hid
-            ? await db.Hospitals.AsNoTracking().Where(x => x.Id == hid).Select(x => new { x.Name, x.Address }).FirstOrDefaultAsync(ct)
-            : null;
-        return new DocumentHeader(h?.Name ?? "Hospital", h?.Address, facility);
+        return await DocumentBranding.LoadAsync(db, hospitalId, facility, ct);
     }
 }
 

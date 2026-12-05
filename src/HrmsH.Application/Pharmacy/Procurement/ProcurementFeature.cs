@@ -482,10 +482,11 @@ public sealed class GetPurchaseOrderPdfQueryHandler : IRequestHandler<GetPurchas
         var s = await _db.Suppliers.AsNoTracking().FirstAsync(x => x.Id == order.SupplierId, ct);
         var po = await _db.PurchaseOrders.AsNoTracking().Where(x => x.Id == r.Id).Select(x => x.FacilityId).FirstAsync(ct);
         var facility = await _db.Facilities.AsNoTracking().Where(f => f.Id == po)
-            .Select(f => new { f.Name, Hospital = f.Hospital.Name, f.Hospital.Address }).FirstOrDefaultAsync(ct);
+            .Select(f => new { f.Name, f.HospitalId }).FirstOrDefaultAsync(ct);
+        var header = await DocumentBranding.LoadAsync(_db, facility?.HospitalId, facility?.Name, ct);
 
         var model = new PurchaseOrderPrintModel(
-            new DocumentHeader(facility?.Hospital ?? "Hospital", facility?.Address, facility?.Name),
+            header,
             order,
             new SupplierDto(s.Id, s.Name, s.Code, s.ContactPerson, s.Phone, s.Email, s.Address, s.LeadTimeDays, s.IsActive),
             TimeZoneInfo.ConvertTimeFromUtc(_clock.UtcNow, _clock.LocalTimeZone),

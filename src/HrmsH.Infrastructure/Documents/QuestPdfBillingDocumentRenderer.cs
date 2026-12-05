@@ -15,7 +15,7 @@ namespace HrmsH.Infrastructure.Documents;
 public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer, ILabReportRenderer
 {
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("de-DE"); // 1.234,56 number format
-    private const string Accent = "#405189";
+    private static string Accent => HmsDocument.Accent;
 
     static QuestPdfBillingDocumentRenderer()
     {
@@ -24,8 +24,10 @@ public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer, 
 
     private static string Money(decimal value) => value.ToString("N2", Culture) + " €";
 
-    public byte[] RenderInvoice(InvoicePrintModel m) =>
-        Document.Create(doc => doc.Page(page =>
+    public byte[] RenderInvoice(InvoicePrintModel m)
+    {
+        using var brand = HmsDocument.UseBrand(m.Header);
+        return Document.Create(doc => doc.Page(page =>
         {
             page.Size(PageSizes.A4);
             page.Margin(36);
@@ -123,11 +125,14 @@ public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer, 
                 }
             });
 
-            page.Footer().Element(c => Footer(c, m.PrintedAt, m.PrintedBy));
+            page.Footer().Element(c => HmsDocument.Footer(c, m.Header, m.PrintedAt, m.PrintedBy));
         })).GeneratePdf();
+    }
 
-    public byte[] RenderPaymentReceipt(PaymentReceiptModel m) =>
-        Document.Create(doc => doc.Page(page =>
+    public byte[] RenderPaymentReceipt(PaymentReceiptModel m)
+    {
+        using var brand = HmsDocument.UseBrand(m.Header);
+        return Document.Create(doc => doc.Page(page =>
         {
             page.Size(PageSizes.A5);
             page.Margin(28);
@@ -171,11 +176,14 @@ public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer, 
                 });
             });
 
-            page.Footer().Element(c => Footer(c, m.PrintedAt, m.PrintedBy));
+            page.Footer().Element(c => HmsDocument.Footer(c, m.Header, m.PrintedAt, m.PrintedBy));
         })).GeneratePdf();
+    }
 
-    public byte[] RenderLabReport(LabReportModel m) =>
-        Document.Create(doc => doc.Page(page =>
+    public byte[] RenderLabReport(LabReportModel m)
+    {
+        using var brand = HmsDocument.UseBrand(m.Header);
+        return Document.Create(doc => doc.Page(page =>
         {
             page.Size(PageSizes.A4);
             page.Margin(36);
@@ -263,29 +271,12 @@ public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer, 
                 });
             });
 
-            page.Footer().Element(c => Footer(c, m.PrintedAt, m.PrintedBy));
+            page.Footer().Element(c => HmsDocument.Footer(c, m.Header, m.PrintedAt, m.PrintedBy));
         })).GeneratePdf();
-
-    private static void Header(IContainer container, DocumentHeader h, string title, string number, DateTime date)
-    {
-        container.BorderBottom(2).BorderColor(Accent).PaddingBottom(8).Row(row =>
-        {
-            row.RelativeItem().Column(c =>
-            {
-                c.Item().Text(h.HospitalName).FontSize(16).Bold().FontColor(Accent);
-                if (!string.IsNullOrWhiteSpace(h.FacilityName))
-                    c.Item().Text(h.FacilityName).FontSize(10);
-                if (!string.IsNullOrWhiteSpace(h.HospitalAddress))
-                    c.Item().Text(h.HospitalAddress).FontSize(9).FontColor(Colors.Grey.Darken1);
-            });
-            row.ConstantItem(170).AlignRight().Column(c =>
-            {
-                c.Item().AlignRight().Text(title).FontSize(13).SemiBold();
-                c.Item().AlignRight().Text(number).FontSize(11);
-                c.Item().AlignRight().Text(date.ToString("dd.MM.yyyy HH:mm")).FontSize(9).FontColor(Colors.Grey.Darken1);
-            });
-        });
     }
+
+    private static void Header(IContainer container, DocumentHeader h, string title, string number, DateTime date) =>
+        HmsDocument.Header(container, h, title, number, date.ToString("dd.MM.yyyy HH:mm"));
 
     private static void PatientBlock(IContainer container, DocumentPatient p, string extra)
     {
@@ -316,23 +307,6 @@ public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer, 
             }
             if (color is not null)
                 v.FontColor(color);
-        });
-    }
-
-    private static void Footer(IContainer container, DateTime printedAt, string? printedBy)
-    {
-        container.BorderTop(0.5f).BorderColor(Colors.Grey.Lighten1).PaddingTop(4).Row(r =>
-        {
-            r.RelativeItem().Text($"Printed {printedAt:dd.MM.yyyy HH:mm}{(printedBy is null ? "" : " by " + printedBy)}")
-                .FontSize(8).FontColor(Colors.Grey.Darken1);
-            r.ConstantItem(80).AlignRight().Text(t =>
-            {
-                t.DefaultTextStyle(x => x.FontSize(8).FontColor(Colors.Grey.Darken1));
-                t.Span("Page ");
-                t.CurrentPageNumber();
-                t.Span(" / ");
-                t.TotalPages();
-            });
         });
     }
 }

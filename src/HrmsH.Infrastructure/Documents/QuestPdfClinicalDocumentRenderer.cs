@@ -11,15 +11,17 @@ namespace HrmsH.Infrastructure.Documents;
 /// <summary>Medical certificate (raport mjekësor / pushim mjekësor) and referral letter, A4, in the request's language.</summary>
 public sealed class QuestPdfClinicalDocumentRenderer : IClinicalDocumentRenderer
 {
-    private const string Accent = "#405189";
+    private static string Accent => HmsDocument.Accent;
 
     static QuestPdfClinicalDocumentRenderer()
     {
         QuestPDF.Settings.License = LicenseType.Community;
     }
 
-    public byte[] Render(ClinicalDocumentPrintModel m) =>
-        Document.Create(doc => doc.Page(page =>
+    public byte[] Render(ClinicalDocumentPrintModel m)
+    {
+        using var brand = HmsDocument.UseBrand(m.Header);
+        return Document.Create(doc => doc.Page(page =>
         {
             page.Size(PageSizes.A4);
             page.Margin(40);
@@ -29,19 +31,7 @@ public sealed class QuestPdfClinicalDocumentRenderer : IClinicalDocumentRenderer
                 ? (CertificateTitle(m.Certificate!.Type), m.Certificate.Number, m.Certificate.Status == ClinicalDocumentStatus.Cancelled)
                 : (Tr.T("Referral letter"), m.Referral!.Number, m.Referral.Status == ReferralStatus.Cancelled);
 
-            page.Header().BorderBottom(2).BorderColor(Accent).PaddingBottom(8).Row(row =>
-            {
-                row.RelativeItem().Column(c =>
-                {
-                    c.Item().Text(m.Header.HospitalName).FontSize(15).Bold().FontColor(Accent);
-                    if (!string.IsNullOrWhiteSpace(m.Header.HospitalAddress)) c.Item().Text(m.Header.HospitalAddress).FontSize(9).FontColor(Colors.Grey.Darken1);
-                });
-                row.ConstantItem(170).AlignRight().Column(c =>
-                {
-                    c.Item().AlignRight().Text(number).SemiBold();
-                    c.Item().AlignRight().Text($"{Tr.T("Issued")}: {m.IssuedAtLocal:dd.MM.yyyy HH:mm}").FontSize(9).FontColor(Colors.Grey.Darken1);
-                });
-            });
+            page.Header().Element(c => HmsDocument.Header(c, m.Header, null, number, $"{Tr.T("Issued")}: {m.IssuedAtLocal:dd.MM.yyyy HH:mm}"));
 
             page.Content().PaddingVertical(18).Column(col =>
             {
@@ -88,22 +78,21 @@ public sealed class QuestPdfClinicalDocumentRenderer : IClinicalDocumentRenderer
                 });
             });
 
-            page.Footer().Column(f =>
+            page.Footer().Element(c => HmsDocument.Footer(c, m.Header, m.PrintedAt, m.PrintedBy, above: box =>
             {
                 var code = m.Certificate?.VerificationCode ?? m.Referral!.VerificationCode;
-                f.Item().Border(0.6f).BorderColor(Colors.Grey.Lighten1).Padding(6).Row(r =>
+                box.Border(0.6f).BorderColor(Colors.Grey.Lighten1).Padding(6).Row(r =>
                 {
-                    r.RelativeItem().Column(c =>
+                    r.RelativeItem().Column(c2 =>
                     {
-                        c.Item().Text(Tr.T("Verify this document")).FontSize(8).SemiBold();
-                        c.Item().Text(m.VerificationUrl).FontSize(8).FontColor(Accent);
+                        c2.Item().Text(Tr.T("Verify this document")).FontSize(8).SemiBold();
+                        c2.Item().Text(m.VerificationUrl).FontSize(8).FontColor(Accent);
                     });
                     r.ConstantItem(150).AlignRight().AlignMiddle().Text(code).FontSize(13).Bold().LetterSpacing(0.08f);
                 });
-                f.Item().PaddingTop(4).Text($"{Tr.T("Printed")} {m.PrintedAt:dd.MM.yyyy HH:mm}{(m.PrintedBy is null ? "" : " · " + m.PrintedBy)}")
-                    .FontSize(7).FontColor(Colors.Grey.Darken1);
-            });
+            }));
         })).GeneratePdf();
+    }
 
     private static string CertificateTitle(MedicalCertificateType t) => t switch
     {

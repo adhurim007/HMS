@@ -9,35 +9,23 @@ namespace HrmsH.Infrastructure.Documents;
 /// <summary>A4 discharge letter (epikriza). Shares the visual language of the other HMS documents.</summary>
 public sealed class QuestPdfDischargeLetterRenderer : IDischargeLetterRenderer
 {
-    private const string Accent = "#405189";
+    private static string Accent => HmsDocument.Accent;
 
     static QuestPdfDischargeLetterRenderer()
     {
         QuestPDF.Settings.License = LicenseType.Community;
     }
 
-    public byte[] RenderDischargeLetter(DischargeLetterModel m) =>
-        Document.Create(doc => doc.Page(page =>
+    public byte[] RenderDischargeLetter(DischargeLetterModel m)
+    {
+        using var brand = HmsDocument.UseBrand(m.Header);
+        return Document.Create(doc => doc.Page(page =>
         {
             page.Size(PageSizes.A4);
             page.Margin(36);
             page.DefaultTextStyle(x => x.FontSize(10));
 
-            page.Header().BorderBottom(2).BorderColor(Accent).PaddingBottom(8).Row(row =>
-            {
-                row.RelativeItem().Column(c =>
-                {
-                    c.Item().Text(m.Header.HospitalName).FontSize(16).Bold().FontColor(Accent);
-                    if (!string.IsNullOrWhiteSpace(m.Header.FacilityName)) c.Item().Text(m.Header.FacilityName);
-                    if (!string.IsNullOrWhiteSpace(m.Header.HospitalAddress)) c.Item().Text(m.Header.HospitalAddress).FontSize(9).FontColor(Colors.Grey.Darken1);
-                });
-                row.ConstantItem(190).AlignRight().Column(c =>
-                {
-                    c.Item().AlignRight().Text("DISCHARGE LETTER").FontSize(13).SemiBold();
-                    c.Item().AlignRight().Text("Epikriza").FontSize(10).Italic().FontColor(Colors.Grey.Darken1);
-                    c.Item().AlignRight().Text($"Admission #{m.AdmissionId}").FontSize(9);
-                });
-            });
+            page.Header().Element(c => HmsDocument.Header(c, m.Header, "DISCHARGE LETTER · Epikriza", $"Admission #{m.AdmissionId}", null));
 
             page.Content().PaddingVertical(12).Column(col =>
             {
@@ -153,20 +141,9 @@ public sealed class QuestPdfDischargeLetterRenderer : IDischargeLetterRenderer
                 });
             });
 
-            page.Footer().BorderTop(0.5f).BorderColor(Colors.Grey.Lighten1).PaddingTop(4).Row(r =>
-            {
-                r.RelativeItem().Text($"Printed {m.PrintedAt:dd.MM.yyyy HH:mm}{(m.PrintedBy is null ? "" : " by " + m.PrintedBy)}")
-                    .FontSize(8).FontColor(Colors.Grey.Darken1);
-                r.ConstantItem(80).AlignRight().Text(t =>
-                {
-                    t.DefaultTextStyle(x => x.FontSize(8).FontColor(Colors.Grey.Darken1));
-                    t.Span("Page ");
-                    t.CurrentPageNumber();
-                    t.Span(" / ");
-                    t.TotalPages();
-                });
-            });
+            page.Footer().Element(c => HmsDocument.Footer(c, m.Header, m.PrintedAt, m.PrintedBy));
         })).GeneratePdf();
+    }
 
     private static void Section(ColumnDescriptor col, string title, Action<ColumnDescriptor> body)
     {

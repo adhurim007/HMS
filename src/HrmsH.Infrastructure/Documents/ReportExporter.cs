@@ -16,7 +16,7 @@ namespace HrmsH.Infrastructure.Documents;
 /// </summary>
 public sealed class ReportExporter : IReportExporter
 {
-    private const string Accent = "#405189";
+    private static string Accent => HmsDocument.Accent;
     private static readonly CultureInfo Eu = CultureInfo.GetCultureInfo("de-DE");
 
     static ReportExporter()
@@ -26,27 +26,16 @@ public sealed class ReportExporter : IReportExporter
 
     // ───────────────────────────── PDF ─────────────────────────────
 
-    public byte[] ToPdf(ReportResult r, DocumentHeader header) =>
-        Document.Create(doc => doc.Page(page =>
+    public byte[] ToPdf(ReportResult r, DocumentHeader header)
+    {
+        using var brand = HmsDocument.UseBrand(header);
+        return Document.Create(doc => doc.Page(page =>
         {
             page.Size(r.Columns.Count > 6 ? PageSizes.A4.Landscape() : PageSizes.A4);
             page.Margin(28);
             page.DefaultTextStyle(x => x.FontSize(8.5f));
 
-            page.Header().BorderBottom(2).BorderColor(Accent).PaddingBottom(6).Row(row =>
-            {
-                row.RelativeItem().Column(c =>
-                {
-                    c.Item().Text(header.HospitalName).FontSize(13).Bold().FontColor(Accent);
-                    if (!string.IsNullOrWhiteSpace(header.FacilityName)) c.Item().Text(header.FacilityName);
-                    if (!string.IsNullOrWhiteSpace(header.HospitalAddress)) c.Item().Text(header.HospitalAddress).FontSize(8).FontColor(Colors.Grey.Darken1);
-                });
-                row.RelativeItem(2).AlignRight().Column(c =>
-                {
-                    c.Item().AlignRight().Text(r.Title).FontSize(13).SemiBold();
-                    if (!string.IsNullOrWhiteSpace(r.Subtitle)) c.Item().AlignRight().Text(r.Subtitle).FontSize(8.5f).FontColor(Colors.Grey.Darken1);
-                });
-            });
+            page.Header().Element(c => HmsDocument.Header(c, header, r.Title, r.Subtitle, null));
 
             page.Content().PaddingVertical(10).Column(col =>
             {
@@ -110,20 +99,9 @@ public sealed class ReportExporter : IReportExporter
                     col.Item().Text(r.Note).FontSize(7.5f).Italic().FontColor(Colors.Grey.Darken1);
             });
 
-            page.Footer().BorderTop(0.5f).BorderColor(Colors.Grey.Lighten1).PaddingTop(3).Row(row =>
-            {
-                row.RelativeItem().Text($"Generated {r.GeneratedAt:dd.MM.yyyy HH:mm}{(r.GeneratedBy is null ? "" : " by " + r.GeneratedBy)}")
-                    .FontSize(7).FontColor(Colors.Grey.Darken1);
-                row.ConstantItem(80).AlignRight().Text(t =>
-                {
-                    t.DefaultTextStyle(s => s.FontSize(7).FontColor(Colors.Grey.Darken1));
-                    t.Span("Page ");
-                    t.CurrentPageNumber();
-                    t.Span(" / ");
-                    t.TotalPages();
-                });
-            });
+            page.Footer().Element(c => HmsDocument.Footer(c, header, r.GeneratedAt, r.GeneratedBy));
         })).GeneratePdf();
+    }
 
     private static bool IsNumber(ReportColumn c) => c.Kind is not (ReportValueKind.Text or ReportValueKind.Date);
 

@@ -120,6 +120,13 @@ public static class IdentitySeeder
             await context.SaveChangesAsync();
         }
 
+        // Albanian titles for the seeded codes, only where none was set (an administrator's correction is kept).
+        var untitled = await context.Icd10Codes.Where(c => c.LocalTitle == null || c.LocalTitle == "").ToListAsync();
+        var filled = 0;
+        foreach (var code in untitled)
+            if (Icd10SeedSq.Titles.TryGetValue(code.Code, out var sq)) { code.LocalTitle = sq; filled++; }
+        if (filled > 0) await context.SaveChangesAsync();
+
         await EnsureMenuAsync(context, roleManager,
             name: "Purchase orders",
             menuKey: "menu.purchaseOrders",

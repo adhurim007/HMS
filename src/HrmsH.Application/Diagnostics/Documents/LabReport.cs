@@ -88,9 +88,7 @@ public sealed class GetLabReportPdfQueryHandler : IRequestHandler<GetLabReportPd
             facilityName = f?.Name;
             hospitalId ??= f?.HospitalId;
         }
-        var hospital = hospitalId is int hid
-            ? await _db.Hospitals.AsNoTracking().Where(h => h.Id == hid).Select(h => new { h.Name, h.Address }).FirstOrDefaultAsync(ct)
-            : null;
+        var header = await DocumentBranding.LoadAsync(_db, hospitalId, facilityName, ct);
 
         var tz = _clock.LocalTimeZone;
         DateTime Local(DateTime d) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(d, DateTimeKind.Utc), tz);
@@ -106,7 +104,7 @@ public sealed class GetLabReportPdfQueryHandler : IRequestHandler<GetLabReportPd
         var validated = order.Status is LaboratoryOrderStatus.Validated or LaboratoryOrderStatus.Delivered;
 
         var model = new LabReportModel(
-            new DocumentHeader(hospital?.Name ?? "Hospital", hospital?.Address, facilityName),
+            header,
             new DocumentPatient(patient.FullName, patient.MedicalRecordNumber, patient.Phone, patient.DateOfBirth),
             patient.Gender.ToString(),
             order.Id,
