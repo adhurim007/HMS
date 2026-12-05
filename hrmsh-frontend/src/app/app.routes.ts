@@ -362,6 +362,15 @@ export const routes: Routes = [
       import('./features/queue/queue-display.page').then((m) => m.QueueDisplayPage),
   },
   {
+    // Public check of printed certificates and referrals (no sign-in).
+    path: 'verify/:code',
+    loadComponent: () => import('./features/clinical-documents/verify.page').then((m) => m.VerifyDocumentPage),
+  },
+  {
+    path: 'verify',
+    loadComponent: () => import('./features/clinical-documents/verify.page').then((m) => m.VerifyDocumentPage),
+  },
+  {
     // Patient portal: own layout, Patient role only.
     path: 'portal/activate',
     loadComponent: () => import('./features/portal/portal-activate.page').then((m) => m.PortalActivatePage),

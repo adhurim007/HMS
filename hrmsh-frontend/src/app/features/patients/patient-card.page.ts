@@ -1,5 +1,7 @@
 import { PatientTimelineComponent } from './patient-timeline.component';
 import { PatientPortalAccessComponent } from './patient-portal-access.component';
+import { PatientDocumentsComponent } from './patient-documents.component';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { PatientVitalsComponent } from './patient-vitals.component';
 import { PatientInsuranceComponent } from '../insurance/patient-insurance.component';
 import { Component, OnInit } from '@angular/core';
@@ -19,7 +21,7 @@ import { AuthService } from '../../core/services/auth.service';
 
 @Component({
     selector: 'app-patient-card-page',
-    imports: [CommonModule, RouterLink, PatientTimelineComponent, PatientVitalsComponent, PatientInsuranceComponent, PatientPortalAccessComponent],
+    imports: [CommonModule, RouterLink, PatientTimelineComponent, PatientVitalsComponent, PatientInsuranceComponent, PatientPortalAccessComponent, PatientDocumentsComponent, TranslatePipe],
     templateUrl: './patient-card.page.html',
     styleUrl: './patient-card.page.scss'
 })
@@ -40,7 +42,7 @@ export class PatientCardPage implements OnInit {
   prescriptionsLoading = false;
 
   // UI state
-  activeTab: 'timeline' | 'vitals' | 'visits' | 'appointments' | 'prescriptions' | 'invoices' =
+  activeTab: 'timeline' | 'vitals' | 'visits' | 'appointments' | 'prescriptions' | 'invoices' | 'documents' =
     'timeline';
 
   error = '';
@@ -196,7 +198,7 @@ export class PatientCardPage implements OnInit {
       });
   }
 
-  setTab(tab: 'timeline' | 'vitals' | 'visits' | 'appointments' | 'prescriptions' | 'invoices'): void {
+  setTab(tab: 'timeline' | 'vitals' | 'visits' | 'appointments' | 'prescriptions' | 'invoices' | 'documents'): void {
     this.activeTab = tab;
   }
 

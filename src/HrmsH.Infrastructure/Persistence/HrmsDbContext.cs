@@ -62,6 +62,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<InvoiceItem> InvoiceItems => Set<InvoiceItem>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<PatientPortalInvitation> PatientPortalInvitations => Set<PatientPortalInvitation>();
+    public DbSet<HrmsH.Domain.Clinical.MedicalCertificate> MedicalCertificates => Set<HrmsH.Domain.Clinical.MedicalCertificate>();
+    public DbSet<HrmsH.Domain.Clinical.Referral> Referrals => Set<HrmsH.Domain.Clinical.Referral>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
     public DbSet<HrmsH.Domain.Messaging.OutboundMessage> OutboundMessages => Set<HrmsH.Domain.Messaging.OutboundMessage>();
@@ -130,6 +132,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
 
         ConfigureHospitalScope(builder);
         ConfigurePatientPortal(builder);
+        ConfigureClinicalDocuments(builder);
     }
 
     /// <summary>
@@ -142,6 +145,44 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
         _currentUser is null || _currentUser.UserId is null || _currentUser.IsSuperAdmin
             ? null
             : _currentUser.HospitalId ?? -1;
+
+    /// <summary>Medical certificates and referral letters (hospital-scoped through the patient).</summary>
+    private void ConfigureClinicalDocuments(ModelBuilder builder)
+    {
+        builder.Entity<HrmsH.Domain.Clinical.MedicalCertificate>(c =>
+        {
+            c.Property(x => x.Number).HasMaxLength(30).IsRequired();
+            c.Property(x => x.VerificationCode).HasMaxLength(20).IsRequired();
+            c.Property(x => x.DiagnosisCode).HasMaxLength(10);
+            c.Property(x => x.Diagnosis).HasMaxLength(500);
+            c.Property(x => x.Recommendation).HasMaxLength(1000);
+            c.Property(x => x.CancelReason).HasMaxLength(500);
+            c.HasIndex(x => x.VerificationCode).IsUnique();
+            c.HasIndex(x => new { x.PatientId, x.IssuedAt });
+            c.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+            c.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(p => p.Id == x.PatientId && p.HospitalId == HospitalScope)));
+        });
+        builder.Entity<HrmsH.Domain.Clinical.Referral>(r =>
+        {
+            r.Property(x => x.Number).HasMaxLength(30).IsRequired();
+            r.Property(x => x.VerificationCode).HasMaxLength(20).IsRequired();
+            r.Property(x => x.ToSpecialty).HasMaxLength(200).IsRequired();
+            r.Property(x => x.ToInstitution).HasMaxLength(300);
+            r.Property(x => x.ToDoctor).HasMaxLength(200);
+            r.Property(x => x.Reason).HasMaxLength(2000).IsRequired();
+            r.Property(x => x.ClinicalSummary).HasMaxLength(4000);
+            r.Property(x => x.DiagnosisCode).HasMaxLength(10);
+            r.Property(x => x.Diagnosis).HasMaxLength(500);
+            r.Property(x => x.StatusNote).HasMaxLength(1000);
+            r.HasIndex(x => x.VerificationCode).IsUnique();
+            r.HasIndex(x => new { x.PatientId, x.IssuedAt });
+            r.HasIndex(x => new { x.Status, x.IssuedAt });
+            r.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+            r.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(p => p.Id == x.PatientId && p.HospitalId == HospitalScope)));
+        });
+    }
 
     /// <summary>Patient-portal accounts and invitations.</summary>
     private void ConfigurePatientPortal(ModelBuilder builder)

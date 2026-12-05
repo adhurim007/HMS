@@ -807,3 +807,45 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
 - **Migrimi i ri:** `PatientPortal` (kolona `PatientId` te përdoruesit, tabela `PatientPortalInvitations`). Përfshihet te skripti idempotent `migrate-*.sql` (tani `migrate-2026-12-03.sql`, me migrimet deri te `HospitalSettings`).
 - **Verifikimi:** 109 teste (5 të reja). Në SQL Server: ftesa, aktivizimi (data e gabuar refuzohet, kodi nuk ripërdoret), token-i me `patient_id`, 403 në API-të e stafit, PDF e vet 200 / e huaj 404, profili, revokimi (hyrja bllokohet). Rezervimi u testua vetëm me teste, sepse në preview nuk ka mjekë me orar dhe objekt të caktuar. Faqet nuk u panë në browser.
 - **Mbetet:** revokimi nuk e ndërpret token-in aktual (vlen deri në 8 orë); konfirmimi nga recepsioni i termineve "Booked online" bëhet nga faqja ekzistuese e termineve.
+
+## 23. Faza 16: databaza lokale, të dhënat demo, raporti mjekësor dhe referimet (5.12.2026)
+
+### 23.1 Databaza lokale
+- Projekti punon tani edhe me databazë në kompjuterin lokal (`.\SQLEXPRESS02`, databaza `HRMSH`), e krijuar me të 38 migrimet. Lidhja ruhet në user-secrets; lidhja me serverin e punës ruhet te `ConnectionStrings:WorkServer`.
+- `HrmsDbContextFactory`, që përdoret nga `dotnet ef`, kishte të shkruar fiks serverin e kompjuterit të punës. Tani lexon të njëjtin konfigurim si API-ja.
+
+### 23.2 Të dhënat demo
+- Komanda e re `dotnet run --project src/HrmsH.Api -- --seed-demo` mbush një spital bosh me të dhëna realiste:
+  - 5 departamente, 6 mjekë me orar dhe 6 punonjës të tjerë, të gjithë me llogari hyrjeje (`dr.arben@demo.hrmsh`, `recepsioni@demo.hrmsh`, `farmacia@demo.hrmsh` etj.). Fjalëkalimi merret nga `Seed:DemoPassword` në user-secrets;
+  - 12 shërbime, 10 analiza laboratori, 12 barna me seri (disa me stok të ulët, disa që skadojnë), 2 furnitorë dhe 2 sigurues me plane;
+  - 60 pacientë (10 fëmijë), me termine për 60 ditët e kaluara dhe 14 ditët e ardhshme, vizita me diagnoza ICD-10, vitale, analiza me rezultate, receta, fatura dhe pagesa, si dhe polica sigurimi;
+  - 2 reparte me 16 shtretër dhe 12 shtrime.
+- Komanda nuk ekzekutohet nëse spitali ka tashmë pacientë. Të dhënat dalin gjithmonë të njëjta, sepse gjenerohen nga një "seed" fiks.
+- Në databazën lokale u krijuan: 781 vizita dhe fatura (33.590 €), 190 porosi laboratori dhe 395 receta.
+
+### 23.3 Raporti mjekësor dhe letra e referimit (P1 nga plani)
+- **Raporti mjekësor** ka katër lloje: pushim mjekësor, vërtetim aftësie, arsyetim për shkollë dhe raport i përgjithshëm. Ka:
+  - numër `RM-2026-00001`, periudhë, diagnozë ICD-10 dhe rekomandim;
+  - diagnozë që **nuk printohet**, përveç se kur pacienti pajtohet;
+  - kufij: pushimi mjekësor zgjat më së shumti 30 ditë dhe mund të fillojë më së shumti 3 ditë më parë;
+  - anulim me arsye.
+- **Letra e referimit** përmban specialitetin, institucionin, urgjencën (e zakonshme, urgjente ose emergjente), arsyen, përmbledhjen klinike dhe diagnozën. Ndiqet deri në fund: termini te specialisti, gjetjet e kthyera, ose tërheqja (me arsye).
+- **Kush çfarë bën:**
+  - vetëm mjekët lëshojnë dokumentet;
+  - mjeku i anulon ose i ndjek vetëm dokumentet e veta;
+  - recepsioni i printon dokumentet dhe shënon terminin e referimit.
+- **PDF** në gjuhën e kërkesës (shqip si parazgjedhje), me kokën e spitalit, vendin për nënshkrim dhe vulë, dhe **kodin e verifikimit**.
+- **Verifikimi publik** në `/verify/KODI`, pa hyrje: punëdhënësi, shkolla ose klinika tjetër sheh nëse dokumenti është i vlefshëm, periudhën, mjekun dhe vetëm inicialet dhe vitin e lindjes së pacientit. Asnjë të dhënë mjekësore nuk shfaqet. Kërkesat kanë kufi (rate limit).
+- Te kartela e pacientit u shtua skeda **Dokumentet**, me format në drawer, sipas dizajnit të ri dhe me tekstet shqip/anglisht.
+- **Migrimi i ri:** `ClinicalDocuments`.
+- **Verifikimi:** 121 teste (4 të reja). Në SQL Server lokal:
+  - u lëshuan RM-2026-00001 dhe REF-2026-00001;
+  - kërkesa për pushim 40-ditor u refuzua;
+  - recepsioni mori 403 kur provoi të lëshojë raport, por e caktoi terminin e referimit;
+  - verifikimi publik doli "I vlefshëm" / "A.O.";
+  - PDF-të u kontrolluan vizualisht.
+- **Faqet nuk u panë në browser.**
+
+### 23.4 Të tjera
+- `node_modules` në këtë kompjuter u përditësua në Angular 19 (`npm ci`), sipas `package-lock.json` të `main`.
+- Diagnozat ICD-10 kanë vetëm titull anglisht; përkthimi i katalogut mbetet hap më vete.

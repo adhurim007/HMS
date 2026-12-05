@@ -4801,3 +4801,132 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205194647_ClinicalDocuments'
+)
+BEGIN
+    CREATE TABLE [MedicalCertificates] (
+        [Id] int NOT NULL IDENTITY,
+        [Number] nvarchar(30) NOT NULL,
+        [PatientId] int NOT NULL,
+        [VisitId] int NULL,
+        [DoctorId] int NOT NULL,
+        [Type] int NOT NULL,
+        [IssuedAt] datetime2 NOT NULL,
+        [ValidFrom] datetime2 NOT NULL,
+        [ValidTo] datetime2 NULL,
+        [DiagnosisCode] nvarchar(10) NULL,
+        [Diagnosis] nvarchar(500) NULL,
+        [ShowDiagnosis] bit NOT NULL,
+        [Recommendation] nvarchar(1000) NULL,
+        [Status] int NOT NULL,
+        [CancelReason] nvarchar(500) NULL,
+        [VerificationCode] nvarchar(20) NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_MedicalCertificates] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_MedicalCertificates_Patients_PatientId] FOREIGN KEY ([PatientId]) REFERENCES [Patients] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205194647_ClinicalDocuments'
+)
+BEGIN
+    CREATE TABLE [Referrals] (
+        [Id] int NOT NULL IDENTITY,
+        [Number] nvarchar(30) NOT NULL,
+        [PatientId] int NOT NULL,
+        [VisitId] int NULL,
+        [DoctorId] int NOT NULL,
+        [ToSpecialty] nvarchar(200) NOT NULL,
+        [ToInstitution] nvarchar(300) NULL,
+        [ToDoctor] nvarchar(200) NULL,
+        [Urgency] int NOT NULL,
+        [Reason] nvarchar(2000) NOT NULL,
+        [ClinicalSummary] nvarchar(4000) NULL,
+        [DiagnosisCode] nvarchar(10) NULL,
+        [Diagnosis] nvarchar(500) NULL,
+        [IssuedAt] datetime2 NOT NULL,
+        [Status] int NOT NULL,
+        [StatusChangedAt] datetime2 NULL,
+        [StatusNote] nvarchar(1000) NULL,
+        [VerificationCode] nvarchar(20) NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_Referrals] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_Referrals_Patients_PatientId] FOREIGN KEY ([PatientId]) REFERENCES [Patients] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205194647_ClinicalDocuments'
+)
+BEGIN
+    CREATE INDEX [IX_MedicalCertificates_PatientId_IssuedAt] ON [MedicalCertificates] ([PatientId], [IssuedAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205194647_ClinicalDocuments'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_MedicalCertificates_VerificationCode] ON [MedicalCertificates] ([VerificationCode]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205194647_ClinicalDocuments'
+)
+BEGIN
+    CREATE INDEX [IX_Referrals_PatientId_IssuedAt] ON [Referrals] ([PatientId], [IssuedAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205194647_ClinicalDocuments'
+)
+BEGIN
+    CREATE INDEX [IX_Referrals_Status_IssuedAt] ON [Referrals] ([Status], [IssuedAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205194647_ClinicalDocuments'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Referrals_VerificationCode] ON [Referrals] ([VerificationCode]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205194647_ClinicalDocuments'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261205194647_ClinicalDocuments', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

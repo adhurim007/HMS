@@ -172,6 +172,13 @@ if (app.Environment.IsDevelopment())
 
 await HrmsH.Infrastructure.Identity.IdentitySeeder.SeedAsync(app.Services);
 
+// Demo data for local testing: dotnet run --project src/HrmsH.Api -- --seed-demo  (fills an empty hospital, then exits)
+if (args.Contains("--seed-demo"))
+{
+    await HrmsH.Infrastructure.Demo.DemoDataSeeder.SeedAsync(app.Services);
+    return;
+}
+
 app.UseMiddleware<HrmsH.Api.Middlewares.SecurityHeadersMiddleware>();
 
 if (!app.Environment.IsDevelopment())
