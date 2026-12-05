@@ -33,6 +33,7 @@ public sealed class PrescriptionDto
     public int? DoctorId { get; init; }
     public string? Notes { get; init; }
     public PrescriptionStatus Status { get; init; }
+    public string? AllergyOverrideReason { get; init; }
     public IReadOnlyList<PrescriptionItemDto> Items { get; init; } = [];
 }
 
@@ -60,6 +61,7 @@ internal static class Rx
         DoctorId = p.DoctorId,
         Notes = p.Notes,
         Status = p.Status,
+        AllergyOverrideReason = p.AllergyOverrideReason,
         Items = p.Items.OrderBy(i => i.Id).Select(i => new PrescriptionItemDto
         {
             Id = i.Id,
@@ -142,7 +144,8 @@ public sealed class GetPrescriptionByVisitQueryHandler : IRequestHandler<GetPres
 
 public sealed record PrescriptionItemInput(int ProductId, string? Dosage, string? Frequency, string? Duration, int Quantity, string? Instructions);
 
-public sealed record UpsertPrescriptionCommand(int VisitId, string? Notes, IReadOnlyList<PrescriptionItemInput> Items) : IRequest<PrescriptionDto>;
+/// <param name="AllergyOverrideReason">Required when a medicine conflicts with the patient's allergies; kept on the prescription.</param>
+public sealed record UpsertPrescriptionCommand(int VisitId, string? Notes, IReadOnlyList<PrescriptionItemInput> Items, string? AllergyOverrideReason = null) : IRequest<PrescriptionDto>;
 
 public sealed class UpsertPrescriptionCommandValidator : AbstractValidator<UpsertPrescriptionCommand>
 {
@@ -206,6 +209,12 @@ public sealed class UpsertPrescriptionCommandHandler : IRequestHandler<UpsertPre
                 ? "This prescription has already been dispensed and can no longer be changed."
                 : "This prescription is cancelled and can no longer be changed.");
         }
+
+        // Allergy safety check: a conflict needs a stated reason before the prescription is saved.
+        var conflicts = await HrmsH.Application.Clinical.Allergies.AllergyCheck.ForProductsAsync(_db, visit.PatientId, productIds, ct);
+        if (conflicts.Count > 0 && string.IsNullOrWhiteSpace(r.AllergyOverrideReason))
+            throw new HrmsH.Application.Clinical.Allergies.AllergyConflictException(conflicts);
+        entity.AllergyOverrideReason = conflicts.Count > 0 ? r.AllergyOverrideReason!.Trim() : null;
 
         entity.Notes = Rx.Clean(r.Notes);
         _db.PrescriptionItems.RemoveRange(entity.Items);

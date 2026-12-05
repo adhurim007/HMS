@@ -5,6 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime } from 'rxjs';
 import { PdfService } from '../../core/services/pdf.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { AllergiesService, AllergyConflict } from '../allergies/allergies.api';
+import { AllergyWarningsComponent } from '../allergies/allergy-warnings.component';
 import {
   PrescriptionDto,
   PrescriptionListItemDto,
@@ -13,7 +15,7 @@ import { VisitPrescriptionService } from '../visits/visit-prescription.service';
 
 @Component({
     selector: 'app-prescriptions-page',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, AllergyWarningsComponent],
     templateUrl: './prescriptions.page.html',
     styleUrl: './prescriptions.page.scss'
 })
@@ -48,6 +50,8 @@ export class PrescriptionsPage implements OnInit {
   /** Quantity to hand out per prescription line (defaults to the prescribed quantity). */
   dispenseQty: Record<number, number> = {};
   notice = '';
+  allergyConflicts: AllergyConflict[] = [];
+  private readonly allergies = inject(AllergiesService);
 
   private readonly search$ = new Subject<void>();
   private readonly destroyRef = inject(DestroyRef);
@@ -128,6 +132,9 @@ export class PrescriptionsPage implements OnInit {
       next: (dto) => {
         this.printLoading = false;
         this.selectedDetails = dto;
+        this.allergyConflicts = [];
+        const ids = (dto?.items ?? []).map((i) => i.productId);
+        if (dto && ids.length) this.allergies.check(dto.patientId, ids).subscribe({ next: (c) => (this.allergyConflicts = c), error: () => {} });
         this.dispenseQty = Object.fromEntries((dto?.items ?? []).map((i) => [i.id, i.quantity]));
       },
       error: () => {

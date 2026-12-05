@@ -18,6 +18,9 @@ public class Prescription : BaseEntity
     public string? Notes { get; set; }
     public PrescriptionStatus Status { get; set; } = PrescriptionStatus.Draft;
 
+    /// <summary>Why the prescriber went ahead despite an allergy warning (required when there was one).</summary>
+    public string? AllergyOverrideReason { get; set; }
+
     public ICollection<PrescriptionItem> Items { get; set; } = new List<PrescriptionItem>();
 }
 

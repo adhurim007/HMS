@@ -241,6 +241,15 @@ public static class DemoDataSeeder
         }
         db.Patients.AddRange(patients);
         await db.SaveChangesAsync();
+        // Structured allergies (the free-text field stays for older records).
+        foreach (var p in patients.Where(p => p.Allergies is not null))
+            db.PatientAllergies.Add(p.Allergies switch
+            {
+                "Penicilinë" => new PatientAllergy { PatientId = p.Id, Substance = "Penicilinë", Category = AllergyCategory.Medication, Severity = AllergySeverity.LifeThreatening, Reaction = "Anafilaksi", RecordedAt = DateTime.UtcNow, RecordedByName = "demo" },
+                "Aspirinë" => new PatientAllergy { PatientId = p.Id, Substance = "Aspirinë", Category = AllergyCategory.Medication, Severity = AllergySeverity.Moderate, Reaction = "Urtikarie", RecordedAt = DateTime.UtcNow, RecordedByName = "demo" },
+                "Polen" => new PatientAllergy { PatientId = p.Id, Substance = "Polen", Category = AllergyCategory.Environmental, Severity = AllergySeverity.Mild, Reaction = "Rinit alergjik", RecordedAt = DateTime.UtcNow, RecordedByName = "demo" },
+                _ => new PatientAllergy { PatientId = p.Id, Substance = p.Allergies!, Category = AllergyCategory.Other, Severity = AllergySeverity.Moderate, RecordedAt = DateTime.UtcNow, RecordedByName = "demo" },
+            });
         foreach (var p in patients.Where((_, i) => i % 5 == 0))
             db.PatientInsurances.Add(new PatientInsurance
             {

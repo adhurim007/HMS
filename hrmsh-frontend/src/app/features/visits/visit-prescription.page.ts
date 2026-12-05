@@ -1,4 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl } from '@angular/forms';
+import { debounceTime } from 'rxjs';
+import { AllergiesService, AllergyConflict, allergyConflictsFrom } from '../allergies/allergies.api';
+import { AllergyWarningsComponent } from '../allergies/allergy-warnings.component';
 import { CommonModule } from '@angular/common';
 import {
   FormArray,
@@ -22,7 +27,7 @@ import {
 
 @Component({
     selector: 'app-visit-prescription-page',
-    imports: [CommonModule, ReactiveFormsModule, RouterLink],
+    imports: [CommonModule, ReactiveFormsModule, RouterLink, AllergyWarningsComponent],
     templateUrl: './visit-prescription.page.html',
     styleUrl: './visit-prescription.page.scss'
 })
@@ -52,6 +57,12 @@ export class VisitPrescriptionPage implements OnInit {
     return this.form.get('items') as FormArray<FormGroup>;
   }
 
+  /** Allergy warnings for the medicines in the form (checked while typing, and again by the server on save). */
+  allergyConflicts: AllergyConflict[] = [];
+  readonly allergyReason = new FormControl('', { nonNullable: true });
+  private readonly allergies = inject(AllergiesService);
+  private readonly destroyRef = inject(DestroyRef);
+
   constructor(
     private readonly route: ActivatedRoute,
     private readonly router: Router,
@@ -63,6 +74,7 @@ export class VisitPrescriptionPage implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.form.valueChanges.pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.checkAllergies());
     const idParam = this.route.snapshot.paramMap.get('id');
     if (!idParam) {
       this.router.navigate(['/visits']);
@@ -209,6 +221,16 @@ export class VisitPrescriptionPage implements OnInit {
     this.itemsArray.removeAt(index);
   }
 
+  private checkAllergies(): void {
+    const patientId = this.visit?.patientId;
+    const ids = [...new Set(this.itemsArray.controls.map((c) => Number(c.value?.productId)).filter((x) => x > 0))];
+    if (!patientId || ids.length === 0) {
+      this.allergyConflicts = [];
+      return;
+    }
+    this.allergies.check(patientId, ids).subscribe({ next: (c) => (this.allergyConflicts = c), error: () => {} });
+  }
+
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -229,6 +251,11 @@ export class VisitPrescriptionPage implements OnInit {
           instructions: i.instructions || null,
         })) ?? [];
 
+    if (this.allergyConflicts.length > 0 && !this.allergyReason.value.trim()) {
+      this.error = 'Write why you prescribe despite the allergy warning, or remove the medicine.';
+      return;
+    }
+
     this.saving = true;
     this.error = '';
 
@@ -237,6 +264,7 @@ export class VisitPrescriptionPage implements OnInit {
         visitId: this.visitId,
         notes: v.notes || null,
         items,
+        allergyOverrideReason: this.allergyConflicts.length > 0 ? this.allergyReason.value.trim() : null,
       })
       .subscribe({
         next: () => {
@@ -245,6 +273,13 @@ export class VisitPrescriptionPage implements OnInit {
         },
         error: (err) => {
           this.saving = false;
+          const conflicts = allergyConflictsFrom(err);
+          if (conflicts) {
+            // The server found an allergy conflict the live check missed: show it and ask for a reason.
+            this.allergyConflicts = conflicts;
+            this.error = err?.error?.message ?? '';
+            return;
+          }
           this.error =
             err?.error?.message ??
             err?.message ??

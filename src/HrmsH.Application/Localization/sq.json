@@ -253,5 +253,17 @@
   "URGENT – please see the patient as soon as possible.": "URGJENTE – ju lutem shiheni pacientin sa më shpejt.",
   "Reason for referral": "Arsyeja e referimit",
   "Clinical summary and therapy so far": "Përmbledhja klinike dhe terapia deri tani",
-  "Please send your findings back to the referring doctor.": "Ju lutemi ia ktheni gjetjet mjekut që e ka referuar pacientin."
+  "Please send your findings back to the referring doctor.": "Ju lutemi ia ktheni gjetjet mjekut që e ka referuar pacientin.",
+  "This prescription conflicts with the patient's allergies. Confirm with a reason to continue.": "Kjo recetë bie ndesh me alergjitë e pacientit. Konfirmoni me një arsye për të vazhduar.",
+  "same substance": "e njëjta substancë",
+  "same drug class": "e njëjta grup barnash",
+  "possible cross-reactivity": "reaksion i mundshëm i kryqëzuar",
+  "{0} – allergy to {1} ({2}), {3}": "{0} – alergji ndaj {1} ({2}), {3}",
+  "Mild": "E lehtë",
+  "Moderate": "Mesatare",
+  "Severe": "E rëndë",
+  "LifeThreatening": "Rrezikon jetën (anafilaksi)",
+  "Allergy not found.": "Alergjia nuk u gjet.",
+  "Write the substance the patient is allergic to.": "Shkruani substancën ndaj së cilës pacienti është alergjik.",
+  "{0} is already on the allergy list.": "{0} është tashmë në listën e alergjive."
 }

@@ -32,6 +32,8 @@ public sealed class PrescriptionsController : ControllerBase
         public int VisitId { get; init; }
         public string? Notes { get; init; }
         public IReadOnlyList<PrescriptionItemRequest> Items { get; init; } = [];
+        /// <summary>Why the doctor prescribes despite an allergy warning.</summary>
+        public string? AllergyOverrideReason { get; init; }
     }
 
     public sealed class DispensePrescriptionRequest
@@ -71,7 +73,8 @@ public sealed class PrescriptionsController : ControllerBase
     {
         var dto = await _mediator.Send(new UpsertPrescriptionCommand(
             request.VisitId, request.Notes,
-            (request.Items ?? []).Select(i => new PrescriptionItemInput(i.ProductId, i.Dosage, i.Frequency, i.Duration, i.Quantity, i.Instructions)).ToList()), ct);
+            (request.Items ?? []).Select(i => new PrescriptionItemInput(i.ProductId, i.Dosage, i.Frequency, i.Duration, i.Quantity, i.Instructions)).ToList(),
+            request.AllergyOverrideReason), ct);
         return Ok(ApiResponse<PrescriptionDto>.Ok(dto));
     }
 

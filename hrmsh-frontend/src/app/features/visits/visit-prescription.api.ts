@@ -17,6 +17,8 @@ export interface PrescriptionDto {
   notes?: string | null;
   status: number;
   items: PrescriptionItemDto[];
+  /** Why the doctor prescribed despite an allergy warning. */
+  allergyOverrideReason?: string | null;
 }
 
 export interface PrescriptionListItemDto {

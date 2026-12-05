@@ -64,6 +64,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<PatientPortalInvitation> PatientPortalInvitations => Set<PatientPortalInvitation>();
     public DbSet<HrmsH.Domain.Clinical.MedicalCertificate> MedicalCertificates => Set<HrmsH.Domain.Clinical.MedicalCertificate>();
     public DbSet<HrmsH.Domain.Clinical.Referral> Referrals => Set<HrmsH.Domain.Clinical.Referral>();
+    public DbSet<HrmsH.Domain.Clinical.PatientAllergy> PatientAllergies => Set<HrmsH.Domain.Clinical.PatientAllergy>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
     public DbSet<HrmsH.Domain.Messaging.OutboundMessage> OutboundMessages => Set<HrmsH.Domain.Messaging.OutboundMessage>();
@@ -149,6 +150,19 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     /// <summary>Medical certificates and referral letters (hospital-scoped through the patient).</summary>
     private void ConfigureClinicalDocuments(ModelBuilder builder)
     {
+        builder.Entity<HrmsH.Domain.Clinical.PatientAllergy>(a =>
+        {
+            a.Property(x => x.Substance).HasMaxLength(200).IsRequired();
+            a.Property(x => x.Reaction).HasMaxLength(500);
+            a.Property(x => x.Notes).HasMaxLength(1000);
+            a.Property(x => x.RecordedByName).HasMaxLength(256);
+            a.HasIndex(x => new { x.PatientId, x.IsActive });
+            a.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+            a.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(p => p.Id == x.PatientId && p.HospitalId == HospitalScope)));
+        });
+        builder.Entity<Prescription>().Property(x => x.AllergyOverrideReason).HasMaxLength(500);
+
         builder.Entity<HrmsH.Domain.Clinical.MedicalCertificate>(c =>
         {
             c.Property(x => x.Number).HasMaxLength(30).IsRequired();

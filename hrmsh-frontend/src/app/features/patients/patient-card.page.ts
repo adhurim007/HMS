@@ -1,6 +1,7 @@
 import { PatientTimelineComponent } from './patient-timeline.component';
 import { PatientPortalAccessComponent } from './patient-portal-access.component';
 import { PatientDocumentsComponent } from './patient-documents.component';
+import { PatientAllergiesComponent } from '../allergies/patient-allergies.component';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { PatientVitalsComponent } from './patient-vitals.component';
 import { PatientInsuranceComponent } from '../insurance/patient-insurance.component';
@@ -21,7 +22,7 @@ import { AuthService } from '../../core/services/auth.service';
 
 @Component({
     selector: 'app-patient-card-page',
-    imports: [CommonModule, RouterLink, PatientTimelineComponent, PatientVitalsComponent, PatientInsuranceComponent, PatientPortalAccessComponent, PatientDocumentsComponent, TranslatePipe],
+    imports: [CommonModule, RouterLink, PatientTimelineComponent, PatientVitalsComponent, PatientInsuranceComponent, PatientPortalAccessComponent, PatientDocumentsComponent, PatientAllergiesComponent, TranslatePipe],
     templateUrl: './patient-card.page.html',
     styleUrl: './patient-card.page.scss'
 })

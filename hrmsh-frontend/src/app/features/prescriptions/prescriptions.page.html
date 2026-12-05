@@ -207,6 +207,7 @@
           </div>
         </div>
         <div *ngIf="!printLoading && selected && selectedDetails">
+          <app-allergy-warnings [conflicts]="allergyConflicts" [overrideReason]="selectedDetails.allergyOverrideReason" />
           <div class="mb-3 text-center">
             <h4 class="mb-0">Prescription</h4>
             <small class="text-muted">

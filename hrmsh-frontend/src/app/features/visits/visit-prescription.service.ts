@@ -58,6 +58,8 @@ export class VisitPrescriptionService {
       quantity: number;
       instructions?: string | null;
     }[];
+    /** Why the doctor prescribes despite an allergy warning. */
+    allergyOverrideReason?: string | null;
   }): Observable<PrescriptionDto> {
     return this.api
       .post<{ success: boolean; data: PrescriptionDto }>(

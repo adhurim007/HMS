@@ -45,6 +45,11 @@ public sealed class ExceptionHandlingMiddleware
             await WriteError(context, HttpStatusCode.Conflict,
                 T("The record was changed by another user. Reload and try again."));
         }
+        catch (HrmsH.Application.Clinical.Allergies.AllergyConflictException ex)
+        {
+            // 409 with the individual warnings, so the screen can list them and ask for a reason.
+            await WriteError(context, HttpStatusCode.Conflict, T(ex.Message), new { allergyConflicts = ex.Conflicts });
+        }
         catch (InvalidOperationException ex)
         {
             await WriteError(context, HttpStatusCode.Conflict, T(ex.Message));

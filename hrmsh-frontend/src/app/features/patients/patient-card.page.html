@@ -90,6 +90,7 @@
       </ng-template>
     </div>
     @if (patientId) {
+      <app-patient-allergies [patientId]="patientId" [legacy]="patient?.allergies" />
       <app-patient-insurance [patientId]="patientId"></app-patient-insurance>
     }
   </div>
