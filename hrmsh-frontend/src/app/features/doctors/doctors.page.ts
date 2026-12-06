@@ -53,7 +53,7 @@ export class DoctorsPage implements OnInit {
     isActive: [true],
     minVisitDurationMinutes: [
       30,
-      [Validators.required, Validators.min(1), Validators.max(720)],
+      [Validators.required, Validators.min(5), Validators.max(240)],
     ],
 
     monEnabled: [true],

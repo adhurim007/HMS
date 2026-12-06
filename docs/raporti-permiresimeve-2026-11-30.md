@@ -1182,3 +1182,22 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
   - 185 teste, 2 të reja;
   - build-i i Angular kaloi;
   - faqja nuk u pa në browser.
+
+## 36. Faza 29: përmirësimet e validimeve (P2)
+
+- **Problemi.** 44 nga 115 komandat nuk kishin validator. Një tekst më i gjatë se kolona jepte gabim databaze (500) në vend të një mesazhi të qartë, dhe disa kontrolle bëheshin vetëm në handler, pas leximit të të dhënave.
+- **Çfarë u shtua** (`Common/Validation/MissingValidators.cs`, 25 validatorë):
+  - id-të > 0 dhe enum-et e vlefshme për statuset e takimeve, shtretërve, referimeve, porosive të blerjes dhe radhës;
+  - gjatësitë maksimale sipas kolonave: arsyet e anulimit, transferimit, ndalimit të terapisë dhe kapërcimit të sigurisë (500), shënimi i referimit (1000), barkodi i mostrës, mënyra e pagesës, specialiteti dhe licenca e mjekut, salla e radhës;
+  - bashkimi i pacientëve: një pacient nuk bashkohet me veten;
+  - orari javor: dita 0–6 pa përsëritje, ora HH:mm, mbarimi pas fillimit;
+  - kohëzgjatja e vizitës 5–240 minuta (edhe forma e mjekut u përshtat);
+  - rregullat e të ardhurave: përqindjet 0–100 me shumë 100%, maksimumi i vizitave jo nën minimumin;
+  - menytë: çelësi vetëm me shkronja, shifra dhe `._-`, lidhja fillon me `/`;
+  - gjuhët: kod si `sq` ose `sr-Latn`, gjuha e paracaktuar duhet të jetë aktive; përkthimet: çelësi ≤ 200, vlera ≤ 1000, deri në 5000 njëherësh;
+  - dhënia e recetës: sasitë ≥ 0; dërgimi i kërkesave te sigurimi: 1–500 kërkesa.
+- **Mesazhet** janë në `sq.json` (18 të reja).
+- **Pa migrim.**
+- **Verifikimi:**
+  - 190 teste, 5 të reja (`InputValidationTests`);
+  - menytë ekzistuese në databazën lokale i plotësojnë rregullat e reja.
