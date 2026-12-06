@@ -101,6 +101,11 @@
       <div class="card-header border-bottom-0 pb-0">
         <ul class="nav nav-tabs card-header-tabs">
           <li class="nav-item" role="presentation">
+            <button class="nav-link" type="button" [ngClass]="{ active: activeTab === 'summary' }" (click)="setTab('summary')">
+              <i class="ri-dashboard-3-line me-1"></i>{{ 'summary.tab' | t }}
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
             <button
               class="nav-link"
               type="button"
@@ -175,6 +180,9 @@
       <div class="card-body">
         <div class="tab-content">
           <!-- Timeline -->
+          @if (activeTab === 'summary' && patientId) {
+            <app-patient-summary [patientId]="patientId" />
+          }
           @if (activeTab === 'timeline' && patientId) {
             <app-patient-timeline [patientId]="patientId"></app-patient-timeline>
           }

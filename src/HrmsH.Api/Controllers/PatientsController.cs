@@ -4,6 +4,7 @@ using HrmsH.Application.Patients.Commands;
 using HrmsH.Application.Patients.Dtos;
 using HrmsH.Application.Patients.Queries;
 using HrmsH.Application.Patients.Timeline;
+using HrmsH.Application.Patients.Summary;
 using HrmsH.Domain.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -45,6 +46,11 @@ public sealed class PatientsController : ControllerBase
     [HttpGet("{id:int}/timeline")]
     public async Task<ActionResult<ApiResponse<PatientTimelineDto>>> Timeline([FromRoute] int id, CancellationToken ct) =>
         Ok(ApiResponse<PatientTimelineDto>.Ok(await _mediator.Send(new GetPatientTimelineQuery(id), ct)));
+
+    /// <summary>One-page clinical summary: allergies, active diagnoses, current therapy, latest visits, results and vital signs.</summary>
+    [HttpGet("{id:int}/summary")]
+    public async Task<ActionResult<ApiResponse<PatientSummaryDto>>> Summary([FromRoute] int id, CancellationToken ct) =>
+        Ok(ApiResponse<PatientSummaryDto>.Ok(await _mediator.Send(new GetPatientSummaryQuery(id), ct)));
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ApiResponse<PatientDto>>> GetById([FromRoute] int id, CancellationToken ct) =>

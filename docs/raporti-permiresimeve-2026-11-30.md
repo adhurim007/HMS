@@ -1164,3 +1164,21 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
     - urdhrat aktivë të shtrimit si terapi aktuale derisa ndalen.
   - Build-i i Angular kaloi.
 - **Faqet nuk u panë në browser.**
+
+## 35. Faza 28: përmbledhja e pacientit në një faqe (P2)
+
+- **Skeda e re "Përmbledhja"** është tani skeda e parë e kartelës së pacientit. Përmban:
+  - mosha, grupi i gjakut dhe sëmundjet kronike;
+  - **alergjitë aktive**, ato më të rëndat në krye, plus shënimi i vjetër me tekst të lirë derisa të kalojë në listë;
+  - **diagnozat e 12 muajve të fundit** nga vizitat dhe shtrimet. E njëjta diagnozë ICD bashkohet, me datën e fundit dhe sa herë është vënë;
+  - **terapia aktuale:** urdhrat aktivë të shtrimit dhe recetat e 30 ditëve të fundit (i njëjti përkufizim si te kontrolli i ndërveprimeve);
+  - **vitalet e fundit**, me shigjetë kur tensioni ose pulsi ka ndryshuar nga matja e mëparshme, dhe NEWS2;
+  - **12 rezultatet e fundit laboratorike:** ato jashtë normës me të kuqe, dhe ato pa validuar me shënim;
+  - **5 vizitat e fundit** dhe 3 terminet e ardhshme;
+  - shtrimi aktual (reparti, shtrati, diagnoza, mjeku) dhe vlerat kritike që presin konfirmim.
+- **API:** `GET api/Patients/{id}/summary`, me të njëjtat role si historia e pacientit. Pacientët e spitalit tjetër nuk gjenden.
+- **Pa migrim.**
+- **Verifikimi:**
+  - 185 teste, 2 të reja;
+  - build-i i Angular kaloi;
+  - faqja nuk u pa në browser.
