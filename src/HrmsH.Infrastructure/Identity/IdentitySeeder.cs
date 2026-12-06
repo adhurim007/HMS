@@ -209,6 +209,12 @@ public static class IdentitySeeder
             icon: "ri-arrow-left-right-line", displayOrder: 6, roles: stockRoles, parentKey: "menu.pharmacy");
         await EnsureMenuAsync(context, roleManager, name: "Returns and write-offs", menuKey: "menu.pharmacy.writeOffs", url: "/pharmacy/write-offs",
             icon: "ri-delete-bin-6-line", displayOrder: 7, roles: stockRoles, parentKey: "menu.pharmacy");
+
+        // Staff roster: shifts, on-call and leaves. Everyone sees it and asks for leave; managers plan and decide.
+        await EnsureMenuAsync(context, roleManager, name: "Staff roster", menuKey: "menu.staffRoster", url: "/staff/roster",
+            icon: "ri-calendar-schedule-line", displayOrder: 9,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Doctor, SystemRoles.Nurse,
+                SystemRoles.Reception, SystemRoles.Pharmacist, SystemRoles.Finance, SystemRoles.Laboratory]);
     }
 
     /// <summary>

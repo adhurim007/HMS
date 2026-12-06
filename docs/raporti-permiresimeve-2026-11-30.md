@@ -1305,3 +1305,24 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
 - **Verifikimi:**
   - 208 teste, 4 të reja (`PharmacyStockFlowTests`);
   - build-i i Angular kaloi; faqet dhe kamera nuk u provuan në browser (API nuk ishte në punë).
+
+## 41. Faza 34: orari i stafit, kujdestaritë dhe pushimet (P2)
+
+- **Faqja "Orari i stafit"** (`/staff/roster`, në meny për të gjithë stafin):
+  - java për çdo punonjës aktiv të spitalit, me turnet (mëngjes, pasdite, natë, ditë, kujdestari, orar tjetër), orët e javës dhe pushimet;
+  - lart për çdo ditë: sa veta janë në turn, sa në pushim dhe kush është kujdestar;
+  - filtrimi sipas llojit të stafit dhe lëvizja javë pas jave.
+- **Turnet** i planifikojnë vetëm HospitalAdmin, Manager dhe SuperAdmin:
+  - oret shkruhen sipas orës së klinikës; mbarimi jo pas fillimit është të nesërmen (nata, kujdestaria 24 orë);
+  - një punonjës nuk mund të ketë dy turne që mbivendosen, as turn gjatë pushimit të aprovuar;
+  - "Kopjo në javën tjetër" kopjon turnet e javës me të njëjtat orë dhe anashkalon ato që do të përplaseshin ose do të binin në pushim.
+- **Pushimet** (vjetor, mjekësor, pa pagesë, trajnim, tjetër):
+  - çdo punonjës me llogari të lidhur kërkon pushim për vete; menaxheri mund ta regjistrojë për dikë tjetër dhe ai aprovohet menjëherë;
+  - menaxheri aprovon ose refuzon (refuzimi kërkon shënim); askush nuk vendos për pushimin e vet;
+  - kur në ato ditë ka turne, aprovimi refuzohet derisa menaxheri të zgjedhë "Hiq turnet e saj";
+  - pushimi tërhiqet nga vetë punonjësi ose menaxheri, derisa nuk ka mbaruar.
+- **API:** `api/staff-roster` (moduli "staff" në matricën e lejeve).
+- **Migrimi:** `StaffRosterShiftsLeaves` (në `migrate-2026-12-05.sql`).
+- **Verifikimi:**
+  - 211 teste, 3 të reja (`StaffRosterTests`);
+  - build-i i Angular kaloi; faqja nuk u pa në browser (API nuk ishte në punë).

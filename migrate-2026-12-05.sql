@@ -6142,3 +6142,110 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151044_StaffRosterShiftsLeaves'
+)
+BEGIN
+    CREATE TABLE [StaffLeaves] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NOT NULL,
+        [StaffMemberId] int NOT NULL,
+        [Kind] int NOT NULL,
+        [FromDate] date NOT NULL,
+        [ToDate] date NOT NULL,
+        [Status] int NOT NULL,
+        [Reason] nvarchar(500) NULL,
+        [RequestedAt] datetime2 NOT NULL,
+        [RequestedByName] nvarchar(256) NULL,
+        [DecidedAt] datetime2 NULL,
+        [DecidedByName] nvarchar(256) NULL,
+        [DecisionNote] nvarchar(500) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_StaffLeaves] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_StaffLeaves_StaffMembers_StaffMemberId] FOREIGN KEY ([StaffMemberId]) REFERENCES [StaffMembers] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151044_StaffRosterShiftsLeaves'
+)
+BEGIN
+    CREATE TABLE [StaffShifts] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NOT NULL,
+        [StaffMemberId] int NOT NULL,
+        [DepartmentId] int NULL,
+        [Kind] int NOT NULL,
+        [StartsAt] datetime2 NOT NULL,
+        [EndsAt] datetime2 NOT NULL,
+        [Note] nvarchar(300) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_StaffShifts] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_StaffShifts_StaffMembers_StaffMemberId] FOREIGN KEY ([StaffMemberId]) REFERENCES [StaffMembers] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151044_StaffRosterShiftsLeaves'
+)
+BEGIN
+    CREATE INDEX [IX_StaffLeaves_HospitalId_FromDate] ON [StaffLeaves] ([HospitalId], [FromDate]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151044_StaffRosterShiftsLeaves'
+)
+BEGIN
+    CREATE INDEX [IX_StaffLeaves_StaffMemberId] ON [StaffLeaves] ([StaffMemberId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151044_StaffRosterShiftsLeaves'
+)
+BEGIN
+    CREATE INDEX [IX_StaffShifts_HospitalId_StartsAt] ON [StaffShifts] ([HospitalId], [StartsAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151044_StaffRosterShiftsLeaves'
+)
+BEGIN
+    CREATE INDEX [IX_StaffShifts_StaffMemberId_StartsAt] ON [StaffShifts] ([StaffMemberId], [StartsAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151044_StaffRosterShiftsLeaves'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206151044_StaffRosterShiftsLeaves', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

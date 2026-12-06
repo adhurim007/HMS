@@ -77,6 +77,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<StockTransferPick> StockTransferPicks => Set<StockTransferPick>();
     public DbSet<StockWriteOff> StockWriteOffs => Set<StockWriteOff>();
     public DbSet<StockWriteOffLine> StockWriteOffLines => Set<StockWriteOffLine>();
+    public DbSet<StaffShift> StaffShifts => Set<StaffShift>();
+    public DbSet<StaffLeave> StaffLeaves => Set<StaffLeave>();
     public DbSet<CreditNoteLine> CreditNoteLines => Set<CreditNoteLine>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
@@ -139,7 +141,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             typeof(HrmsH.Domain.Identity.RolePermissionOverride), typeof(LabCriticalAlert),
             typeof(HrmsH.Domain.Clinical.ClinicalFavorite), typeof(HrmsH.Domain.Clinical.ClinicalTemplate),
             typeof(InvoiceDiscount), typeof(ExpenseCategory), typeof(Expense), typeof(DailyClosing),
-            typeof(StockTransfer), typeof(StockWriteOff)
+            typeof(StockTransfer), typeof(StockWriteOff), typeof(StaffShift), typeof(StaffLeave)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -305,6 +307,25 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             l.Property(x => x.UnitCost).HasPrecision(18, 4);
             l.Property(x => x.Value).HasPrecision(18, 2);
             l.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StaffShift>(s =>
+        {
+            s.Property(x => x.Note).HasMaxLength(300);
+            s.HasIndex(x => new { x.HospitalId, x.StartsAt });
+            s.HasIndex(x => new { x.StaffMemberId, x.StartsAt });
+            s.HasOne(x => x.StaffMember).WithMany().HasForeignKey(x => x.StaffMemberId).OnDelete(DeleteBehavior.Restrict);
+            s.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+        builder.Entity<StaffLeave>(l =>
+        {
+            l.Property(x => x.Reason).HasMaxLength(500);
+            l.Property(x => x.DecisionNote).HasMaxLength(500);
+            l.Property(x => x.RequestedByName).HasMaxLength(256);
+            l.Property(x => x.DecidedByName).HasMaxLength(256);
+            l.HasIndex(x => new { x.HospitalId, x.FromDate });
+            l.HasOne(x => x.StaffMember).WithMany().HasForeignKey(x => x.StaffMemberId).OnDelete(DeleteBehavior.Restrict);
+            l.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
         });
 
         builder.Entity<HrmsH.Domain.Clinical.TriageAssessment>(t =>

@@ -120,6 +120,10 @@ export const routes: Routes = [
           import('./features/pharmacy/facility-stock.page').then((m) => m.FacilityStockPage),
       },
       {
+        path: 'staff/roster',
+        loadComponent: () => import('./features/staff/staff-roster.page').then((m) => m.StaffRosterPage),
+      },
+      {
         path: 'pharmacy/transfers',
         canActivate: [roleGuard],
         data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Finance', 'Pharmacist', 'Manager'] },

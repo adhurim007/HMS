@@ -28,7 +28,7 @@ public static class PermissionMatrix
         ["Products"] = "pharmacy", ["Stock"] = "pharmacy", ["StockTransfers"] = "pharmacy", ["StockWriteOffs"] = "pharmacy", ["PharmacyPurchases"] = "pharmacy", ["PharmacySales"] = "pharmacy",
         ["Procurement"] = "pharmacy",
         ["Reports"] = "reports", ["ReportCenter"] = "reports",
-        ["Staff"] = "staff", ["Doctors"] = "staff", ["DoctorRevenueRules"] = "staff", ["DoctorRevenueShares"] = "staff",
+        ["Staff"] = "staff", ["StaffRoster"] = "staff", ["Doctors"] = "staff", ["DoctorRevenueRules"] = "staff", ["DoctorRevenueShares"] = "staff",
         ["Users"] = "administration", ["Roles"] = "administration", ["Menus"] = "administration", ["Departments"] = "administration",
         ["Facilities"] = "administration", ["HospitalSettings"] = "administration", ["Localization"] = "administration", ["Audit"] = "administration",
     };
