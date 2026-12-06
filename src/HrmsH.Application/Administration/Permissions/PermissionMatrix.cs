@@ -31,6 +31,7 @@ public static class PermissionMatrix
         ["Staff"] = "staff", ["StaffRoster"] = "staff", ["Doctors"] = "staff", ["DoctorRevenueRules"] = "staff", ["DoctorRevenueShares"] = "staff",
         ["Users"] = "administration", ["Roles"] = "administration", ["Menus"] = "administration", ["Departments"] = "administration",
         ["Facilities"] = "administration", ["HospitalSettings"] = "administration", ["Localization"] = "administration", ["Audit"] = "administration",
+        ["Assets"] = "administration",
     };
 
     public static readonly IReadOnlyList<string> Modules =

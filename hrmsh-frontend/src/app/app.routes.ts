@@ -383,6 +383,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admin/assets',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
+        loadComponent: () => import('./features/admin/assets/assets.page').then((m) => m.AssetsPage),
+      },
+      {
         path: 'admin/hospital-settings',
         canActivate: [roleGuard],
         data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },

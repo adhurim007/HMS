@@ -79,6 +79,9 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<StockWriteOffLine> StockWriteOffLines => Set<StockWriteOffLine>();
     public DbSet<StaffShift> StaffShifts => Set<StaffShift>();
     public DbSet<StaffLeave> StaffLeaves => Set<StaffLeave>();
+    public DbSet<HrmsH.Domain.Assets.Room> Rooms => Set<HrmsH.Domain.Assets.Room>();
+    public DbSet<HrmsH.Domain.Assets.Equipment> Equipment => Set<HrmsH.Domain.Assets.Equipment>();
+    public DbSet<HrmsH.Domain.Assets.MaintenanceRecord> MaintenanceRecords => Set<HrmsH.Domain.Assets.MaintenanceRecord>();
     public DbSet<CreditNoteLine> CreditNoteLines => Set<CreditNoteLine>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
@@ -141,7 +144,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             typeof(HrmsH.Domain.Identity.RolePermissionOverride), typeof(LabCriticalAlert),
             typeof(HrmsH.Domain.Clinical.ClinicalFavorite), typeof(HrmsH.Domain.Clinical.ClinicalTemplate),
             typeof(InvoiceDiscount), typeof(ExpenseCategory), typeof(Expense), typeof(DailyClosing),
-            typeof(StockTransfer), typeof(StockWriteOff), typeof(StaffShift), typeof(StaffLeave)
+            typeof(StockTransfer), typeof(StockWriteOff), typeof(StaffShift), typeof(StaffLeave),
+            typeof(HrmsH.Domain.Assets.Room), typeof(HrmsH.Domain.Assets.Equipment), typeof(HrmsH.Domain.Assets.MaintenanceRecord)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -326,6 +330,42 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             l.HasIndex(x => new { x.HospitalId, x.FromDate });
             l.HasOne(x => x.StaffMember).WithMany().HasForeignKey(x => x.StaffMemberId).OnDelete(DeleteBehavior.Restrict);
             l.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+
+        builder.Entity<HrmsH.Domain.Assets.Room>(r =>
+        {
+            r.Property(x => x.Name).HasMaxLength(150).IsRequired();
+            r.Property(x => x.Code).HasMaxLength(30);
+            r.Property(x => x.Floor).HasMaxLength(30);
+            r.Property(x => x.StatusNote).HasMaxLength(300);
+            r.Property(x => x.Note).HasMaxLength(500);
+            r.HasIndex(x => new { x.HospitalId, x.FacilityId });
+            r.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+        builder.Entity<HrmsH.Domain.Assets.Equipment>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            e.Property(x => x.InventoryNumber).HasMaxLength(50).IsRequired();
+            e.Property(x => x.Category).HasMaxLength(100);
+            e.Property(x => x.Manufacturer).HasMaxLength(150);
+            e.Property(x => x.Model).HasMaxLength(150);
+            e.Property(x => x.SerialNumber).HasMaxLength(100);
+            e.Property(x => x.StatusNote).HasMaxLength(300);
+            e.Property(x => x.Note).HasMaxLength(1000);
+            e.HasIndex(x => new { x.HospitalId, x.InventoryNumber }).IsUnique().HasFilter("[IsDeleted] = 0");
+            e.HasIndex(x => new { x.HospitalId, x.NextMaintenanceDue });
+            e.HasOne(x => x.Room).WithMany().HasForeignKey(x => x.RoomId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.MaintenanceRecords).WithOne(m => m.Equipment).HasForeignKey(m => m.EquipmentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+        builder.Entity<HrmsH.Domain.Assets.MaintenanceRecord>(m =>
+        {
+            m.Property(x => x.PerformedBy).HasMaxLength(200);
+            m.Property(x => x.Description).HasMaxLength(2000).IsRequired();
+            m.Property(x => x.Cost).HasPrecision(18, 2);
+            m.Property(x => x.RecordedByName).HasMaxLength(256);
+            m.HasIndex(x => new { x.EquipmentId, x.PerformedOn });
+            m.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
         });
 
         builder.Entity<HrmsH.Domain.Clinical.TriageAssessment>(t =>

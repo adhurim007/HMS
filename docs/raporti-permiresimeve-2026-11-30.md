@@ -1326,3 +1326,27 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
 - **Verifikimi:**
   - 211 teste, 3 të reja (`StaffRosterTests`);
   - build-i i Angular kaloi; faqja nuk u pa në browser (API nuk ishte në punë).
+
+## 42. Faza 35: regjistri i dhomave dhe pajisjeve me mirëmbajtje (P2)
+
+- **Faqja "Dhomat dhe pajisjet"** (`/admin/assets`, në meny për SuperAdmin, HospitalAdmin dhe Manager):
+  - kartat lart: dhomat (të lira, jashtë përdorimit), pajisjet (me defekt), mirëmbajtja e vonuar, ajo në afat 30 ditësh dhe garancitë që mbarojnë;
+  - tri skeda: pajisjet (filtrim sipas njësisë, statusit dhe kërkimi me emër, nr. inventarit ose serial), mirëmbajtja në afat (të vonuarat, 7, 30 ose 90 ditë) dhe dhomat.
+- **Dhomat:**
+  - njësia, departamenti, emri, kodi, lloji (kabinet, procedura, sallë operacioni, laborator, imazheri, repart, depo, zyrë, tjetër), kati, shënimi;
+  - emri dhe kodi janë unikë brenda njësisë; një dhomë me pajisje nuk zhvendoset në njësi tjetër pa i nxjerrë ato më parë;
+  - statusi: e lirë, në përdorim, në pastrim (i ndryshon çdo punonjës), në mirëmbajtje dhe jashtë shërbimit (vetëm menaxherët, me arsye).
+- **Pajisjet:**
+  - nr. inventarit unik në spital (ruhet me shkronja të mëdha), kategoria, prodhuesi, modeli, nr. serial, data e blerjes dhe garancia;
+  - plani: "servis çdo N ditë"; pa datë të dhënë, servisi i ardhshëm llogaritet nga servisi i fundit, blerja ose sot;
+  - statusi: në shërbim, në mirëmbajtje, me defekt, jashtë përdorimit; çdo punonjës mund të raportojë defekt (me arsye), pjesën tjetër e bëjnë menaxherët; nxjerrja jashtë përdorimit është përfundimtare dhe e heq nga plani.
+- **Mirëmbajtja** (servis parandalues, riparim, kalibrim, inspektim):
+  - data (jo në të ardhmen, jo para blerjes), tekniku ose kompania, kostoja, puna e kryer, statusi pas punës dhe servisi i ardhshëm;
+  - vetëm regjistrimi më i ri e lëviz planin; një regjistrim më i vjetër i futur me vonesë mbetet vetëm histori;
+  - riparimi e mban planin aktual; servisi tjetër e llogarit nga intervali kur nuk jepet datë;
+  - historiku shfaqet për çdo pajisje.
+- **API:** `api/assets` (moduli "administration" në matricën e lejeve).
+- **Migrimi:** `RoomsEquipmentMaintenance` (në `migrate-2026-12-05.sql`).
+- **Verifikimi:**
+  - 213 teste, 2 të reja (`RoomsEquipmentTests`);
+  - build-i i Angular kaloi; faqja nuk u pa në browser (API nuk ishte në punë).

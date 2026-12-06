@@ -215,6 +215,11 @@ public static class IdentitySeeder
             icon: "ri-calendar-schedule-line", displayOrder: 9,
             roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Doctor, SystemRoles.Nurse,
                 SystemRoles.Reception, SystemRoles.Pharmacist, SystemRoles.Finance, SystemRoles.Laboratory]);
+
+        // Rooms and equipment register with maintenance plan.
+        await EnsureMenuAsync(context, roleManager, name: "Rooms and equipment", menuKey: "menu.assets", url: "/admin/assets",
+            icon: "ri-tools-line", displayOrder: 10,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager]);
     }
 
     /// <summary>

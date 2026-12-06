@@ -6249,3 +6249,156 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151851_RoomsEquipmentMaintenance'
+)
+BEGIN
+    CREATE TABLE [Rooms] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NOT NULL,
+        [FacilityId] int NOT NULL,
+        [DepartmentId] int NULL,
+        [Name] nvarchar(150) NOT NULL,
+        [Code] nvarchar(30) NULL,
+        [Kind] int NOT NULL,
+        [Floor] nvarchar(30) NULL,
+        [Status] int NOT NULL,
+        [StatusNote] nvarchar(300) NULL,
+        [StatusChangedAt] datetime2 NULL,
+        [Note] nvarchar(500) NULL,
+        [IsActive] bit NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_Rooms] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151851_RoomsEquipmentMaintenance'
+)
+BEGIN
+    CREATE TABLE [Equipment] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NOT NULL,
+        [FacilityId] int NOT NULL,
+        [RoomId] int NULL,
+        [Name] nvarchar(200) NOT NULL,
+        [InventoryNumber] nvarchar(50) NOT NULL,
+        [Category] nvarchar(100) NULL,
+        [Manufacturer] nvarchar(150) NULL,
+        [Model] nvarchar(150) NULL,
+        [SerialNumber] nvarchar(100) NULL,
+        [PurchaseDate] date NULL,
+        [WarrantyUntil] date NULL,
+        [Status] int NOT NULL,
+        [StatusNote] nvarchar(300) NULL,
+        [MaintenanceIntervalDays] int NULL,
+        [LastMaintenanceOn] date NULL,
+        [NextMaintenanceDue] date NULL,
+        [Note] nvarchar(1000) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_Equipment] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_Equipment_Rooms_RoomId] FOREIGN KEY ([RoomId]) REFERENCES [Rooms] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151851_RoomsEquipmentMaintenance'
+)
+BEGIN
+    CREATE TABLE [MaintenanceRecords] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NOT NULL,
+        [EquipmentId] int NOT NULL,
+        [Kind] int NOT NULL,
+        [PerformedOn] date NOT NULL,
+        [PerformedBy] nvarchar(200) NULL,
+        [Cost] decimal(18,2) NULL,
+        [Description] nvarchar(2000) NOT NULL,
+        [StatusAfter] int NOT NULL,
+        [NextDueOn] date NULL,
+        [RecordedByName] nvarchar(256) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_MaintenanceRecords] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_MaintenanceRecords_Equipment_EquipmentId] FOREIGN KEY ([EquipmentId]) REFERENCES [Equipment] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151851_RoomsEquipmentMaintenance'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Equipment_HospitalId_InventoryNumber] ON [Equipment] ([HospitalId], [InventoryNumber]) WHERE [IsDeleted] = 0');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151851_RoomsEquipmentMaintenance'
+)
+BEGIN
+    CREATE INDEX [IX_Equipment_HospitalId_NextMaintenanceDue] ON [Equipment] ([HospitalId], [NextMaintenanceDue]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151851_RoomsEquipmentMaintenance'
+)
+BEGIN
+    CREATE INDEX [IX_Equipment_RoomId] ON [Equipment] ([RoomId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151851_RoomsEquipmentMaintenance'
+)
+BEGIN
+    CREATE INDEX [IX_MaintenanceRecords_EquipmentId_PerformedOn] ON [MaintenanceRecords] ([EquipmentId], [PerformedOn]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151851_RoomsEquipmentMaintenance'
+)
+BEGIN
+    CREATE INDEX [IX_Rooms_HospitalId_FacilityId] ON [Rooms] ([HospitalId], [FacilityId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206151851_RoomsEquipmentMaintenance'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206151851_RoomsEquipmentMaintenance', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

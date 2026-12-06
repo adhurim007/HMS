@@ -57,6 +57,9 @@ public interface IHrmsDbContext
     DbSet<StockWriteOffLine> StockWriteOffLines { get; }
     DbSet<StaffShift> StaffShifts { get; }
     DbSet<StaffLeave> StaffLeaves { get; }
+    DbSet<HrmsH.Domain.Assets.Room> Rooms { get; }
+    DbSet<HrmsH.Domain.Assets.Equipment> Equipment { get; }
+    DbSet<HrmsH.Domain.Assets.MaintenanceRecord> MaintenanceRecords { get; }
     DbSet<CreditNoteLine> CreditNoteLines { get; }
     DbSet<HrmsH.Domain.Patients.PatientPortalInvitation> PatientPortalInvitations { get; }
     DbSet<HrmsH.Domain.Clinical.MedicalCertificate> MedicalCertificates { get; }
