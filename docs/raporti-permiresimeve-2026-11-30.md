@@ -1398,3 +1398,20 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
 - **Verifikimi:**
   - 218 teste, 2 të reja (`AccountSecurityTests`);
   - build-i i Angular kaloi; hyrja, 2FA dhe lidhja e email-it nuk u provuan me API-n në punë.
+
+## 45. Faza 38: foto e pacientit dhe kartela me kod QR (P2)
+
+- **Foto e pacientit** në kartelën e pacientit (lart te "Patient details"):
+  - ngarkim nga skedari ose foto me kamerën e kompjuterit (webcam) direkt nga shfletuesi;
+  - fotoja zvogëlohet në shfletues deri në 600 px dhe ruhet si JPEG; serveri pranon vetëm PNG/JPEG/WebP deri në 1 MB dhe kontrollon nënshkrimin e skedarit;
+  - ruhet në tabelë më vete (`PatientPhotos`), që listat e pacientëve të mos e ngarkojnë; i nënshtrohet filtrit të spitalit si pacienti.
+- **"Printo kartelën e pacientit"**: PDF në madhësinë e kartës bankare (85,6 × 54 mm) me logon dhe ngjyrën e spitalit, foton, emrin, numrin e kartelës, datëlindjen, grupin e gjakut dhe një kod QR.
+  - Kodi QR mban vetëm numrin e kartelës (asnjë të dhënë tjetër personale); gjenerohet me bibliotekën QRCoder 1.4.2 (MIT), nivel korrigjimi M.
+- **Skanimi i kartelës** te lista e pacientëve: skaneri (si tastierë) ose kamera e telefonit/tabletës (ku shfletuesi e mbështet) e hap direkt kartelën e pacientit; numri i panjohur njoftohet. Skanimi me kamerë njeh tani edhe kodet QR.
+- **Kujtesat me SMS** janë ndërtuar në fazën 36 (shabllonet e njoftimeve).
+- **API:** `GET|POST|DELETE api/patients/{id}/photo`, `GET api/patients/{id}/card` (moduli "patients").
+- **Migrimi:** `PatientPhotos` (në `migrate-2026-12-05.sql`).
+- **Verifikimi:**
+  - 220 teste, 2 të reja (`PatientPhotoCardTests`, përfshirë gjenerimin e PDF-së);
+  - karta u gjenerua dhe u pa si PDF;
+  - build-i i Angular kaloi; kamera dhe skanimi nuk u provuan në browser.

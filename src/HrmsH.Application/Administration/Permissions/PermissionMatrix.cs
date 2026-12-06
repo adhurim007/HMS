@@ -16,7 +16,7 @@ public static class PermissionMatrix
     /// <summary>Controller (without "Controller") → module. Controllers not listed (sign-in, profile, messages, portal, dashboard) are never controlled by the matrix.</summary>
     public static readonly IReadOnlyDictionary<string, string> ModuleOfController = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
-        ["Patients"] = "patients", ["PatientDuplicates"] = "patients", ["PatientAllergies"] = "patients", ["VitalSigns"] = "patients",
+        ["Patients"] = "patients", ["PatientDuplicates"] = "patients", ["PatientAllergies"] = "patients", ["PatientPhoto"] = "patients", ["VitalSigns"] = "patients",
         ["Appointments"] = "appointments",
         ["Queue"] = "queue", ["Triage"] = "queue",
         ["Visits"] = "visits", ["ClinicalDocuments"] = "visits", ["Prescriptions"] = "visits", ["Icd10"] = "visits", ["ClinicalFavorites"] = "visits",

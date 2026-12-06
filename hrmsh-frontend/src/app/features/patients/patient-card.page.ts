@@ -1,3 +1,4 @@
+import { PatientPhotoComponent } from './patient-photo.component';
 import { PatientTimelineComponent } from './patient-timeline.component';
 import { PatientPortalAccessComponent } from './patient-portal-access.component';
 import { PatientDocumentsComponent } from './patient-documents.component';
@@ -23,7 +24,7 @@ import { AuthService } from '../../core/services/auth.service';
 
 @Component({
     selector: 'app-patient-card-page',
-    imports: [CommonModule, RouterLink, PatientSummaryComponent, PatientTimelineComponent, PatientVitalsComponent, PatientInsuranceComponent, PatientPortalAccessComponent, PatientDocumentsComponent, PatientAllergiesComponent, TranslatePipe],
+    imports: [CommonModule, RouterLink, PatientSummaryComponent, PatientTimelineComponent, PatientVitalsComponent, PatientInsuranceComponent, PatientPortalAccessComponent, PatientDocumentsComponent, PatientAllergiesComponent, PatientPhotoComponent, TranslatePipe],
     templateUrl: './patient-card.page.html',
     styleUrl: './patient-card.page.scss'
 })

@@ -6553,3 +6553,49 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206154418_PatientPhotos'
+)
+BEGIN
+    CREATE TABLE [PatientPhotos] (
+        [Id] int NOT NULL IDENTITY,
+        [PatientId] int NOT NULL,
+        [Content] varbinary(max) NOT NULL,
+        [ContentType] nvarchar(50) NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_PatientPhotos] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_PatientPhotos_Patients_PatientId] FOREIGN KEY ([PatientId]) REFERENCES [Patients] ([Id]) ON DELETE CASCADE
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206154418_PatientPhotos'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_PatientPhotos_PatientId] ON [PatientPhotos] ([PatientId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206154418_PatientPhotos'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206154418_PatientPhotos', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

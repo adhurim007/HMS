@@ -601,5 +601,7 @@
   "Two-step sign-in is already on; turn it off first to set up a new app.": "Hyrja me dy hapa është tashmë e ndezur; fikeni fillimisht për të vendosur një aplikacion të ri.",
   "Start the setup first.": "Filloni fillimisht konfigurimin.",
   "The password is not correct.": "Fjalëkalimi nuk është i saktë.",
-  "Two-step sign-in is off.": "Hyrja me dy hapa është e fikur."
+  "Two-step sign-in is off.": "Hyrja me dy hapa është e fikur.",
+  "The photo must be 1 MB or smaller.": "Fotoja duhet të jetë 1 MB ose më e vogël.",
+  "The photo must be a PNG, JPEG or WebP image.": "Fotoja duhet të jetë PNG, JPEG ose WebP."
 }

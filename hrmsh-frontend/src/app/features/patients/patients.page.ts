@@ -1,7 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { BarcodeScanComponent } from '../../shared/barcode-scan.component';
 import { PatientsService } from './patients.service';
 import { PatientDto } from './patients.api';
 import { PossibleDuplicatesComponent } from './duplicates/possible-duplicates.component';
@@ -10,7 +11,7 @@ import { AuthService } from '../../core/services/auth.service';
 
 @Component({
     selector: 'app-patients-page',
-    imports: [CommonModule, ReactiveFormsModule, RouterLink, PossibleDuplicatesComponent, TranslatePipe],
+    imports: [CommonModule, ReactiveFormsModule, RouterLink, PossibleDuplicatesComponent, TranslatePipe, BarcodeScanComponent],
     templateUrl: './patients.page.html',
     styleUrl: './patients.page.scss'
 })
@@ -58,7 +59,21 @@ export class PatientsPage implements OnInit {
     private readonly patientsService: PatientsService,
     private readonly fb: FormBuilder,
     private readonly auth: AuthService,
+    private readonly router: Router,
   ) {}
+
+  scanError = '';
+
+  /** A scanned patient card (QR or barcode of the record number) opens the patient directly. */
+  onScanned(code: string): void {
+    const mrn = code.trim();
+    this.scanError = '';
+    if (!mrn) return;
+    this.patientsService.getPatientByMrn(mrn).subscribe({
+      next: (p) => this.router.navigate(['/patients', p.id, 'card']),
+      error: () => { this.scanError = mrn; },
+    });
+  }
 
   readonly math = Math;
 

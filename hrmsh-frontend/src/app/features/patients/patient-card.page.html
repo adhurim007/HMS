@@ -28,6 +28,7 @@
         <h5 class="card-title mb-0">Patient details</h5>
       </div>
       <div class="card-body" *ngIf="patient; else noPatient">
+        <app-patient-photo [patientId]="patient.id" />
         <div class="mb-3" *ngIf="patient.allergies || patient.chronicConditions">
           <span
             *ngIf="patient.allergies"

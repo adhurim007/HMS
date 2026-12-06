@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddSingleton<HrmsH.Application.Clinical.Documents.IClinicalDocumentRenderer, HrmsH.Infrastructure.Documents.QuestPdfClinicalDocumentRenderer>();
         services.AddSingleton<HrmsH.Application.Clinical.Documents.IPublicLinks, HrmsH.Infrastructure.Documents.PublicLinks>();
         services.AddSingleton<HrmsH.Application.Diagnostics.Laboratory.ISampleLabelRenderer, HrmsH.Infrastructure.Documents.QuestPdfSampleLabelRenderer>();
+        services.AddSingleton<HrmsH.Application.Patients.Photo.IPatientCardRenderer, HrmsH.Infrastructure.Documents.QuestPdfPatientCardRenderer>();
         services.AddMemoryCache();
         services.AddScoped<HrmsH.Application.Administration.Permissions.IPermissionOverrideStore, HrmsH.Infrastructure.Identity.PermissionOverrideStore>();
         services.AddSingleton<HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>();

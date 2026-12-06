@@ -85,6 +85,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<HrmsH.Domain.Messaging.NotificationTemplate> NotificationTemplates => Set<HrmsH.Domain.Messaging.NotificationTemplate>();
     public DbSet<HrmsH.Domain.Identity.UserSession> UserSessions => Set<HrmsH.Domain.Identity.UserSession>();
     public DbSet<HrmsH.Domain.Identity.LoginAttempt> LoginAttempts => Set<HrmsH.Domain.Identity.LoginAttempt>();
+    public DbSet<HrmsH.Domain.Patients.PatientPhoto> PatientPhotos => Set<HrmsH.Domain.Patients.PatientPhoto>();
     public DbSet<CreditNoteLine> CreditNoteLines => Set<CreditNoteLine>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
@@ -397,6 +398,16 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             l.Property(x => x.UserAgent).HasMaxLength(300);
             l.HasIndex(x => new { x.HospitalId, x.At });
             l.HasIndex(x => new { x.UserId, x.At });
+        });
+
+        builder.Entity<HrmsH.Domain.Patients.PatientPhoto>(p =>
+        {
+            p.Property(x => x.ContentType).HasMaxLength(50).IsRequired();
+            p.Property(x => x.Content).IsRequired();
+            p.HasIndex(x => x.PatientId).IsUnique();
+            p.HasOne<Patient>().WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Cascade);
+            p.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(pt => pt.Id == x.PatientId && pt.HospitalId == HospitalScope)));
         });
 
         builder.Entity<HrmsH.Domain.Clinical.TriageAssessment>(t =>
