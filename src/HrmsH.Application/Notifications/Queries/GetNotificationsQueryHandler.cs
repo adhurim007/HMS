@@ -58,6 +58,27 @@ public sealed class GetNotificationsQueryHandler : IRequestHandler<GetNotificati
 
             if (doctorStaffId != 0)
             {
+                // Critical laboratory values of this doctor's orders: they leave the list only once confirmed.
+                var critical = await _db.LabCriticalAlerts
+                    .AsNoTracking()
+                    .Where(a => a.DoctorId == doctorStaffId && a.AcknowledgedAt == null)
+                    .Select(a => new { a.Id, a.TestName, a.Value, a.Unit, a.RaisedAt,
+                        Patient = _db.Patients.Where(p => p.Id == a.PatientId).Select(p => p.FullName).FirstOrDefault() })
+                    .ToListAsync(cancellationToken);
+                foreach (var a in critical)
+                {
+                    list.Add(new NotificationDto
+                    {
+                        Type = "LabCritical",
+                        Key = $"lab-critical-{a.Id}",
+                        Title = "Critical lab value",
+                        Message = $"{a.Patient}: {a.TestName} {a.Value}{(a.Unit is null ? "" : " " + a.Unit)}",
+                        Link = "/diagnostics/critical-values",
+                        CreatedAt = now,
+                        IsRead = false,
+                    });
+                }
+
                 var myTodayCount = await _db.Appointments
                     .AsNoTracking()
                     .Where(a => a.DoctorId == doctorStaffId &&

@@ -5393,3 +5393,118 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206110806_LabCriticalValues'
+)
+BEGIN
+    ALTER TABLE [DiagnosticTests] ADD [CriticalHigh] decimal(18,4) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206110806_LabCriticalValues'
+)
+BEGIN
+    ALTER TABLE [DiagnosticTests] ADD [CriticalLow] decimal(18,4) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206110806_LabCriticalValues'
+)
+BEGIN
+    CREATE TABLE [LabCriticalAlerts] (
+        [Id] int NOT NULL IDENTITY,
+        [PatientId] int NOT NULL,
+        [LaboratoryOrderId] int NOT NULL,
+        [LaboratoryResultId] int NOT NULL,
+        [DoctorId] int NULL,
+        [TestName] nvarchar(200) NOT NULL,
+        [Value] nvarchar(500) NOT NULL,
+        [Unit] nvarchar(50) NULL,
+        [ReferenceRange] nvarchar(200) NULL,
+        [RaisedAt] datetime2 NOT NULL,
+        [AcknowledgedAt] datetime2 NULL,
+        [AcknowledgedByUserId] int NULL,
+        [AcknowledgedByName] nvarchar(256) NULL,
+        [Channel] int NULL,
+        [CommunicatedTo] nvarchar(200) NULL,
+        [Note] nvarchar(500) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_LabCriticalAlerts] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_LabCriticalAlerts_LaboratoryOrders_LaboratoryOrderId] FOREIGN KEY ([LaboratoryOrderId]) REFERENCES [LaboratoryOrders] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_LabCriticalAlerts_LaboratoryResults_LaboratoryResultId] FOREIGN KEY ([LaboratoryResultId]) REFERENCES [LaboratoryResults] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_LabCriticalAlerts_Patients_PatientId] FOREIGN KEY ([PatientId]) REFERENCES [Patients] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_LabCriticalAlerts_StaffMembers_DoctorId] FOREIGN KEY ([DoctorId]) REFERENCES [StaffMembers] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206110806_LabCriticalValues'
+)
+BEGIN
+    CREATE INDEX [IX_LabCriticalAlerts_AcknowledgedAt_RaisedAt] ON [LabCriticalAlerts] ([AcknowledgedAt], [RaisedAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206110806_LabCriticalValues'
+)
+BEGIN
+    CREATE INDEX [IX_LabCriticalAlerts_DoctorId_AcknowledgedAt] ON [LabCriticalAlerts] ([DoctorId], [AcknowledgedAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206110806_LabCriticalValues'
+)
+BEGIN
+    CREATE INDEX [IX_LabCriticalAlerts_LaboratoryOrderId] ON [LabCriticalAlerts] ([LaboratoryOrderId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206110806_LabCriticalValues'
+)
+BEGIN
+    CREATE INDEX [IX_LabCriticalAlerts_LaboratoryResultId] ON [LabCriticalAlerts] ([LaboratoryResultId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206110806_LabCriticalValues'
+)
+BEGIN
+    CREATE INDEX [IX_LabCriticalAlerts_PatientId] ON [LabCriticalAlerts] ([PatientId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206110806_LabCriticalValues'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206110806_LabCriticalValues', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

@@ -93,6 +93,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<Product> Products => Set<Product>();
     public DbSet<StockBatch> StockBatches => Set<StockBatch>();
     public DbSet<HrmsH.Domain.Identity.RolePermissionOverride> RolePermissionOverrides => Set<HrmsH.Domain.Identity.RolePermissionOverride>();
+    public DbSet<LabCriticalAlert> LabCriticalAlerts => Set<LabCriticalAlert>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<PharmacyPurchaseInvoice> PharmacyPurchaseInvoices => Set<PharmacyPurchaseInvoice>();
     public DbSet<PharmacyPurchaseInvoiceItem> PharmacyPurchaseInvoiceItems => Set<PharmacyPurchaseInvoiceItem>();
@@ -122,7 +123,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             typeof(HrmsH.Domain.Insurance.Insurer), typeof(HrmsH.Domain.Insurance.PatientInsurance),
             typeof(HrmsH.Domain.Insurance.InsuranceClaim),
             typeof(Supplier), typeof(PurchaseOrder), typeof(HrmsH.Domain.Pharmacy.StockBatch),
-            typeof(HrmsH.Domain.Identity.RolePermissionOverride)
+            typeof(HrmsH.Domain.Identity.RolePermissionOverride), typeof(LabCriticalAlert)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -274,6 +275,26 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
 
     private void ConfigureHospitalScope(ModelBuilder builder)
     {
+        builder.Entity<LabCriticalAlert>(a =>
+        {
+            a.Property(x => x.TestName).HasMaxLength(200).IsRequired();
+            a.Property(x => x.Value).HasMaxLength(500).IsRequired();
+            a.Property(x => x.Unit).HasMaxLength(50);
+            a.Property(x => x.ReferenceRange).HasMaxLength(200);
+            a.Property(x => x.AcknowledgedByName).HasMaxLength(256);
+            a.Property(x => x.CommunicatedTo).HasMaxLength(200);
+            a.Property(x => x.Note).HasMaxLength(500);
+            a.HasIndex(x => new { x.DoctorId, x.AcknowledgedAt });
+            a.HasIndex(x => new { x.AcknowledgedAt, x.RaisedAt });
+            a.HasIndex(x => x.LaboratoryResultId);
+            a.HasOne(x => x.LaboratoryResult).WithMany().HasForeignKey(x => x.LaboratoryResultId).OnDelete(DeleteBehavior.Restrict);
+            a.HasOne<LaboratoryOrder>().WithMany().HasForeignKey(x => x.LaboratoryOrderId).OnDelete(DeleteBehavior.Restrict);
+            a.HasOne<Patient>().WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+            a.HasOne<HrmsH.Domain.Staff.StaffMember>().WithMany().HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Restrict);
+            a.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(p => p.Id == x.PatientId && p.HospitalId == HospitalScope)));
+        });
+
         builder.Entity<HrmsH.Domain.Identity.RolePermissionOverride>(p =>
         {
             p.Property(x => x.Role).HasMaxLength(50);

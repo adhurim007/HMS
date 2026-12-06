@@ -10,6 +10,9 @@ export interface DiagnosticTestDto {
   isActive: boolean;
   /** Specimen / tube; tests sharing it go in one tube. Empty means "Gjak". */
   sampleType?: string | null;
+  /** Numeric results at or below / at or above these are critical and alert the ordering doctor. */
+  criticalLow?: number | null;
+  criticalHigh?: number | null;
 }
 
 export type LaboratoryOrderStatus =

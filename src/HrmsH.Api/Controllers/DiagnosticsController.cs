@@ -29,6 +29,9 @@ public sealed class DiagnosticsController : ControllerBase
         public bool IsActive { get; init; }
         /// <summary>Specimen / tube ("Gjak", "Urinë", "Serum"…); tests sharing it go in one tube. Null means "Gjak".</summary>
         public string? SampleType { get; init; }
+        /// <summary>Numeric results at or below / at or above these are critical and alert the ordering doctor.</summary>
+        public decimal? CriticalLow { get; init; }
+        public decimal? CriticalHigh { get; init; }
     }
 
     [HttpGet("tests")]
@@ -51,7 +54,9 @@ public sealed class DiagnosticsController : ControllerBase
                 Type = x.Type,
                 Price = x.Price,
                 IsActive = x.IsActive,
-                SampleType = x.SampleType
+                SampleType = x.SampleType,
+                CriticalLow = x.CriticalLow,
+                CriticalHigh = x.CriticalHigh
             })
             .ToListAsync();
         return Ok(ApiResponse<IReadOnlyList<DiagnosticTestDto>>.Ok(list));
@@ -66,6 +71,8 @@ public sealed class DiagnosticsController : ControllerBase
         public decimal Price { get; set; }
         public bool IsActive { get; set; } = true;
         public string? SampleType { get; set; }
+        public decimal? CriticalLow { get; set; }
+        public decimal? CriticalHigh { get; set; }
     }
 
     [HttpPost("tests")]
@@ -89,6 +96,10 @@ public sealed class DiagnosticsController : ControllerBase
         entity.Type = request.Type;
         entity.Price = request.Price;
         entity.IsActive = request.IsActive;
+        if (request.CriticalLow is { } lo && request.CriticalHigh is { } hi && lo >= hi)
+            throw new InvalidOperationException("The low critical limit must be below the high one.");
+        entity.CriticalLow = request.CriticalLow;
+        entity.CriticalHigh = request.CriticalHigh;
         entity.SampleType = string.IsNullOrWhiteSpace(request.SampleType) ? null : request.SampleType.Trim()[..Math.Min(request.SampleType.Trim().Length, 100)];
         await _db.SaveChangesAsync();
 
@@ -100,7 +111,9 @@ public sealed class DiagnosticsController : ControllerBase
             Type = entity.Type,
             Price = entity.Price,
             IsActive = entity.IsActive,
-            SampleType = entity.SampleType
+            SampleType = entity.SampleType,
+            CriticalLow = entity.CriticalLow,
+            CriticalHigh = entity.CriticalHigh
         }));
     }
 }

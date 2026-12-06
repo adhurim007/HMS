@@ -175,11 +175,20 @@ internal static class Lab
 /// <summary>
 /// Flags a numeric result against its reference range ("3.5-5.1", "3,5 – 5,1", "&lt;200", "&gt;40", "≤ 5").
 /// An explicit High/Low/Critical from the technician always wins; "Normal" is corrected when the value is out of range.
+/// A value at or beyond the test's critical limits is always Critical, whatever was chosen.
 /// </summary>
 public static class LabFlagRules
 {
     private static readonly Regex Between = new(@"^\s*(-?\d+(?:[.,]\d+)?)\s*[-–—]\s*(-?\d+(?:[.,]\d+)?)\s*$", RegexOptions.Compiled);
     private static readonly Regex Bound = new(@"^\s*(<=|>=|≤|≥|<|>)\s*(-?\d+(?:[.,]\d+)?)\s*$", RegexOptions.Compiled);
+
+    public static LaboratoryResultFlag Resolve(string value, string? referenceRange, LaboratoryResultFlag requested,
+        decimal? criticalLow, decimal? criticalHigh)
+    {
+        if (TryNumber(value, out var v) && ((criticalLow is { } lo && v <= lo) || (criticalHigh is { } hi && v >= hi)))
+            return LaboratoryResultFlag.Critical;
+        return Resolve(value, referenceRange, requested);
+    }
 
     public static LaboratoryResultFlag Resolve(string value, string? referenceRange, LaboratoryResultFlag requested)
     {
@@ -502,7 +511,7 @@ public sealed class EnterLaboratoryResultCommandHandler : IRequestHandler<EnterL
                      ?? throw new InvalidOperationException("Laboratory sample not found for this order.");
         await Lab.RequireStaffAsync(_db, r.EnteredById, "staff member", ct);
 
-        var flag = LabFlagRules.Resolve(r.Value, r.ReferenceRange, r.Flag);
+        var flag = LabFlagRules.Resolve(r.Value, r.ReferenceRange, r.Flag, item.DiagnosticTest?.CriticalLow, item.DiagnosticTest?.CriticalHigh);
         var existing = item.Results.FirstOrDefault(x => x.LaboratorySampleId == sample.Id);
         if (existing is null)
         {
@@ -515,6 +524,7 @@ public sealed class EnterLaboratoryResultCommandHandler : IRequestHandler<EnterL
         existing.Flag = flag;
         existing.EnteredById = r.EnteredById;
         existing.EnteredAt = _clock.UtcNow;
+        await LabCriticalAlerts.SyncAsync(_db, _clock, order, item, existing, ct);
 
         // Completed only once every test of the order has a result; until then it stays in process.
         order.Status = order.Items.All(i => i.Results.Count > 0)

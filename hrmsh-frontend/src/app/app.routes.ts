@@ -208,6 +208,15 @@ export const routes: Routes = [
         data: { view: 'laboratory' },
       },
       {
+        path: 'diagnostics/critical-values',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Doctor', 'Laboratory', 'Laboratori'] },
+        loadComponent: () =>
+          import('./features/diagnostics/critical-values.page').then(
+            (m) => m.CriticalValuesPage,
+          ),
+      },
+      {
         path: 'diagnostics/sample-reception',
         canActivate: [roleGuard],
         data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Laboratory', 'Laboratori'] },

@@ -11,4 +11,8 @@ public class DiagnosticTest : BaseEntity
     public bool IsActive { get; set; } = true;
     /// <summary>Specimen / tube the test needs, e.g. "Gjak (EDTA)", "Serum", "Urinë"; tests with the same one share a tube.</summary>
     public string? SampleType { get; set; }
+    /// <summary>Numeric results at or below this value are critical (panic) values.</summary>
+    public decimal? CriticalLow { get; set; }
+    /// <summary>Numeric results at or above this value are critical (panic) values.</summary>
+    public decimal? CriticalHigh { get; set; }
 }

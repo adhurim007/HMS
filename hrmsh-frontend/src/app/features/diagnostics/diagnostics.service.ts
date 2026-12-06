@@ -35,6 +35,8 @@ export class DiagnosticsService {
     price: number;
     isActive: boolean;
     sampleType?: string | null;
+    criticalLow?: number | null;
+    criticalHigh?: number | null;
   }): Observable<DiagnosticTestDto> {
     return this.api
       .post<{ success?: boolean; data?: DiagnosticTestDto; Data?: DiagnosticTestDto }>('Diagnostics/tests', payload)

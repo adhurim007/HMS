@@ -378,5 +378,11 @@
   "denied": "e ndaluar",
   "default": "parazgjedhje",
   "{0} – {1}: {2} → {3}": "{0} – {1}: {2} → {3}",
-  "{0} permission changes removed; roles have the default access again.": "U hoqën {0} ndryshime lejesh; rolet kanë përsëri qasjen parazgjedhje."
+  "{0} permission changes removed; roles have the default access again.": "U hoqën {0} ndryshime lejesh; rolet kanë përsëri qasjen parazgjedhje.",
+  "Write who received the critical value.": "Shkruani kush e mori vlerën kritike.",
+  "Critical value alert not found.": "Alarmi i vlerës kritike nuk u gjet.",
+  "This critical value was already confirmed.": "Kjo vlerë kritike është konfirmuar tashmë.",
+  "Only the ordering doctor or the laboratory can confirm this critical value.": "Këtë vlerë kritike mund ta konfirmojë vetëm mjeku që e porositi analizën ose laboratori.",
+  "Only the ordering doctor confirms in the system; record a phone call or a personal handover instead.": "Në sistem konfirmon vetëm mjeku që e porositi analizën; shënoni një telefonatë ose njoftim personal.",
+  "The low critical limit must be below the high one.": "Kufiri kritik i poshtëm duhet të jetë më i vogël se ai i sipërmi."
 }

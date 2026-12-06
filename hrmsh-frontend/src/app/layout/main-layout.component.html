@@ -198,6 +198,7 @@
     </header>
 
     <main class="hms-content" id="main-content">
+      @if (isAuthenticated()) { <hms-critical-alert-banner /> }
       <router-outlet />
     </main>
   </div>

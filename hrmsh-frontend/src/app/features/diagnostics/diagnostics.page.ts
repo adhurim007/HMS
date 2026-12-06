@@ -15,6 +15,7 @@ import { VisitsService } from '../visits/visits.service';
 import { VisitListDto } from '../visits/visits.api';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { FeedbackService } from '../../shared/ui';
 
 @Component({
     selector: 'app-diagnostics-page',
@@ -51,6 +52,8 @@ export class DiagnosticsPage implements OnInit {
     type: [1, Validators.required],
     price: [0, [Validators.required, Validators.min(0)]],
     sampleType: [''],
+    criticalLow: [null as number | null],
+    criticalHigh: [null as number | null],
     isActive: [true],
   });
 
@@ -116,6 +119,7 @@ export class DiagnosticsPage implements OnInit {
     private readonly route: ActivatedRoute,
     private readonly fb: FormBuilder,
     private readonly i18n: I18nService,
+    private readonly feedback: FeedbackService,
   ) {}
 
   ngOnInit(): void {
@@ -260,10 +264,15 @@ export class DiagnosticsPage implements OnInit {
         price: Number(v.price),
         isActive: !!v.isActive,
         sampleType: (v.sampleType || '').trim() || null,
+        criticalLow: this.limit(v.criticalLow),
+        criticalHigh: this.limit(v.criticalHigh),
       })
-      .subscribe(() => {
-        this.testForm.reset({ id: null, code: '', name: '', type: 1, price: 0, sampleType: '', isActive: true });
-        this.loadTests();
+      .subscribe({
+        next: () => {
+          this.testForm.reset({ id: null, code: '', name: '', type: 1, price: 0, sampleType: '', criticalLow: null, criticalHigh: null, isActive: true });
+          this.loadTests();
+        },
+        error: (e) => this.feedback.error(apiErrorMessage(e)),
       });
   }
 
@@ -276,8 +285,20 @@ export class DiagnosticsPage implements OnInit {
       type: 1,
       price: t.price,
       sampleType: t.sampleType ?? '',
+      criticalLow: t.criticalLow ?? null,
+      criticalHigh: t.criticalHigh ?? null,
       isActive: t.isActive,
     });
+  }
+
+  private limit(v: number | string | null | undefined): number | null {
+    return v === null || v === undefined || v === '' ? null : Number(v);
+  }
+
+  criticalLabel(t: DiagnosticTestDto): string {
+    const lo = t.criticalLow, hi = t.criticalHigh;
+    if (lo == null && hi == null) return '–';
+    return [lo != null ? '≤ ' + lo : '', hi != null ? '≥ ' + hi : ''].filter(Boolean).join(' · ');
   }
 
   getVisitOptionLabel(v: VisitListDto): string {

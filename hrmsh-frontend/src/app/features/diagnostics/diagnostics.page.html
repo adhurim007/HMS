@@ -336,6 +336,9 @@
         <div class="col-md-2"><label class="form-label">Price</label><input type="number" class="form-control" formControlName="price" /></div>
         <div class="col-md-1"><label class="form-label">Active</label><div><input type="checkbox" formControlName="isActive" /></div></div>
         <div class="col-md-2 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Save</button></div>
+        <div class="col-md-2"><label class="form-label">{{ 'critical.low' | t }}</label><input type="number" step="any" class="form-control" formControlName="criticalLow" [title]="'critical.limitHint' | t" /></div>
+        <div class="col-md-2"><label class="form-label">{{ 'critical.high' | t }}</label><input type="number" step="any" class="form-control" formControlName="criticalHigh" [title]="'critical.limitHint' | t" /></div>
+        <div class="col-md-8 d-flex align-items-end small text-muted">{{ 'critical.limitHint' | t }}</div>
       </div>
     </form>
   </div>
@@ -345,14 +348,15 @@
     <div class="card-body">
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
-          <thead class="table-light"><tr><th>Code</th><th>Name</th><th>{{ 'labBarcode.specimen' | t }}</th><th>Price</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+          <thead class="table-light"><tr><th>Code</th><th>Name</th><th>{{ 'labBarcode.specimen' | t }}</th><th>{{ 'critical.limits' | t }}</th><th>Price</th><th>Status</th><th class="text-end">Action</th></tr></thead>
           <tbody>
-            <tr *ngIf="loadingTests"><td colspan="6" class="text-center py-4"><div class="spinner-border text-primary"></div></td></tr>
-            <tr *ngIf="!loadingTests && tests.length===0"><td colspan="6" class="text-center py-4 text-muted">No tests yet.</td></tr>
+            <tr *ngIf="loadingTests"><td colspan="7" class="text-center py-4"><div class="spinner-border text-primary"></div></td></tr>
+            <tr *ngIf="!loadingTests && tests.length===0"><td colspan="7" class="text-center py-4 text-muted">No tests yet.</td></tr>
             <tr *ngFor="let t of tests">
               <td>{{ t.code }}</td>
               <td>{{ t.name }}</td>
               <td class="text-muted">{{ t.sampleType || 'Gjak' }}</td>
+              <td class="text-danger small">{{ criticalLabel(t) }}</td>
               <td>{{ t.price | number:'1.2-2' }}</td>
               <td>{{ t.isActive ? 'Active' : 'Inactive' }}</td>
               <td class="text-end"><button type="button" class="btn btn-soft-primary btn-sm" (click)="editTest(t)">Edit</button></td>

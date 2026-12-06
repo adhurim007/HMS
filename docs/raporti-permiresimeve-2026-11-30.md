@@ -1081,3 +1081,45 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
     - Rreshtat e provës u fshinë.
   - Build-i i Angular kaloi.
 - **Faqja nuk u pa në browser.**
+
+## 33. Faza 26: njoftimi për vlerat kritike laboratorike (P2)
+
+- **Kufijtë kritikë për çdo analizë:** te katalogu i analizave ka dy fusha të reja, "Kritike poshtë (≤)" dhe "Kritike lart (≥)". Një rezultat numerik në këta kufij ose përtej tyre shënohet automatikisht **Kritik**, edhe kur tekniku ka zgjedhur "Normal", "I lartë" ose "I ulët". Teknikut i mbetet edhe mundësia ta shënojë vetë një rezultat si kritik, p.sh. një rezultat me tekst.
+- **Alarmi krijohet sapo futet rezultati**, pa pritur validimin:
+  - i drejtohet mjekut që e porositi analizën, ose mjekut të vizitës kur porosia nuk ka mjek;
+  - mjeku merr edhe një email të shkurtër **pa të dhëna të pacientit**, që të hapë sistemin;
+  - kur tekniku e korrigjon rezultatin para se ta shohë kush, alarmi tërhiqet;
+  - kur ndryshon vlera, por mbetet kritike, alarmi përditësohet pa dërguar email të dytë;
+  - e njëjta vlerë e futur sërish pas konfirmimit nuk e alarmon mjekun dy herë.
+- **Shiriti i kuq në krye të çdo faqeje:**
+  - mjeku sheh vlerat kritike të veta që presin konfirmim;
+  - laboratori dhe administratorët shohin ato që askush nuk i ka konfirmuar brenda **15 minutave**, si dhe ato pa mjek, me shënimin "telefononi mjekun";
+  - sistemi e kontrollon çdo minutë, por vetëm kur skeda e browser-it është e hapur para përdoruesit;
+  - shiriti nuk mbyllet me dorë, zhduket vetëm pas konfirmimit.
+  - Vlerat kritike dalin edhe te njoftimet (zilja) e mjekut.
+- **Faqja e re "Vlerat kritike"** (`/diagnostics/critical-values`):
+  - në krye ato në pritje, me minutat që kanë kaluar, pastaj historia e 30 ditëve;
+  - mjeku që e porositi analizën konfirmon "E pashë";
+  - laboratori ose administratori shënon "U njoftua me telefon" ose "personalisht". Emri i personit që e mori vlerën është i detyrueshëm (përsëritja e vlerës);
+  - mund të shtohet një shënim, p.sh. "pacienti u thirr";
+  - ruhen koha, kush e konfirmoi, mënyra dhe kujt iu tha.
+  - Një mjek tjetër nuk mund ta konfirmojë alarmin.
+- **Jashtë matricës së lejeve:** nëse moduli i laboratorit mbyllet për një rol, vlerat kritike nuk i fshihen mjekut që e porositi analizën, as në API, as te faqja.
+- **API:**
+  - `GET api/lab-critical-alerts?openOnly=&days=`;
+  - `GET api/lab-critical-alerts/mine` (për shiritin);
+  - `POST api/lab-critical-alerts/{id}/acknowledge`.
+  - Katalogu i analizave (`api/Diagnostics/tests`) tani pranon dhe kthen `criticalLow` dhe `criticalHigh`.
+- **Migrimi i ri:** `LabCriticalValues`:
+  - kolonat `CriticalLow` dhe `CriticalHigh` te `DiagnosticTests`;
+  - tabela `LabCriticalAlerts`, e ndarë sipas spitalit përmes pacientit.
+  - U zbatua në databazën lokale. Skripti `migrate-2026-12-05.sql` u rigjenerua.
+- **Kufijtë duhen plotësuar nga laboratori** për analizat që i kanë, p.sh. kaliumi ≤ 2.5 dhe ≥ 6.5 mmol/L. Pa kufij, alarmi krijohet vetëm kur tekniku e shënon rezultatin si kritik.
+- **Verifikimi:**
+  - 179 teste, 4 të reja:
+    - kufijtë kritikë në rregullat e shënimit;
+    - alarmi, email-i pa të dhëna, përditësimi dhe tërheqja;
+    - shiriti i mjekut dhe i laboratorit pas 15 minutave, konfirmimi dhe refuzimet;
+    - porosia pa mjek me telefonatë të detyrueshme.
+  - Build-i i Angular kaloi.
+- **Faqja nuk u pa në browser.**

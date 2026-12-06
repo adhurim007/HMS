@@ -13,6 +13,7 @@ import { FacilitiesService } from '../features/admin/facilities/facilities.servi
 import { FacilityDto } from '../features/admin/facilities/facilities.api';
 import { FacilityContextService } from '../core/services/facility-context.service';
 import { GlobalSearchComponent } from './global-search.component';
+import { CriticalAlertBannerComponent } from '../features/diagnostics/critical-alert-banner.component';
 
 interface NavItem {
   id: number;
@@ -34,6 +35,7 @@ interface NavItem {
         FormsModule,
         TranslatePipe,
         GlobalSearchComponent,
+        CriticalAlertBannerComponent,
     ],
     templateUrl: './main-layout.component.html',
     styleUrl: './main-layout.component.scss'

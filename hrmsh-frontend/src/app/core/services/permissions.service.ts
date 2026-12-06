@@ -28,6 +28,7 @@ const MODULE_OF_PATH: ReadonlyArray<[string, string]> = [
   ['visits', 'visits'],
   ['prescriptions', 'visits'],
   ['doctors', 'staff'],
+  ['diagnostics/critical-values', ''],   // a critical value must always reach the doctor
   ['diagnostics', 'laboratory'],
   ['inpatient', 'inpatient'],
   ['billing', 'billing'],
