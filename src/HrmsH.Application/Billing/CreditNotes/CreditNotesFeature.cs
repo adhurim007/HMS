@@ -74,7 +74,7 @@ public sealed class GetInvoiceCreditInfoQueryHandler : IRequestHandler<GetInvoic
         var blocked = await CreditNoteData.BlockedReasonAsync(_db, invoice, ct);
 
         return new InvoiceCreditInfoDto(
-            invoice.Id, invoice.InvoiceNumber, invoice.TotalAmount + invoice.CreditedAmount, invoice.CreditedAmount, invoice.TotalAmount,
+            invoice.Id, invoice.InvoiceNumber, invoice.TotalAmount + invoice.CreditedAmount + invoice.DiscountAmount, invoice.CreditedAmount, invoice.TotalAmount,
             invoice.PaidAmount, blocked is null, blocked,
             invoice.Items.Where(i => !i.IsDeleted).OrderBy(i => i.Id)
                 .Select(i => new CreditableItemDto(i.Id, i.Description, i.Quantity, credited.GetValueOrDefault(i.Id), i.UnitPrice, i.LineTotal)).ToList(),

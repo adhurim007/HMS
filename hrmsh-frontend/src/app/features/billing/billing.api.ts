@@ -68,6 +68,8 @@ export interface InvoiceDto {
   paidAmount: number;
   /** Sum of credit notes, already subtracted from totalAmount. */
   creditedAmount: number;
+  /** Sum of approved discounts, already subtracted from totalAmount. */
+  discountAmount?: number;
   status: InvoiceStatus;
   items: InvoiceItemDto[];
 }
@@ -80,6 +82,7 @@ export interface InvoiceListDto {
   totalAmount: number;
   paidAmount: number;
   creditedAmount?: number;
+  discountAmount?: number;
   status: InvoiceStatus;
 }
 

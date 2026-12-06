@@ -77,10 +77,11 @@ public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer, 
 
                 col.Item().AlignRight().Width(240).Column(t =>
                 {
-                    if (m.Credited > 0)
+                    if (m.Credited > 0 || m.Discounted > 0)
                     {
-                        TotalRow(t, Tr.T("Original amount"), Money(m.Total + m.Credited));
-                        TotalRow(t, Tr.T("Credit notes"), "−" + Money(m.Credited));
+                        TotalRow(t, Tr.T("Original amount"), Money(m.Total + m.Credited + m.Discounted));
+                        if (m.Discounted > 0) TotalRow(t, Tr.T("Discount"), "−" + Money(m.Discounted));
+                        if (m.Credited > 0) TotalRow(t, Tr.T("Credit notes"), "−" + Money(m.Credited));
                     }
                     TotalRow(t, "Total", Money(m.Total), bold: true);
                     TotalRow(t, "Paid", Money(m.Paid));

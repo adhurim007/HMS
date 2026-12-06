@@ -54,6 +54,7 @@ public sealed class GetInvoicesQueryHandler : IRequestHandler<GetInvoicesQuery, 
                 TotalAmount = x.TotalAmount,
                 PaidAmount = x.PaidAmount,
                 CreditedAmount = x.CreditedAmount,
+                DiscountAmount = x.DiscountAmount,
                 Status = x.Status
             })
             .ToListAsync(cancellationToken);

@@ -8,6 +8,8 @@ public sealed class HospitalConfiguration : IEntityTypeConfiguration<Hospital>
 {
     public void Configure(EntityTypeBuilder<Hospital> builder)
     {
+        builder.Property(x => x.DiscountLimitStaffPercent).HasPrecision(5, 2);
+        builder.Property(x => x.DiscountLimitFinancePercent).HasPrecision(5, 2);
         builder.Property(x => x.Name).IsRequired().HasMaxLength(200);
         builder.Property(x => x.Code).HasMaxLength(50);
         builder.Property(x => x.Address).HasMaxLength(500);

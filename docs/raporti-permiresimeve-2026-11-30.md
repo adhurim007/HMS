@@ -1246,3 +1246,31 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
 - **Verifikimi:**
   - 199 teste, 4 të reja (`NursingShiftTests`);
   - build-i i Angular kaloi; faqja nuk u pa në browser.
+
+## 39. Faza 32: zbritjet me aprovim, shpenzimet, mbyllja ditore dhe eksporti (P2)
+
+- **Zbritjet në faturë** (`InvoiceDiscount`):
+  - me përqindje ose me shumë fikse, gjithmonë me arsye;
+  - brenda limitit të rolit zbatohen menjëherë; mbi limit presin aprovimin e menaxherit;
+  - limitet vendosen te "Cilësimet e spitalit": recepsioni 10% dhe financat 25% si parazgjedhje; SuperAdmin, HospitalAdmin dhe Manager nuk kanë limit;
+  - zbritja nuk mund të jetë më e madhe se sa ka mbetur për t'u paguar (totali − pjesa e sigurimit − e paguara); për shumat e paguara përdoret nota e kreditit;
+  - nuk lejohet kur fatura ka plan këstesh aktiv, as kur një zbritje tjetër është në pritje;
+  - zbritja e aprovuar ulet nga totali i faturës (`DiscountAmount`), statusi i faturës rillogaritet, dhe PDF-ja e faturës e tregon si rresht "Zbritja";
+  - te detajet e faturës ka kartë "Zbritjet"; faqja `/billing/discounts` (vetëm për aprovuesit) liston kërkesat në pritje dhe historikun. Refuzimi kërkon shënim.
+- **Shpenzimet** (`/billing/expenses`):
+  - kategoritë (qiraja, pagat, shërbimet komunale, materiali mjekësor, mirëmbajtja, pajisjet, taksat, të tjera) krijohen vetë herën e parë dhe mund të ndryshohen, me kod llogarie opsional;
+  - çdo shpenzim ka datën, përshkrimin, shumën, përfituesin ose furnitorin, numrin e dokumentit, afatin e pagesës dhe shënime;
+  - pagesa bëhet menjëherë ose më vonë; pagesa me para të gatshme lidhet me arkën e hapur të përdoruesit dhe ul bilancin e pritur të arkës;
+  - nuk lejohen data në të ardhmen; shuma e një shpenzimi të paguar nga arka nuk ndryshon më;
+  - filtrimi sipas periudhës, kategorisë, statusit dhe tekstit, me totalet dhe ndarjen sipas kategorisë.
+- **Mbyllja ditore** (`/billing/daily-close`):
+  - përmbledhja e ditës: faturuar, zbritjet, notat e kreditit, arkëtimet sipas mënyrës, kthimet, shpenzimet sipas kategorisë, paratë e gatshme hyrëse dhe dalëse, ndërrimet e arkës dhe diferenca;
+  - dita mbyllet vetëm kur të gjitha ndërrimet e arkës së asaj dite janë mbyllur; mbyllja ruan totalet dhe kyç shpenzimet e ditës;
+  - rihapja lejohet vetëm për HospitalAdmin dhe SuperAdmin.
+- **Eksporti për kontabilitet:** skedar CSV (me pikëpresje, UTF-8) për një periudhë deri në një vit, me faturat, zbritjet, notat e kreditit, pagesat, kthimet, shpenzimet dhe pagesat e shpenzimeve. Vlerat që fillojnë me `= + - @` neutralizohen që Excel të mos i ekzekutojë si formula.
+- **Menyja:** grupi i ri "Financat" (shpenzimet, mbyllja ditore, aprovimi i zbritjeve).
+- **API:** `api/invoice-discounts` dhe `api/expenses` (moduli "billing" në matricën e lejeve).
+- **Migrimi:** `FinanceDiscountsExpensesDailyClose` (në `migrate-2026-12-05.sql`); spitalet ekzistuese marrin limitet 10% dhe 25%.
+- **Verifikimi:**
+  - 204 teste, 5 të reja (`FinanceTests`);
+  - build-i i Angular kaloi; faqet nuk u panë në browser (API nuk ishte në punë).

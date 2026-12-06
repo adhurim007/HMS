@@ -31,5 +31,10 @@ public sealed class Hospital : BaseEntity
     public byte[]? Logo { get; set; }
     public string? LogoContentType { get; set; }
 
+    /// <summary>Largest discount (percent of the invoice) reception, pharmacy and other staff give without approval.</summary>
+    public decimal DiscountLimitStaffPercent { get; set; } = 10;
+    /// <summary>Largest discount the finance role gives without approval. Managers and administrators have no limit.</summary>
+    public decimal DiscountLimitFinancePercent { get; set; } = 25;
+
     public ICollection<Facility> Facilities { get; set; } = new List<Facility>();
 }

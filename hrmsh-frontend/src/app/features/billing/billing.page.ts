@@ -1,5 +1,6 @@
 import { PdfService } from '../../core/services/pdf.service';
 import { InvoiceCreditNotesComponent } from './credit-notes/invoice-credit-notes.component';
+import { InvoiceDiscountsComponent } from './finance/invoice-discounts.component';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { InvoiceInsuranceComponent } from '../insurance/invoice-insurance.component';
 import { apiErrorMessage } from '../../core/utils/api-error';
@@ -27,7 +28,7 @@ import { PatientDto } from '../patients/patients.api';
 
 @Component({
     selector: 'app-billing-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, InvoiceInsuranceComponent, InvoiceCreditNotesComponent, TranslatePipe],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, InvoiceInsuranceComponent, InvoiceCreditNotesComponent, InvoiceDiscountsComponent, TranslatePipe],
     templateUrl: './billing.page.html',
     styleUrl: './billing.page.scss'
 })

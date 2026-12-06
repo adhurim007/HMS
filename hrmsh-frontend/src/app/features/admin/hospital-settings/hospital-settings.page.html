@@ -142,6 +142,30 @@
         </div>
       </section>
 
+      <!-- Discounts -->
+      <section class="hms-form-section" aria-labelledby="hs-discounts">
+        <header class="hms-form-section-head">
+          <h2 id="hs-discounts">{{ 'hospitalSettings.discounts' | t }}</h2>
+          <p>{{ 'hospitalSettings.discountsHint' | t }}</p>
+        </header>
+        <div class="hms-field-grid">
+          <label class="hms-field">
+            <span class="hms-field-label">{{ 'hospitalSettings.discountLimitStaff' | t }}</span>
+            <input class="form-control" name="discountLimitStaffPercent" inputmode="decimal" maxlength="6"
+                   [(ngModel)]="form.discountLimitStaffPercent"
+                   [class.is-invalid]="submitted() && fieldError('discountLimitStaffPercent')" />
+            @if (submitted() && fieldError('discountLimitStaffPercent'); as e) { <span class="hms-field-error">{{ e | t }}</span> }
+          </label>
+          <label class="hms-field">
+            <span class="hms-field-label">{{ 'hospitalSettings.discountLimitFinance' | t }}</span>
+            <input class="form-control" name="discountLimitFinancePercent" inputmode="decimal" maxlength="6"
+                   [(ngModel)]="form.discountLimitFinancePercent"
+                   [class.is-invalid]="submitted() && fieldError('discountLimitFinancePercent')" />
+            @if (submitted() && fieldError('discountLimitFinancePercent'); as e) { <span class="hms-field-error">{{ e | t }}</span> }
+          </label>
+        </div>
+      </section>
+
       <!-- Documents -->
       <section class="hms-form-section" aria-labelledby="hs-docs">
         <header class="hms-form-section-head">

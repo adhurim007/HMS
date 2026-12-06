@@ -46,6 +46,10 @@ public interface IHrmsDbContext
     DbSet<InvoiceItem> InvoiceItems { get; }
     DbSet<Payment> Payments { get; }
     DbSet<CreditNote> CreditNotes { get; }
+    DbSet<InvoiceDiscount> InvoiceDiscounts { get; }
+    DbSet<ExpenseCategory> ExpenseCategories { get; }
+    DbSet<Expense> Expenses { get; }
+    DbSet<DailyClosing> DailyClosings { get; }
     DbSet<CreditNoteLine> CreditNoteLines { get; }
     DbSet<HrmsH.Domain.Patients.PatientPortalInvitation> PatientPortalInvitations { get; }
     DbSet<HrmsH.Domain.Clinical.MedicalCertificate> MedicalCertificates { get; }

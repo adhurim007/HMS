@@ -126,7 +126,8 @@ public sealed class GetCashRegisterSessionsQueryHandler
                 Cash = x.Payments
                     .Where(p => p.Method == null || p.Method == "" || p.Method == CashRegisterCalculator.CashMethod)
                     .Sum(p => (decimal?)p.Amount) ?? 0m,
-                Count = x.Payments.Count()
+                Count = x.Payments.Count(),
+                PaidOut = _db.Expenses.Where(e => e.CashRegisterSessionId == x.Id).Sum(e => (decimal?)e.Amount) ?? 0m
             })
             .ToListAsync(ct);
 
@@ -146,7 +147,8 @@ public sealed class GetCashRegisterSessionsQueryHandler
             ClosingNotes = r.Session.ClosingNotes,
             TotalCollected = r.Session.TotalCollected ?? r.Total,
             CashCollected = r.Cash,
-            ExpectedCash = r.Session.ExpectedCash ?? r.Session.OpeningBalance + r.Cash,
+            CashPaidOut = r.PaidOut,
+            ExpectedCash = r.Session.ExpectedCash ?? r.Session.OpeningBalance + r.Cash - r.PaidOut,
             Difference = r.Session.Difference,
             PaymentsCount = r.Count
         }).ToList();

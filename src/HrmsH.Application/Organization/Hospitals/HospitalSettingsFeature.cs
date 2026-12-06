@@ -29,6 +29,8 @@ public sealed class HospitalSettingsDto
     public string? BankAccount { get; init; }
     public string? BrandColor { get; init; }
     public string? DocumentFooter { get; init; }
+    public decimal DiscountLimitStaffPercent { get; init; }
+    public decimal DiscountLimitFinancePercent { get; init; }
     public bool HasLogo { get; init; }
     public DateTime? UpdatedAt { get; init; }
 }
@@ -91,6 +93,8 @@ public sealed class GetHospitalSettingsQueryHandler : IRequestHandler<GetHospita
                 BankAccount = h.BankAccount,
                 BrandColor = h.BrandColor,
                 DocumentFooter = h.DocumentFooter,
+                DiscountLimitStaffPercent = h.DiscountLimitStaffPercent,
+                DiscountLimitFinancePercent = h.DiscountLimitFinancePercent,
                 HasLogo = h.Logo != null,
                 UpdatedAt = h.UpdatedAt,
             })
@@ -141,6 +145,9 @@ public sealed record UpdateHospitalSettingsCommand : IRequest<HospitalSettingsDt
     public string? BankAccount { get; init; }
     public string? BrandColor { get; init; }
     public string? DocumentFooter { get; init; }
+    /// <summary>Null keeps the current value.</summary>
+    public decimal? DiscountLimitStaffPercent { get; init; }
+    public decimal? DiscountLimitFinancePercent { get; init; }
 }
 
 public sealed class UpdateHospitalSettingsCommandValidator : AbstractValidator<UpdateHospitalSettingsCommand>
@@ -160,6 +167,8 @@ public sealed class UpdateHospitalSettingsCommandValidator : AbstractValidator<U
         RuleFor(x => x.BankAccount).MaximumLength(50).Matches(@"^[0-9A-Za-z ]*$").WithMessage(_ => T("The account number may contain only letters, digits and spaces."));
         RuleFor(x => x.BrandColor).Matches("^#[0-9A-Fa-f]{6}$").When(x => !string.IsNullOrWhiteSpace(x.BrandColor)).WithMessage(_ => T("Choose a colour in the form #RRGGBB."));
         RuleFor(x => x.DocumentFooter).MaximumLength(500);
+        RuleFor(x => x.DiscountLimitStaffPercent).InclusiveBetween(0, 100).When(x => x.DiscountLimitStaffPercent.HasValue);
+        RuleFor(x => x.DiscountLimitFinancePercent).InclusiveBetween(0, 100).When(x => x.DiscountLimitFinancePercent.HasValue);
     }
 }
 
@@ -197,6 +206,8 @@ public sealed class UpdateHospitalSettingsCommandHandler : IRequestHandler<Updat
         h.BankAccount = Clean(request.BankAccount)?.ToUpperInvariant();
         h.BrandColor = Clean(request.BrandColor)?.ToUpperInvariant();
         h.DocumentFooter = Clean(request.DocumentFooter);
+        if (request.DiscountLimitStaffPercent is decimal staff) h.DiscountLimitStaffPercent = staff;
+        if (request.DiscountLimitFinancePercent is decimal finance) h.DiscountLimitFinancePercent = finance;
         await _db.SaveChangesAsync(ct);
 
         return await _mediator.Send(new GetHospitalSettingsQuery(id), ct);

@@ -190,6 +190,18 @@ public static class IdentitySeeder
             icon: "ri-nurse-line",
             displayOrder: 4,
             roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Nurse, SystemRoles.Doctor]);
+
+        // Finance: expenses, the daily close with the accounting export, and discount approvals.
+        string[] financeRoles = [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Finance];
+        await EnsureMenuAsync(context, roleManager, name: "Finance", menuKey: "menu.finance", url: null,
+            icon: "ri-funds-line", displayOrder: 8, roles: financeRoles);
+        await EnsureMenuAsync(context, roleManager, name: "Expenses", menuKey: "menu.finance.expenses", url: "/billing/expenses",
+            icon: "ri-wallet-3-line", displayOrder: 1, roles: financeRoles, parentKey: "menu.finance");
+        await EnsureMenuAsync(context, roleManager, name: "Daily close", menuKey: "menu.finance.dailyClose", url: "/billing/daily-close",
+            icon: "ri-calendar-check-line", displayOrder: 2, roles: financeRoles, parentKey: "menu.finance");
+        await EnsureMenuAsync(context, roleManager, name: "Discount approvals", menuKey: "menu.finance.discounts", url: "/billing/discounts",
+            icon: "ri-percent-line", displayOrder: 3, roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager],
+            parentKey: "menu.finance");
     }
 
     /// <summary>
@@ -201,7 +213,7 @@ public static class IdentitySeeder
         RoleManager<ApplicationRole> roleManager,
         string name,
         string menuKey,
-        string url,
+        string? url,
         string icon,
         int displayOrder,
         IReadOnlyList<string> roles,

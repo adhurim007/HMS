@@ -223,7 +223,8 @@
         <p><strong>Patient:</strong> {{ getPatientName(selectedInvoice.patientId) }}</p>
         <p><strong>Date:</strong> {{ selectedInvoice.invoiceDate | date: 'mediumDate' }}</p>
         <p><strong>Total:</strong> {{ selectedInvoice.totalAmount | number: '1.2-2' }} · <strong>Paid:</strong> {{ selectedInvoice.paidAmount | number: '1.2-2' }}
-          <span *ngIf="selectedInvoice.creditedAmount > 0" class="text-danger"> · {{ 'cn.credited' | t }}: −{{ selectedInvoice.creditedAmount | number: '1.2-2' }}</span></p>
+          <span *ngIf="selectedInvoice.creditedAmount > 0" class="text-danger"> · {{ 'cn.credited' | t }}: −{{ selectedInvoice.creditedAmount | number: '1.2-2' }}</span>
+          <span *ngIf="(selectedInvoice.discountAmount ?? 0) > 0" class="text-danger"> · {{ 'finance.discounts.discount' | t }}: −{{ selectedInvoice.discountAmount | number: '1.2-2' }}</span></p>
         <p><strong>Status:</strong> <span class="badge bg-info-subtle text-info">{{ getStatusLabel(selectedInvoice.status) }}</span></p>
         <table class="table table-sm mt-2">
           <thead><tr><th>Description</th><th>Price</th><th>Qty</th><th>Total</th></tr></thead>
@@ -241,6 +242,8 @@
     <app-invoice-insurance [invoiceId]="selectedInvoice.id" [patientId]="selectedInvoice.patientId"
                            (changed)="onInsuranceChanged()" (coverage)="onCoverage($event)"></app-invoice-insurance>
     <app-invoice-credit-notes [invoiceId]="selectedInvoice.id" (changed)="onInsuranceChanged()"></app-invoice-credit-notes>
+    <app-invoice-discounts [invoiceId]="selectedInvoice.id" [total]="selectedInvoice.totalAmount" [paid]="selectedInvoice.paidAmount"
+                           (changed)="onInsuranceChanged()"></app-invoice-discounts>
     <div class="card">
       <div class="card-header"><h6 class="mb-0">Add payment</h6></div>
       <form [formGroup]="paymentForm" (ngSubmit)="submitPayment()" class="card-body">

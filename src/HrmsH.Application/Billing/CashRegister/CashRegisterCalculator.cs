@@ -52,7 +52,10 @@ public static class CashRegisterCalculator
 
         var total = byMethod.Sum(x => x.Amount);
         var cash = byMethod.Where(x => IsCash(x.Method)).Sum(x => x.Amount);
-        var expected = session.OpeningBalance + cash;
+        var paidOut = await db.Expenses.AsNoTracking()
+            .Where(e => e.CashRegisterSessionId == session.Id)
+            .SumAsync(e => (decimal?)e.Amount, ct) ?? 0m;
+        var expected = session.OpeningBalance + cash - paidOut;
         var closed = session.Status == CashRegisterSessionStatus.Closed;
 
         IReadOnlyList<CashRegisterPaymentDto> payments = [];
@@ -95,6 +98,7 @@ public static class CashRegisterCalculator
             ClosingNotes = session.ClosingNotes,
             TotalCollected = closed ? session.TotalCollected ?? total : total,
             CashCollected = cash,
+            CashPaidOut = paidOut,
             ExpectedCash = closed ? session.ExpectedCash ?? expected : expected,
             Difference = session.Difference,
             PaymentsCount = byMethod.Sum(x => x.Count),

@@ -19,6 +19,10 @@ export interface HospitalSettings {
   bankAccount?: string | null;
   brandColor?: string | null;
   documentFooter?: string | null;
+  /** Largest discount (%) reception staff give without approval. */
+  discountLimitStaffPercent?: number | null;
+  /** Largest discount (%) the finance role gives without approval. */
+  discountLimitFinancePercent?: number | null;
   hasLogo: boolean;
   updatedAt?: string | null;
 }

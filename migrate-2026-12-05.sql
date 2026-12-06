@@ -5691,3 +5691,221 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206144136_FinanceDiscountsExpensesDailyClose'
+)
+BEGIN
+    ALTER TABLE [Invoices] ADD [DiscountAmount] decimal(18,2) NOT NULL DEFAULT 0.0;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206144136_FinanceDiscountsExpensesDailyClose'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [DiscountLimitFinancePercent] decimal(5,2) NOT NULL DEFAULT 25.0;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206144136_FinanceDiscountsExpensesDailyClose'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [DiscountLimitStaffPercent] decimal(5,2) NOT NULL DEFAULT 10.0;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206144136_FinanceDiscountsExpensesDailyClose'
+)
+BEGIN
+    CREATE TABLE [DailyClosings] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NULL,
+        [FacilityId] int NULL,
+        [BusinessDate] date NOT NULL,
+        [InvoicesCount] int NOT NULL,
+        [InvoicedTotal] decimal(18,2) NOT NULL,
+        [CollectedTotal] decimal(18,2) NOT NULL,
+        [CashCollected] decimal(18,2) NOT NULL,
+        [RefundsTotal] decimal(18,2) NOT NULL,
+        [DiscountsTotal] decimal(18,2) NOT NULL,
+        [CreditNotesTotal] decimal(18,2) NOT NULL,
+        [ExpensesTotal] decimal(18,2) NOT NULL,
+        [ExpensesPaidTotal] decimal(18,2) NOT NULL,
+        [CashDifference] decimal(18,2) NOT NULL,
+        [ClosedAt] datetime2 NOT NULL,
+        [ClosedByUserId] int NULL,
+        [ClosedByName] nvarchar(256) NULL,
+        [Note] nvarchar(1000) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_DailyClosings] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206144136_FinanceDiscountsExpensesDailyClose'
+)
+BEGIN
+    CREATE TABLE [ExpenseCategories] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NULL,
+        [Name] nvarchar(150) NOT NULL,
+        [AccountCode] nvarchar(30) NULL,
+        [IsActive] bit NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_ExpenseCategories] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206144136_FinanceDiscountsExpensesDailyClose'
+)
+BEGIN
+    CREATE TABLE [InvoiceDiscounts] (
+        [Id] int NOT NULL IDENTITY,
+        [InvoiceId] int NOT NULL,
+        [Kind] int NOT NULL,
+        [Value] decimal(18,2) NOT NULL,
+        [Amount] decimal(18,2) NOT NULL,
+        [Percent] decimal(9,2) NOT NULL,
+        [Reason] nvarchar(500) NOT NULL,
+        [Status] int NOT NULL,
+        [RequestedAt] datetime2 NOT NULL,
+        [RequestedByUserId] int NULL,
+        [RequestedByName] nvarchar(256) NULL,
+        [DecidedAt] datetime2 NULL,
+        [DecidedByUserId] int NULL,
+        [DecidedByName] nvarchar(256) NULL,
+        [DecisionNote] nvarchar(500) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_InvoiceDiscounts] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_InvoiceDiscounts_Invoices_InvoiceId] FOREIGN KEY ([InvoiceId]) REFERENCES [Invoices] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206144136_FinanceDiscountsExpensesDailyClose'
+)
+BEGIN
+    CREATE TABLE [Expenses] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NULL,
+        [FacilityId] int NULL,
+        [CategoryId] int NOT NULL,
+        [SupplierId] int NULL,
+        [PayeeName] nvarchar(200) NULL,
+        [ExpenseDate] datetime2 NOT NULL,
+        [Description] nvarchar(500) NOT NULL,
+        [Amount] decimal(18,2) NOT NULL,
+        [DocumentNumber] nvarchar(100) NULL,
+        [DueDate] datetime2 NULL,
+        [PaidAt] datetime2 NULL,
+        [PaymentMethod] nvarchar(50) NULL,
+        [PaymentReference] nvarchar(100) NULL,
+        [CashRegisterSessionId] int NULL,
+        [RecordedByName] nvarchar(256) NULL,
+        [Notes] nvarchar(1000) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_Expenses] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_Expenses_ExpenseCategories_CategoryId] FOREIGN KEY ([CategoryId]) REFERENCES [ExpenseCategories] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206144136_FinanceDiscountsExpensesDailyClose'
+)
+BEGIN
+    CREATE INDEX [IX_DailyClosings_HospitalId_FacilityId_BusinessDate] ON [DailyClosings] ([HospitalId], [FacilityId], [BusinessDate]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206144136_FinanceDiscountsExpensesDailyClose'
+)
+BEGIN
+    CREATE INDEX [IX_Expenses_CashRegisterSessionId] ON [Expenses] ([CashRegisterSessionId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206144136_FinanceDiscountsExpensesDailyClose'
+)
+BEGIN
+    CREATE INDEX [IX_Expenses_CategoryId] ON [Expenses] ([CategoryId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206144136_FinanceDiscountsExpensesDailyClose'
+)
+BEGIN
+    CREATE INDEX [IX_Expenses_HospitalId_ExpenseDate] ON [Expenses] ([HospitalId], [ExpenseDate]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206144136_FinanceDiscountsExpensesDailyClose'
+)
+BEGIN
+    CREATE INDEX [IX_InvoiceDiscounts_InvoiceId_Status] ON [InvoiceDiscounts] ([InvoiceId], [Status]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206144136_FinanceDiscountsExpensesDailyClose'
+)
+BEGIN
+    CREATE INDEX [IX_InvoiceDiscounts_Status] ON [InvoiceDiscounts] ([Status]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206144136_FinanceDiscountsExpensesDailyClose'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206144136_FinanceDiscountsExpensesDailyClose', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

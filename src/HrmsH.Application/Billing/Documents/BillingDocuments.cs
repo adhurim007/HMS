@@ -47,7 +47,8 @@ public sealed record InvoicePrintModel(
     DateTime PrintedAt,
     string? PrintedBy,
     InvoiceInsuranceSplit? Insurance = null,
-    decimal Credited = 0)
+    decimal Credited = 0,
+    decimal Discounted = 0)
 {
     public decimal Balance => Total - Paid;
 }
@@ -148,7 +149,8 @@ public sealed class BillingDocumentHandlers :
             ToLocal(_clock.UtcNow),
             _user.UserName,
             await LoadInsuranceSplitAsync(invoice, ct),
-            invoice.CreditedAmount);
+            invoice.CreditedAmount,
+            invoice.DiscountAmount);
 
         return new PdfDocumentResult($"{invoice.InvoiceNumber}.pdf", _renderer.RenderInvoice(model));
     }

@@ -27,6 +27,7 @@ public sealed class InvoiceDto
     public decimal PaidAmount { get; init; }
     /// <summary>Sum of credit notes, already subtracted from <see cref="TotalAmount"/>.</summary>
     public decimal CreditedAmount { get; init; }
+    public decimal DiscountAmount { get; init; }
     public InvoiceStatus Status { get; init; }
     public decimal InsurerAmount { get; init; }
     public decimal PatientAmount => TotalAmount - InsurerAmount;

@@ -17,6 +17,7 @@ type Form = { [K in Exclude<keyof HospitalSettingsUpdate, 'hospitalId'>]-?: stri
 const EMPTY: Form = {
   name: '', legalName: '', taxNumber: '', businessNumber: '', address: '', city: '', phone: '', email: '',
   website: '', bankName: '', bankAccount: '', brandColor: '#0E7C7B', documentFooter: '',
+  discountLimitStaffPercent: '10', discountLimitFinancePercent: '25',
 };
 
 const MAX_LOGO_BYTES = 512 * 1024;
@@ -110,9 +111,14 @@ export class HospitalSettingsPage implements OnInit {
   }
 
   // ---------- validation (the server checks the same rules)
-  fieldError(field: 'name' | 'email' | 'brandColor' | 'phone' | 'website'): string | null {
+  fieldError(field: 'name' | 'email' | 'brandColor' | 'phone' | 'website' | 'discountLimitStaffPercent' | 'discountLimitFinancePercent'): string | null {
     const v = (this.form[field] ?? '').trim();
     switch (field) {
+      case 'discountLimitStaffPercent':
+      case 'discountLimitFinancePercent': {
+        const n = Number(v.replace(',', '.'));
+        return v !== '' && Number.isFinite(n) && n >= 0 && n <= 100 ? null : 'hospitalSettings.errors.discountLimit';
+      }
       case 'name':
         return v ? null : 'hospitalSettings.errors.nameRequired';
       case 'email':
@@ -127,7 +133,8 @@ export class HospitalSettingsPage implements OnInit {
   }
 
   get valid(): boolean {
-    return !this.fieldError('name') && !this.fieldError('email') && !this.fieldError('brandColor') && !this.fieldError('phone');
+    return !this.fieldError('name') && !this.fieldError('email') && !this.fieldError('brandColor') && !this.fieldError('phone') &&
+      !this.fieldError('discountLimitStaffPercent') && !this.fieldError('discountLimitFinancePercent');
   }
 
   save(): void {
@@ -138,7 +145,12 @@ export class HospitalSettingsPage implements OnInit {
     }
     this.saving.set(true);
     this.api
-      .update({ ...this.form, hospitalId: this.hospitalId() })
+      .update({
+        ...this.form,
+        discountLimitStaffPercent: Number(this.form.discountLimitStaffPercent.replace(',', '.')),
+        discountLimitFinancePercent: Number(this.form.discountLimitFinancePercent.replace(',', '.')),
+        hospitalId: this.hospitalId(),
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (s) => {
@@ -228,6 +240,8 @@ export class HospitalSettingsPage implements OnInit {
       bankAccount: s.bankAccount ?? '',
       brandColor: s.brandColor ?? '#0E7C7B',
       documentFooter: s.documentFooter ?? '',
+      discountLimitStaffPercent: String(s.discountLimitStaffPercent ?? 10),
+      discountLimitFinancePercent: String(s.discountLimitFinancePercent ?? 25),
     };
     this.saved = JSON.stringify(this.form);
     this.submitted.set(false);

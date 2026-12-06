@@ -13,6 +13,8 @@ public class Invoice : BaseEntity
     public decimal PaidAmount { get; set; }
     /// <summary>Sum of credit notes; already subtracted from <see cref="TotalAmount"/> (original amount = total + credited).</summary>
     public decimal CreditedAmount { get; set; }
+    /// <summary>Sum of approved discounts; already subtracted from <see cref="TotalAmount"/>.</summary>
+    public decimal DiscountAmount { get; set; }
     public InvoiceStatus Status { get; set; } = InvoiceStatus.Unpaid;
 
     /// <summary>Policy applied to this invoice (null = the patient pays everything).</summary>
@@ -30,5 +32,6 @@ public class Invoice : BaseEntity
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
     public ICollection<InstallmentPlan> InstallmentPlans { get; set; } = new List<InstallmentPlan>();
     public ICollection<CreditNote> CreditNotes { get; set; } = new List<CreditNote>();
+    public ICollection<InvoiceDiscount> Discounts { get; set; } = new List<InvoiceDiscount>();
 }
 

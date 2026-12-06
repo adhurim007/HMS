@@ -145,6 +145,24 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'billing/expenses',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Finance', 'Manager'] },
+        loadComponent: () => import('./features/billing/finance/expenses.page').then((m) => m.ExpensesPage),
+      },
+      {
+        path: 'billing/daily-close',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Finance', 'Manager'] },
+        loadComponent: () => import('./features/billing/finance/daily-close.page').then((m) => m.DailyClosePage),
+      },
+      {
+        path: 'billing/discounts',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
+        loadComponent: () => import('./features/billing/finance/discount-requests.page').then((m) => m.DiscountRequestsPage),
+      },
+      {
         path: 'billing',
         canActivate: [roleGuard],
         data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Reception', 'Finance', 'Manager'], view: 'invoices' },

@@ -42,7 +42,9 @@ public sealed class CashRegisterSessionDto
     public decimal TotalCollected { get; init; }
     /// <summary>Cash payments taken in the shift.</summary>
     public decimal CashCollected { get; init; }
-    /// <summary>Opening balance + cash collected.</summary>
+    /// <summary>Cash paid out of the till for expenses during the shift.</summary>
+    public decimal CashPaidOut { get; init; }
+    /// <summary>Opening balance + cash collected − cash paid out.</summary>
     public decimal ExpectedCash { get; init; }
     /// <summary>Counted - expected (only once closed). Negative means a shortage.</summary>
     public decimal? Difference { get; init; }

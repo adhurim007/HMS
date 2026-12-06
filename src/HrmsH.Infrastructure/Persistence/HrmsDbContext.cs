@@ -68,6 +68,10 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<HrmsH.Domain.Patients.PatientDuplicateDismissal> PatientDuplicateDismissals => Set<HrmsH.Domain.Patients.PatientDuplicateDismissal>();
     public DbSet<HrmsH.Domain.Clinical.TriageAssessment> TriageAssessments => Set<HrmsH.Domain.Clinical.TriageAssessment>();
     public DbSet<CreditNote> CreditNotes => Set<CreditNote>();
+    public DbSet<InvoiceDiscount> InvoiceDiscounts => Set<InvoiceDiscount>();
+    public DbSet<ExpenseCategory> ExpenseCategories => Set<ExpenseCategory>();
+    public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<DailyClosing> DailyClosings => Set<DailyClosing>();
     public DbSet<CreditNoteLine> CreditNoteLines => Set<CreditNoteLine>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
@@ -128,7 +132,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             typeof(HrmsH.Domain.Insurance.InsuranceClaim),
             typeof(Supplier), typeof(PurchaseOrder), typeof(HrmsH.Domain.Pharmacy.StockBatch),
             typeof(HrmsH.Domain.Identity.RolePermissionOverride), typeof(LabCriticalAlert),
-            typeof(HrmsH.Domain.Clinical.ClinicalFavorite), typeof(HrmsH.Domain.Clinical.ClinicalTemplate)
+            typeof(HrmsH.Domain.Clinical.ClinicalFavorite), typeof(HrmsH.Domain.Clinical.ClinicalTemplate),
+            typeof(InvoiceDiscount), typeof(ExpenseCategory), typeof(Expense), typeof(DailyClosing)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -199,6 +204,58 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             l.HasQueryFilter(x => !x.IsDeleted);
         });
         builder.Entity<Invoice>().Property(x => x.CreditedAmount).HasPrecision(18, 2);
+        builder.Entity<Invoice>().Property(x => x.DiscountAmount).HasPrecision(18, 2);
+
+        builder.Entity<InvoiceDiscount>(d =>
+        {
+            d.Property(x => x.Value).HasPrecision(18, 2);
+            d.Property(x => x.Amount).HasPrecision(18, 2);
+            d.Property(x => x.Percent).HasPrecision(9, 2);
+            d.Property(x => x.Reason).HasMaxLength(500).IsRequired();
+            d.Property(x => x.RequestedByName).HasMaxLength(256);
+            d.Property(x => x.DecidedByName).HasMaxLength(256);
+            d.Property(x => x.DecisionNote).HasMaxLength(500);
+            d.HasIndex(x => new { x.InvoiceId, x.Status });
+            d.HasIndex(x => x.Status);
+            d.HasOne(x => x.Invoice).WithMany(i => i.Discounts).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+            d.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null ||
+                Set<Invoice>().Any(i => i.Id == x.InvoiceId && Set<Patient>().Any(p => p.Id == i.PatientId && p.HospitalId == HospitalScope))));
+        });
+
+        builder.Entity<DailyClosing>(c =>
+        {
+            foreach (var p in new[] { nameof(DailyClosing.InvoicedTotal), nameof(DailyClosing.CollectedTotal), nameof(DailyClosing.CashCollected),
+                         nameof(DailyClosing.RefundsTotal), nameof(DailyClosing.DiscountsTotal), nameof(DailyClosing.CreditNotesTotal),
+                         nameof(DailyClosing.ExpensesTotal), nameof(DailyClosing.ExpensesPaidTotal), nameof(DailyClosing.CashDifference) })
+                c.Property<decimal>(p).HasPrecision(18, 2);
+            c.Property(x => x.ClosedByName).HasMaxLength(256);
+            c.Property(x => x.Note).HasMaxLength(1000);
+            c.HasIndex(x => new { x.HospitalId, x.FacilityId, x.BusinessDate });
+            c.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+
+        builder.Entity<ExpenseCategory>(c =>
+        {
+            c.Property(x => x.Name).HasMaxLength(150).IsRequired();
+            c.Property(x => x.AccountCode).HasMaxLength(30);
+            c.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+
+        builder.Entity<Expense>(e =>
+        {
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.Property(x => x.Description).HasMaxLength(500).IsRequired();
+            e.Property(x => x.PayeeName).HasMaxLength(200);
+            e.Property(x => x.DocumentNumber).HasMaxLength(100);
+            e.Property(x => x.PaymentMethod).HasMaxLength(50);
+            e.Property(x => x.PaymentReference).HasMaxLength(100);
+            e.Property(x => x.RecordedByName).HasMaxLength(256);
+            e.Property(x => x.Notes).HasMaxLength(1000);
+            e.HasIndex(x => new { x.HospitalId, x.ExpenseDate });
+            e.HasIndex(x => x.CashRegisterSessionId);
+            e.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
 
         builder.Entity<HrmsH.Domain.Clinical.TriageAssessment>(t =>
         {
