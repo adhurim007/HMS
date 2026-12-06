@@ -196,6 +196,8 @@
               </div>
             </div>
 
+            <app-visit-quick-fill [form]="form" />
+
             <ng-container [ngSwitch]="activeVisitTemplate">
               <ng-container *ngSwitchCase="VisitFormTemplate.General">
                 <app-visit-summary-fields [form]="form" />

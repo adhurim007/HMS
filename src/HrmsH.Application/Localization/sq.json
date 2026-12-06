@@ -409,5 +409,17 @@
   "The doctor and hospital shares must add up to 100%.": "Pjesët e mjekut dhe të spitalit duhet të bëjnë gjithsej 100%.",
   "Use a language code such as 'sq', 'en' or 'sr-Latn'.": "Përdorni një kod gjuhe si 'sq', 'en' ose 'sr-Latn'.",
   "The default language must be active.": "Gjuha e paracaktuar duhet të jetë aktive.",
-  "Save at most 5000 translations at once.": "Ruani deri në 5000 përkthime njëherësh."
+  "Save at most 5000 translations at once.": "Ruani deri në 5000 përkthime njëherësh.",
+  "Sign in to use favourites and templates.": "Hyni në sistem për të përdorur të preferuarat dhe shabllonet.",
+  "Choose an ICD-10 code.": "Zgjidhni një kod ICD-10.",
+  "Choose a medicine.": "Zgjidhni një bar.",
+  "ICD-10 code not found.": "Kodi ICD-10 nuk u gjet.",
+  "Favourite not found.": "E preferuara nuk u gjet.",
+  "You can pin at most 50 favourites of each kind. Remove one first.": "Mund të ruani deri në 50 të preferuara për çdo lloj. Hiqni njërën më parë.",
+  "Only shared templates can be limited to a department.": "Vetëm shabllonet e përbashkëta mund të kufizohen në një departament.",
+  "A template needs a complaint, notes or a diagnosis.": "Shablloni duhet të ketë ankesën, shënimet ose diagnozën.",
+  "Only administrators manage shared templates.": "Vetëm administratorët i menaxhojnë shabllonet e përbashkëta.",
+  "Template not found.": "Shablloni nuk u gjet.",
+  "Department not found.": "Departamenti nuk u gjet.",
+  "Product not found.": "Produkti nuk u gjet."
 }

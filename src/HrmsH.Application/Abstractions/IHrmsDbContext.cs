@@ -57,6 +57,8 @@ public interface IHrmsDbContext
     DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets { get; }
     DbSet<HrmsH.Domain.Messaging.OutboundMessage> OutboundMessages { get; }
     DbSet<HrmsH.Domain.Diagnostics.LabCriticalAlert> LabCriticalAlerts { get; }
+    DbSet<HrmsH.Domain.Clinical.ClinicalFavorite> ClinicalFavorites { get; }
+    DbSet<HrmsH.Domain.Clinical.ClinicalTemplate> ClinicalTemplates { get; }
     DbSet<HrmsH.Domain.Inpatient.Ward> Wards { get; }
     DbSet<HrmsH.Domain.Inpatient.Bed> Beds { get; }
     DbSet<HrmsH.Domain.Inpatient.Admission> Admissions { get; }

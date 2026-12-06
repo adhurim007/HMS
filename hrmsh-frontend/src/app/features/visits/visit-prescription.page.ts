@@ -22,6 +22,8 @@ import { PatientDto } from '../patients/patients.api';
 import { PharmacyService } from '../pharmacy/pharmacy.service';
 import { ProductListDto } from '../pharmacy/pharmacy.api';
 import { VisitPrescriptionService } from './visit-prescription.service';
+import { ClinicalFavoritesService, FavoriteDto, FavoriteKind } from './clinical-favorites.api';
+import { apiErrorMessage } from '../../core/utils/api-error';
 import {
   PrescriptionDto,
   PrescriptionListItemDto,
@@ -69,6 +71,10 @@ export class VisitPrescriptionPage implements OnInit {
   private readonly allergies = inject(AllergiesService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly i18n = inject(I18nService);
+  private readonly favorites = inject(ClinicalFavoritesService);
+
+  /** Pinned medicines first, then the ones this clinician prescribes most (with their usual dosing). */
+  medicineFavorites: FavoriteDto[] = [];
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -94,6 +100,7 @@ export class VisitPrescriptionPage implements OnInit {
     }
     this.loadLookups();
     this.loadData();
+    this.loadFavorites();
   }
 
   private loadLookups(): void {
@@ -218,6 +225,65 @@ export class VisitPrescriptionPage implements OnInit {
       duration: [data?.duration ?? ''],
       quantity: [data?.quantity ?? 1, [Validators.required, Validators.min(1)]],
       instructions: [data?.instructions ?? ''],
+    });
+  }
+
+  private loadFavorites(): void {
+    this.favorites.mine().subscribe({
+      next: (f) => (this.medicineFavorites = f.medicines),
+      error: () => (this.medicineFavorites = []),
+    });
+  }
+
+  favoriteHint(f: FavoriteDto): string {
+    const dosing = [f.dosage, f.frequency, f.duration].filter(Boolean).join(' · ');
+    const uses = f.uses ? `${this.i18n.t('visits.quickFill.usedTimes')}: ${f.uses}` : '';
+    return [f.label, dosing, uses].filter(Boolean).join(' — ');
+  }
+
+  isMedicinePinned(productId: number | null): boolean {
+    return !!productId && this.medicineFavorites.some((f) => f.pinned && f.productId === productId);
+  }
+
+  /** Fills the first empty line, or adds one, with the medicine and its usual dosing. */
+  useMedicine(f: FavoriteDto): void {
+    if (!f.productId) return;
+    const values = {
+      productId: f.productId,
+      dosage: f.dosage ?? '',
+      frequency: f.frequency ?? '',
+      duration: f.duration ?? '',
+      quantity: f.quantity ?? 1,
+      instructions: f.instructions ?? '',
+    };
+    const empty = this.itemsArray.controls.find((g) => !g.value.productId);
+    if (empty) empty.patchValue(values);
+    else this.itemsArray.push(this.buildItemGroup(values));
+    this.form.markAsDirty();
+  }
+
+  /** Pins the line's medicine with the dosing written on it; when already pinned, unpins it unless the dosing changed. */
+  pinRow(index: number): void {
+    const v = this.itemsArray.at(index).value;
+    if (!v.productId) return;
+    const pinned = this.medicineFavorites.find((f) => f.pinned && f.productId === v.productId);
+    const same = pinned && (pinned.dosage ?? '') === (v.dosage ?? '') && (pinned.frequency ?? '') === (v.frequency ?? '')
+      && (pinned.duration ?? '') === (v.duration ?? '') && (pinned.quantity ?? null) === (Number(v.quantity) || null)
+      && (pinned.instructions ?? '') === (v.instructions ?? '');
+    const req = same && pinned?.id
+      ? this.favorites.unpin(pinned.id)
+      : this.favorites.pin({
+          kind: FavoriteKind.Medicine,
+          productId: Number(v.productId),
+          dosage: v.dosage || null,
+          frequency: v.frequency || null,
+          duration: v.duration || null,
+          quantity: Number(v.quantity) || null,
+          instructions: v.instructions || null,
+        });
+    req.subscribe({
+      next: () => this.loadFavorites(),
+      error: (e) => (this.error = apiErrorMessage(e, this.i18n.t('visits.quickFill.pinFailed'))),
     });
   }
 

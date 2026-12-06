@@ -172,6 +172,15 @@ public static class IdentitySeeder
             displayOrder: 0,
             roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager],
             parentKey: "menu.admin");
+
+        // Clinical templates and favourite diagnoses / medicines (personal; administrators also manage shared templates).
+        await EnsureMenuAsync(context, roleManager,
+            name: "Clinical templates",
+            menuKey: "menu.clinicalTemplates",
+            url: "/visits/templates",
+            icon: "ri-file-list-3-line",
+            displayOrder: 4,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Doctor]);
     }
 
     /// <summary>

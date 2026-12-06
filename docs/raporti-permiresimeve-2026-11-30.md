@@ -1201,3 +1201,25 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
 - **Verifikimi:**
   - 190 teste, 5 të reja (`InputValidationTests`);
   - menytë ekzistuese në databazën lokale i plotësojnë rregullat e reja.
+
+## 37. Faza 30: shabllonet dhe të preferuarat e mjekut (P2)
+
+- **Qëllimi.** Mjeku shkruan më shpejt vizitën dhe recetën: diagnozat dhe barnat që përdor më shpesh janë një klik larg, dhe teksti i zakonshëm (ankesa, anamneza, ekzaminimi, diagnoza) vjen nga një shabllon.
+- **Të preferuarat** (`ClinicalFavorite`, personale për çdo përdorues):
+  - diagnoza me kod ICD-10, ose bar me dozimin e zakonshëm (doza, frekuenca, kohëzgjatja, sasia, udhëzimet);
+  - deri në 50 për çdo lloj; ruajtja përsëri e të njëjtit bar përditëson dozimin;
+  - përveç të ruajturave, sistemi sugjeron 8 diagnozat dhe 8 barnat që mjeku ka përdorur më shpesh në 180 ditët e fundit (nga vizitat dhe recetat e veta), me dozimin e shkruar më shpesh;
+  - të preferuarat e një mjeku të tjerët nuk i shohin (as nuk i fshijnë).
+- **Shabllonet** (`ClinicalTemplate`):
+  - personale, ose të përbashkëta për spitalin ose vetëm për një departament;
+  - të përbashkëtat i krijojnë dhe i ndryshojnë vetëm SuperAdmin, HospitalAdmin dhe Manager;
+  - në vizitë shfaqen vetëm shabllonet aktive: të vetat, ato për gjithë spitalin dhe ato të departamentit të mjekut.
+- **Në ekran:**
+  - formulari i vizitës ka tani zgjedhësin ICD-10 (kodi ruhej në backend, por formulari nuk e dërgonte), çipat e diagnozave të preferuara dhe zgjedhjen e shabllonit; shablloni shton tekstin pa fshirë atë që është shkruar;
+  - te receta, çipat e barnave të preferuara mbushin rreshtin me dozimin; ylli në rresht e ruan barin me dozimin e shkruar;
+  - faqja e re `/visits/templates` ("Shabllonet klinike", në meny për mjekët dhe administratorët) për shabllonet dhe të preferuarat.
+- **API:** `api/clinical-favorites` (pjesë e modulit "visits" në matricën e lejeve).
+- **Migrimi:** `ClinicalFavoritesAndTemplates` (përfshirë në `migrate-2026-12-05.sql`).
+- **Verifikimi:**
+  - 195 teste, 5 të reja (`ClinicalFavoritesTests`);
+  - build-i i Angular kaloi; faqja nuk u pa në browser (API nuk ishte në punë).

@@ -94,6 +94,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<StockBatch> StockBatches => Set<StockBatch>();
     public DbSet<HrmsH.Domain.Identity.RolePermissionOverride> RolePermissionOverrides => Set<HrmsH.Domain.Identity.RolePermissionOverride>();
     public DbSet<LabCriticalAlert> LabCriticalAlerts => Set<LabCriticalAlert>();
+    public DbSet<HrmsH.Domain.Clinical.ClinicalFavorite> ClinicalFavorites => Set<HrmsH.Domain.Clinical.ClinicalFavorite>();
+    public DbSet<HrmsH.Domain.Clinical.ClinicalTemplate> ClinicalTemplates => Set<HrmsH.Domain.Clinical.ClinicalTemplate>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<PharmacyPurchaseInvoice> PharmacyPurchaseInvoices => Set<PharmacyPurchaseInvoice>();
     public DbSet<PharmacyPurchaseInvoiceItem> PharmacyPurchaseInvoiceItems => Set<PharmacyPurchaseInvoiceItem>();
@@ -123,7 +125,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             typeof(HrmsH.Domain.Insurance.Insurer), typeof(HrmsH.Domain.Insurance.PatientInsurance),
             typeof(HrmsH.Domain.Insurance.InsuranceClaim),
             typeof(Supplier), typeof(PurchaseOrder), typeof(HrmsH.Domain.Pharmacy.StockBatch),
-            typeof(HrmsH.Domain.Identity.RolePermissionOverride), typeof(LabCriticalAlert)
+            typeof(HrmsH.Domain.Identity.RolePermissionOverride), typeof(LabCriticalAlert),
+            typeof(HrmsH.Domain.Clinical.ClinicalFavorite), typeof(HrmsH.Domain.Clinical.ClinicalTemplate)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -207,6 +210,29 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             t.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
             t.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null ||
                 Set<Patient>().Any(p => p.Id == x.PatientId && p.HospitalId == HospitalScope)));
+        });
+
+        builder.Entity<HrmsH.Domain.Clinical.ClinicalFavorite>(f =>
+        {
+            f.Property(x => x.Code).HasMaxLength(10);
+            f.Property(x => x.Label).HasMaxLength(300).IsRequired();
+            f.Property(x => x.Dosage).HasMaxLength(100);
+            f.Property(x => x.Frequency).HasMaxLength(100);
+            f.Property(x => x.Duration).HasMaxLength(100);
+            f.Property(x => x.Instructions).HasMaxLength(500);
+            f.HasIndex(x => new { x.UserId, x.Kind });
+            f.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+
+        builder.Entity<HrmsH.Domain.Clinical.ClinicalTemplate>(t =>
+        {
+            t.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            t.Property(x => x.ChiefComplaint).HasMaxLength(2000);
+            t.Property(x => x.Notes).HasMaxLength(4000);
+            t.Property(x => x.Diagnosis).HasMaxLength(2000);
+            t.Property(x => x.DiagnosisCode).HasMaxLength(10);
+            t.HasIndex(x => new { x.HospitalId, x.OwnerUserId });
+            t.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
         });
 
         builder.Entity<HrmsH.Domain.Patients.PatientDuplicateDismissal>(d =>

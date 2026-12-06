@@ -48,6 +48,7 @@ export class VisitsService {
     chiefComplaint?: string | null;
     notes?: string | null;
     diagnosis?: string | null;
+    diagnosisCode?: string | null;
     clinicalDataJson?: string | null;
     services?: {
       serviceItemId: number;
@@ -69,6 +70,7 @@ export class VisitsService {
       chiefComplaint?: string | null;
       notes?: string | null;
       diagnosis?: string | null;
+      diagnosisCode?: string | null;
       clinicalDataJson?: string | null;
       services?: {
         serviceItemId: number;

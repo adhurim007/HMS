@@ -19,7 +19,7 @@ public static class PermissionMatrix
         ["Patients"] = "patients", ["PatientDuplicates"] = "patients", ["PatientAllergies"] = "patients", ["VitalSigns"] = "patients",
         ["Appointments"] = "appointments",
         ["Queue"] = "queue", ["Triage"] = "queue",
-        ["Visits"] = "visits", ["ClinicalDocuments"] = "visits", ["Prescriptions"] = "visits", ["Icd10"] = "visits",
+        ["Visits"] = "visits", ["ClinicalDocuments"] = "visits", ["Prescriptions"] = "visits", ["Icd10"] = "visits", ["ClinicalFavorites"] = "visits",
         ["Laboratory"] = "laboratory", ["Diagnostics"] = "laboratory",
         ["Inpatient"] = "inpatient",
         ["Invoices"] = "billing", ["Payments"] = "billing", ["CreditNotes"] = "billing", ["Installments"] = "billing",

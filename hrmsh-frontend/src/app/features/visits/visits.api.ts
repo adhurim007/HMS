@@ -20,6 +20,7 @@ export interface VisitDto {
   chiefComplaint?: string | null;
   notes?: string | null;
   diagnosis?: string | null;
+  diagnosisCode?: string | null;
   services?: VisitServiceLineDto[];
 }
 
@@ -32,6 +33,7 @@ export interface VisitListDto {
   visitFormTemplate: string;
   chiefComplaint?: string | null;
   diagnosis?: string | null;
+  diagnosisCode?: string | null;
 }
 
 export interface PagedApiResponse<T> {

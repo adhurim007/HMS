@@ -12,6 +12,7 @@ import {
   FormArray,
 } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { VisitQuickFillComponent } from './visit-quick-fill.component';
 import { VisitsService } from './visits.service';
 import { VisitListDto } from './visits.api';
 import { PatientsService } from '../patients/patients.service';
@@ -30,6 +31,7 @@ import { VisitFormTemplate, VisitClinicalV1, VisitFormTemplateId, defaultClinica
     imports: [
         CommonModule, FormsModule, ReactiveFormsModule, RouterLink,
         VisitSummaryFieldsComponent, VisitPediatricsFormComponent, VisitGynecologyFormComponent,
+        VisitQuickFillComponent,
     ],
     templateUrl: './visits.page.html',
     styleUrl: './visits.page.scss'
@@ -86,6 +88,7 @@ export class VisitsPage implements OnInit {
     chiefComplaint: [''],
     notes: [''],
     diagnosis: [''],
+    diagnosisCode: [null as string | null],
     services: this.fb.array([]),
   });
 
@@ -325,6 +328,7 @@ export class VisitsPage implements OnInit {
       chiefComplaint: '',
       notes: '',
       diagnosis: '',
+      diagnosisCode: null,
     });
     this.servicesArray.clear();
     this.addServiceRow();
@@ -358,6 +362,7 @@ export class VisitsPage implements OnInit {
           chiefComplaint: dto.chiefComplaint ?? '',
           notes: dto.notes ?? '',
           diagnosis: dto.diagnosis ?? '',
+          diagnosisCode: dto.diagnosisCode ?? null,
         });
         this.servicesArray.clear();
         const services = dto.services;
@@ -548,6 +553,7 @@ export class VisitsPage implements OnInit {
       chiefComplaint: v.chiefComplaint || null,
       notes: v.notes || null,
       diagnosis: v.diagnosis || null,
+      diagnosisCode: v.diagnosisCode || null,
       clinicalDataJson,
       services: servicesPayload,
     };
@@ -567,6 +573,7 @@ export class VisitsPage implements OnInit {
           chiefComplaint: payload.chiefComplaint,
           notes: payload.notes,
           diagnosis: payload.diagnosis,
+          diagnosisCode: payload.diagnosisCode,
           clinicalDataJson: payload.clinicalDataJson,
           services: servicesPayload,
         })

@@ -71,6 +71,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'visits/templates',
+        loadComponent: () =>
+          import('./features/visits/clinical-templates.page').then(
+            (m) => m.ClinicalTemplatesPage,
+          ),
+      },
+      {
         path: 'visits/:id/prescription',
         loadComponent: () =>
           import('./features/visits/visit-prescription.page').then(

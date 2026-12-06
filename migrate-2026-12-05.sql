@@ -5508,3 +5508,92 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206115328_ClinicalFavoritesAndTemplates'
+)
+BEGIN
+    CREATE TABLE [ClinicalFavorites] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NULL,
+        [UserId] int NOT NULL,
+        [Kind] int NOT NULL,
+        [Code] nvarchar(10) NULL,
+        [Label] nvarchar(300) NOT NULL,
+        [ProductId] int NULL,
+        [Dosage] nvarchar(100) NULL,
+        [Frequency] nvarchar(100) NULL,
+        [Duration] nvarchar(100) NULL,
+        [Quantity] int NULL,
+        [Instructions] nvarchar(500) NULL,
+        [DisplayOrder] int NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_ClinicalFavorites] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206115328_ClinicalFavoritesAndTemplates'
+)
+BEGIN
+    CREATE TABLE [ClinicalTemplates] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NULL,
+        [OwnerUserId] int NULL,
+        [DepartmentId] int NULL,
+        [Name] nvarchar(200) NOT NULL,
+        [ChiefComplaint] nvarchar(2000) NULL,
+        [Notes] nvarchar(4000) NULL,
+        [Diagnosis] nvarchar(2000) NULL,
+        [DiagnosisCode] nvarchar(10) NULL,
+        [IsActive] bit NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_ClinicalTemplates] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206115328_ClinicalFavoritesAndTemplates'
+)
+BEGIN
+    CREATE INDEX [IX_ClinicalFavorites_UserId_Kind] ON [ClinicalFavorites] ([UserId], [Kind]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206115328_ClinicalFavoritesAndTemplates'
+)
+BEGIN
+    CREATE INDEX [IX_ClinicalTemplates_HospitalId_OwnerUserId] ON [ClinicalTemplates] ([HospitalId], [OwnerUserId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206115328_ClinicalFavoritesAndTemplates'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206115328_ClinicalFavoritesAndTemplates', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+
