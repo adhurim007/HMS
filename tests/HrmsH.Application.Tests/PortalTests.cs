@@ -32,6 +32,11 @@ public sealed class PortalTests
             if (ByPatient.TryGetValue(patientId, out var a)) ByPatient[patientId] = a with { IsDisabled = true };
             return Task.CompletedTask;
         }
+        public Task RelinkAsync(int fromPatientId, int toPatientId, CancellationToken ct = default)
+        {
+            if (ByPatient.Remove(fromPatientId, out var a)) ByPatient[toPatientId] = a;
+            return Task.CompletedTask;
+        }
     }
 
     /// <summary>Routes the queries the portal handlers send to each other.</summary>

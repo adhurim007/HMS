@@ -42,4 +42,15 @@ public sealed class PortalAccountService : IPortalAccountService
         await _users.SetLockoutEndDateAsync(u, DateTimeOffset.MaxValue);
         await _users.UpdateSecurityStampAsync(u);
     }
+
+    public async Task RelinkAsync(int fromPatientId, int toPatientId, CancellationToken ct = default)
+    {
+        var u = await _users.Users.FirstOrDefaultAsync(x => x.PatientId == fromPatientId, ct);
+        if (u is null) return;
+        u.PatientId = toPatientId;
+        var result = await _users.UpdateAsync(u);
+        if (!result.Succeeded)
+            throw new InvalidOperationException(string.Join(" ", result.Errors.Select(e => e.Description)));
+        await _users.UpdateSecurityStampAsync(u);
+    }
 }

@@ -885,3 +885,30 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
   - 136 teste, 13 të reja: rregullat e përputhjes, mungesa e paralajmërimeve të rreme, blloku dhe arsyeja, dyfishimi, alergjitë e përjashtuara;
   - në SQL Server lokal, me `dr.faton` dhe një pacient alergjik ndaj penicilinës: kontrolli gjeti amoksicilinën, ruajtja pa arsye mori 409, ruajtja me arsye kaloi, dhe alergjia e dyfishtë u refuzua.
 - **Faqet nuk u panë në browser.**
+
+## 26. Faza 19: pacientët e dyfishtë, zbulimi dhe bashkimi (P1)
+
+- **Zbulimi** (`PatientMatching`):
+  - emrat krahasohen pa shkronja të mëdha, pa diakritika dhe pa rëndësi të renditjes së fjalëve ("Arbën Krasniqi" = "Krasniqi Arben", "Çlirim" = "Clirim");
+  - telefonat krahasohen me 8 shifrat e fundit ("+383 44 123 456" = "044-123-456").
+- **Çiftet e sugjeruara:**
+  - **shumë e mundshme**: emër + datëlindje, ose emër + telefon kur mungon datëlindja;
+  - **e mundshme**: telefon + datëlindje, emër pa datëlindje, email i njëjtë.
+  - Emri i njëjtë me datëlindje të ndryshme **nuk** sugjerohet, p.sh. babai dhe djali me të njëjtin telefon.
+- **Faqja "Pacientë të dyfishtë"** (`/patients/duplicates`, për SuperAdmin, HospitalAdmin dhe Manager):
+  - kartelat shfaqen krah për krah me vizitat, vizitën e fundit dhe datën e regjistrimit;
+  - si parazgjedhje mbetet kartela me më shumë histori;
+  - butonat janë "Bashko" dhe "Nuk është dyfish". Çifti i shënuar si "nuk është dyfish" nuk sugjerohet më.
+- **Bashkimi:**
+  - kalojnë te kartela që mbetet vizitat, terminet, recetat, faturat, planet me këste, analizat, raportet mjekësore, referimet, shenjat vitale, shtrimet, sigurimet, kërkesat e sigurimit, biletat e radhës, mesazhet, ftesat e portalit dhe alergjitë. Përfshihen edhe regjistrimet e fshira;
+  - alergjia e njëjtë mbahet një herë, me rëndësinë më të lartë;
+  - fushat bosh të kartelës që mbetet plotësohen nga tjetra (telefoni, email-i, adresa, grupi i gjakut etj.). Sëmundjet kronike dhe alergjitë në tekst të lirë bashkohen;
+  - kartela tjetër fshihet (soft delete) dhe shkruhet një rresht në auditim ("Merged"). Auditimi i vjetër ruan ID-të origjinale;
+  - llogaria e portalit kalon te kartela që mbetet. Nëse të dyja kartelat kanë llogari, bashkimi refuzohet derisa të anulohet njëra.
+- **Gjatë regjistrimit:** forma e pacientit tregon me sfond të verdhë pacientët ekzistues që përputhen me atë që po shkruhet (emri, datëlindja, telefoni, email-i), me lidhje për te kartela.
+- **API:** `api/patients/duplicates` (lista), `…/check`, `…/dismiss`, `…/merge`.
+- **Migrimi i ri:** `PatientDuplicates` (tabela `PatientDuplicateDismissals`). U zbatua në databazën lokale. Skripti `migrate-2026-12-05.sql` u rigjenerua.
+- **Verifikimi:**
+  - 145 teste, 9 të reja: përputhja e emrave dhe telefonave, mungesa e sugjerimeve të rreme, lista, "nuk është dyfish", kontrolli gjatë regjistrimit, bashkimi i plotë, blloku me dy llogari portali;
+  - build-i i Angular kaloi.
+- **Faqet nuk u panë në browser.**

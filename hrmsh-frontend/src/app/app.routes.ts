@@ -25,6 +25,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'patients/duplicates',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
+        loadComponent: () =>
+          import('./features/patients/duplicates/patient-duplicates.page').then(
+            (m) => m.PatientDuplicatesPage,
+          ),
+      },
+      {
         path: 'patients/:id/card',
         loadComponent: () =>
           import('./features/patients/patient-card.page').then(

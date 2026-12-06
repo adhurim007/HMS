@@ -265,5 +265,9 @@
   "LifeThreatening": "Rrezikon jetën",
   "Allergy not found.": "Alergjia nuk u gjet.",
   "Write the substance the patient is allergic to.": "Shkruani substancën ndaj së cilës pacienti është alergjik.",
-  "{0} is already on the allergy list.": "{0} është tashmë në listën e alergjive."
+  "{0} is already on the allergy list.": "{0} është tashmë në listën e alergjive.",
+  "Choose two different patients.": "Zgjidh dy pacientë të ndryshëm.",
+  "Patients of different hospitals cannot be merged.": "Pacientët e spitaleve të ndryshme nuk mund të bashkohen.",
+  "Both records have a patient portal account. Revoke one of them before merging.": "Të dyja kartelat kanë llogari në portalin e pacientit. Anulo njërën para bashkimit.",
+  "Record {0} ({1}) merged into {2}; {3} records moved.": "Kartela {0} ({1}) u bashkua me {2}; u zhvendosën {3} regjistrime."
 }

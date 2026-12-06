@@ -4,10 +4,13 @@ import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PatientsService } from './patients.service';
 import { PatientDto } from './patients.api';
+import { PossibleDuplicatesComponent } from './duplicates/possible-duplicates.component';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { AuthService } from '../../core/services/auth.service';
 
 @Component({
     selector: 'app-patients-page',
-    imports: [CommonModule, ReactiveFormsModule, RouterLink],
+    imports: [CommonModule, ReactiveFormsModule, RouterLink, PossibleDuplicatesComponent, TranslatePipe],
     templateUrl: './patients.page.html',
     styleUrl: './patients.page.scss'
 })
@@ -29,6 +32,7 @@ export class PatientsPage implements OnInit {
   ];
 
   editingId: number | null = null;
+  readonly canManageDuplicates = ['SuperAdmin', 'HospitalAdmin', 'Manager'].some((r) => this.auth.hasRole(r));
   showForm = false;
 
   readonly form = this.fb.group({
@@ -53,6 +57,7 @@ export class PatientsPage implements OnInit {
   constructor(
     private readonly patientsService: PatientsService,
     private readonly fb: FormBuilder,
+    private readonly auth: AuthService,
   ) {}
 
   readonly math = Math;

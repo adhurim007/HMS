@@ -65,6 +65,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<HrmsH.Domain.Clinical.MedicalCertificate> MedicalCertificates => Set<HrmsH.Domain.Clinical.MedicalCertificate>();
     public DbSet<HrmsH.Domain.Clinical.Referral> Referrals => Set<HrmsH.Domain.Clinical.Referral>();
     public DbSet<HrmsH.Domain.Clinical.PatientAllergy> PatientAllergies => Set<HrmsH.Domain.Clinical.PatientAllergy>();
+    public DbSet<HrmsH.Domain.Patients.PatientDuplicateDismissal> PatientDuplicateDismissals => Set<HrmsH.Domain.Patients.PatientDuplicateDismissal>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
     public DbSet<HrmsH.Domain.Messaging.OutboundMessage> OutboundMessages => Set<HrmsH.Domain.Messaging.OutboundMessage>();
@@ -162,6 +163,13 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
                 Set<Patient>().Any(p => p.Id == x.PatientId && p.HospitalId == HospitalScope)));
         });
         builder.Entity<Prescription>().Property(x => x.AllergyOverrideReason).HasMaxLength(500);
+
+        builder.Entity<HrmsH.Domain.Patients.PatientDuplicateDismissal>(d =>
+        {
+            d.Property(x => x.DismissedBy).HasMaxLength(256);
+            d.HasIndex(x => new { x.PatientIdA, x.PatientIdB }).IsUnique();
+            d.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
 
         builder.Entity<HrmsH.Domain.Clinical.MedicalCertificate>(c =>
         {

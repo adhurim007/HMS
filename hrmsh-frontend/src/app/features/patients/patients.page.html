@@ -43,6 +43,9 @@
               />
               <i class="ri-search-line search-icon"></i>
             </div>
+            <a *ngIf="canManageDuplicates" class="btn btn-soft-warning" routerLink="/patients/duplicates">
+              <i class="ri-git-merge-line align-bottom me-1"></i> {{ 'dup.title' | t }}
+            </a>
             <button class="btn btn-primary" type="button" (click)="openCreate()">
               <i class="ri-add-line align-bottom me-1"></i> Add Patient
             </button>
@@ -207,6 +210,13 @@
       <div class="card">
         <div class="card-body">
           <form [formGroup]="form" (ngSubmit)="submit()">
+            <app-possible-duplicates
+              [fullName]="form.value.fullName"
+              [dateOfBirth]="form.value.dateOfBirth"
+              [phone]="form.value.phone"
+              [email]="form.value.email"
+              [excludeId]="editingId"
+            />
             <div class="row g-4">
               <div class="col-md-6">
                 <h6 class="text-muted text-uppercase mb-3">

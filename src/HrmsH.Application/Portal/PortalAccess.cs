@@ -21,6 +21,9 @@ public interface IPortalAccountService
 
     /// <summary>Blocks sign-in for the patient's account (lockout without end).</summary>
     Task DisableAsync(int patientId, CancellationToken ct = default);
+
+    /// <summary>Points the portal account of one patient record at another (used when duplicate records are merged).</summary>
+    Task RelinkAsync(int fromPatientId, int toPatientId, CancellationToken ct = default);
 }
 
 public sealed record PortalAccountInfo(int UserId, string Email, bool IsDisabled);

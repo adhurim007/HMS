@@ -4991,3 +4991,49 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206020429_PatientDuplicates'
+)
+BEGIN
+    CREATE TABLE [PatientDuplicateDismissals] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NULL,
+        [PatientIdA] int NOT NULL,
+        [PatientIdB] int NOT NULL,
+        [DismissedBy] nvarchar(256) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_PatientDuplicateDismissals] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206020429_PatientDuplicates'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_PatientDuplicateDismissals_PatientIdA_PatientIdB] ON [PatientDuplicateDismissals] ([PatientIdA], [PatientIdB]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206020429_PatientDuplicates'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206020429_PatientDuplicates', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+
