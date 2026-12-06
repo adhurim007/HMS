@@ -1045,3 +1045,39 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
   - 171 teste, 5 të reja: FEFO dhe sasia sipas objektit, objekti i stokut të ri (aktiv, i zgjedhur, i vetmi, refuzimi kur ka disa ose kur është i spitalit tjetër), transferimi i pjesshëm me dy lëvizje dhe bashkimi në të njëjtën seri, caktimi i serisë së vjetër, fshehja e stokut të spitalit tjetër;
   - build-i i Angular kaloi.
 - **Faqja nuk u pa në browser.**
+
+## 32. Faza 25: matrica e lejeve sipas rolit (P1)
+
+- **Faqja e re "Lejet e roleve"** (`/admin/permissions`, për SuperAdmin dhe HospitalAdmin, me lidhje nga faqja e përdoruesve):
+  - tabelë me rolet (HospitalAdmin, Menaxher, Recepsion, Mjek, Infermier, Laborator, Farmacist, Financë) dhe me modulet (pacientët, terminet, radha, vizitat, laboratori, shtrimet, faturimi, sigurimet, farmacia, raportet, stafi, administrimi);
+  - për çdo modul veprimet shiko, krijo, ndrysho, fshi dhe aprovo, me numrin e endpoint-eve që mbulon secili;
+  - çdo qelizë nis nga qasja që është në kod: e plotë, e pjesshme (vetëm disa endpoint-e) ose pa qasje;
+  - klikimi kalon nga "si në kod" te "lejuar", pastaj te "ndaluar", pastaj prapë te "si në kod". Ndryshimi vlen menjëherë, si për API-në ashtu edhe për faqet;
+  - butoni "Rikthe parazgjedhjet" fshin të gjitha ndryshimet e spitalit, pas konfirmimit.
+- **Si zbatohet:**
+  - Rolet e shkruara te kontrollerët mbeten parazgjedhja. Kontrolleri i caktohet modulit, ndërsa veprimi del nga metoda HTTP: GET = shiko, POST = krijo, PUT/PATCH = ndrysho, DELETE = fshi.
+  - Tri veprime kanë lejen "aprovo": validimi i rezultateve të laboratorit, bashkimi i pacientëve të dyfishtë dhe lëshimi i notës së kreditit.
+  - Një ndryshim vlen vetëm për rolin e vet. Përdoruesi me disa role lejohet kur e lejon cilido prej tyre.
+  - SuperAdmin nuk preket. HospitalAdmin e ruan gjithmonë modulin e administrimit, që të mos mbyllet jashtë.
+  - Pa asnjë ndryshim, sjellja është e njëjtë me atë para kësaj faze.
+  - Ndryshimet ruhen për çdo spital dhe mbahen në memorie për 5 minuta; ruajtja e një ndryshimi e pastron menjëherë.
+  - Çdo ndryshim regjistrohet në auditim (`PermissionChanged`).
+- **Faqet:** guard-i i rrugëve merr parasysh modulet e hapura ose të mbyllura për rolin (`GET api/permissions/me`). Menutë anësore mbeten të menaxhuara nga databaza (Admin → Menutë); matrica kontrollon qasjen, jo pamjen e menysë.
+- **API:**
+  - `GET api/permissions/matrix`;
+  - `PUT api/permissions/matrix` (rol, leje, lejuar/ndaluar/null);
+  - `POST api/permissions/matrix/reset`;
+  - `GET api/permissions/me`.
+- **Migrimi i ri:** `RolePermissions` (tabela `RolePermissionOverrides`, unike sipas spitalit, rolit dhe lejes). U zbatua në databazën lokale. Skripti `migrate-2026-12-05.sql` u rigjenerua.
+- **Verifikimi:**
+  - 175 teste, 4 të reja:
+    - vendimi me dhe pa ndryshime;
+    - katalogu i ndërtuar nga kontrollerët e vërtetë;
+    - ruajtja, auditimi dhe rikthimi;
+    - lejet e përdoruesit për faqet.
+  - Kontroll në API-në lokale me token-e të nënshkruara lokalisht:
+    - Recepsionit iu ndalua faturimi: spitali 1 ktheu 403, spitali tjetër 200;
+    - Infermierit iu lejua farmacia: shikimi ktheu 200, por krijimi i barit mbeti 403.
+    - Rreshtat e provës u fshinë.
+  - Build-i i Angular kaloi.
+- **Faqja nuk u pa në browser.**

@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\HrmsH.Application\HrmsH.Application.csproj" />
     <ProjectReference Include="..\..\src\HrmsH.Infrastructure\HrmsH.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\HrmsH.Api\HrmsH.Api.csproj" />
   </ItemGroup>
 
 </Project>

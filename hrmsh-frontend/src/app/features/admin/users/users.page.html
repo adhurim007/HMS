@@ -2,7 +2,10 @@
   <div class="col-12">
     <div class="page-title-box d-sm-flex align-items-center justify-content-between">
       <h4 class="mb-sm-0">Users</h4>
-      <div class="page-title-right">
+      <div class="page-title-right d-flex align-items-center gap-3">
+        <a *ngIf="canManagePermissions" routerLink="/admin/permissions" class="btn btn-sm btn-soft-primary">
+          <i class="ri-shield-keyhole-line me-1"></i>{{ 'perm.title' | t }}
+        </a>
         <ol class="breadcrumb m-0">
           <li class="breadcrumb-item">
             <a routerLink="/dashboard" class="text-reset">Dashboard</a>

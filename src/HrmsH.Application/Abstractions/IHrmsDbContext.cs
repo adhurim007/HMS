@@ -77,6 +77,7 @@ public interface IHrmsDbContext
 
     DbSet<Product> Products { get; }
     DbSet<StockBatch> StockBatches { get; }
+    DbSet<HrmsH.Domain.Identity.RolePermissionOverride> RolePermissionOverrides { get; }
     DbSet<StockMovement> StockMovements { get; }
     DbSet<PharmacyPurchaseInvoice> PharmacyPurchaseInvoices { get; }
     DbSet<PharmacyPurchaseInvoiceItem> PharmacyPurchaseInvoiceItems { get; }

@@ -1,3 +1,4 @@
+using HrmsH.Api.Authorization;
 using HrmsH.Api.Models;
 using HrmsH.Application.Diagnostics.Documents;
 using HrmsH.Application.Diagnostics.Laboratory;
@@ -169,6 +170,7 @@ public sealed class LaboratoryController : ControllerBase
     }
 
     [HttpPut("orders/{orderId:int}/validate")]
+    [Permission("approve")]
     [Authorize(Roles = "Laboratory,Laboratori,Manager,SuperAdmin,HospitalAdmin")]
     public async Task<ActionResult<ApiResponse<object>>> ValidateResults([FromRoute] int orderId, [FromBody] ValidateResultsRequest request, CancellationToken ct)
     {

@@ -1,3 +1,4 @@
+using HrmsH.Api.Authorization;
 using HrmsH.Api.Models;
 using HrmsH.Application.Billing.CreditNotes;
 using MediatR;
@@ -24,6 +25,7 @@ public sealed class CreditNotesController : ControllerBase
     public sealed record IssueRequest(string Reason, bool FullCredit, IReadOnlyList<CreditLineInput>? Lines, string? RefundMethod);
 
     [HttpPost("api/invoices/{invoiceId:int}/credit-notes")]
+    [Permission("approve")]
     [Authorize(Roles = Issuers)]
     public async Task<ActionResult<ApiResponse<CreditNoteDto>>> Issue(int invoiceId, [FromBody] IssueRequest r, CancellationToken ct) =>
         Ok(ApiResponse<CreditNoteDto>.Ok(await _mediator.Send(new IssueCreditNoteCommand(invoiceId, r.Reason ?? "", r.FullCredit, r.Lines, r.RefundMethod), ct)));

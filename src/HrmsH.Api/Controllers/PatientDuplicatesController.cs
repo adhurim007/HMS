@@ -1,3 +1,4 @@
+using HrmsH.Api.Authorization;
 using HrmsH.Api.Models;
 using HrmsH.Application.Patients.Duplicates;
 using HrmsH.Domain.Identity;
@@ -47,6 +48,7 @@ public sealed class PatientDuplicatesController : ControllerBase
 
     /// <summary>Moves everything of the merged record to the kept one and removes the merged record.</summary>
     [HttpPost("merge")]
+    [Permission("approve")]
     [Authorize(Roles = Managers)]
     public async Task<ActionResult<ApiResponse<MergePatientsResultDto>>> Merge([FromBody] MergeRequest r, CancellationToken ct) =>
         Ok(ApiResponse<MergePatientsResultDto>.Ok(await _mediator.Send(new MergePatientsCommand(r.KeepPatientId, r.MergePatientId), ct)));

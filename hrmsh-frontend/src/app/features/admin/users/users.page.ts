@@ -1,3 +1,5 @@
+import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { Component, OnInit } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { NgIf, NgFor } from '@angular/common';
@@ -12,7 +14,7 @@ import { FacilityDto } from '../facilities/facilities.api';
 
 @Component({
     selector: 'app-users-page',
-    imports: [ReactiveFormsModule, NgIf, NgFor, FormsModule],
+    imports: [ReactiveFormsModule, NgIf, NgFor, FormsModule, RouterLink, TranslatePipe],
     templateUrl: './users.page.html',
     styleUrl: './users.page.scss'
 })
@@ -61,6 +63,10 @@ export class UsersPage implements OnInit {
     this.loadHospitals();
     this.loadFacilities();
     this.loadUsers();
+  }
+
+  get canManagePermissions(): boolean {
+    return this.auth.hasRole('SuperAdmin') || this.auth.hasRole('HospitalAdmin');
   }
 
   get isSuperAdmin(): boolean {

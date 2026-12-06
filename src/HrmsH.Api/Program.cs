@@ -168,6 +168,11 @@ builder.Services
         };
     });
 
+// Permission matrix: administrators can allow or deny a role per module and action on top of the roles in [Authorize].
+builder.Services.AddAuthorization();
+builder.Services.AddSingleton<HrmsH.Application.Administration.Permissions.IPermissionCatalog, HrmsH.Api.Authorization.PermissionCatalog>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, HrmsH.Api.Authorization.PermissionMatrixAuthorizationHandler>();
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())

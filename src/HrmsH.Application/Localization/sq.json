@@ -369,5 +369,14 @@
   "Only {0} in this batch.": "Në këtë seri ka vetëm {0}.",
   "unassigned stock": "stok pa objekt",
   "Transfer to {0}": "Transferim te {0}",
-  "Transfer from {0}": "Transferim nga {0}"
+  "Transfer from {0}": "Transferim nga {0}",
+  "Sign in to a hospital to manage its permissions.": "Hyni në një spital për të menaxhuar lejet e tij.",
+  "Unknown role.": "Rol i panjohur.",
+  "Unknown permission.": "Leje e panjohur.",
+  "The hospital administrator always keeps access to administration.": "Administratori i spitalit e ruan gjithmonë qasjen në administrim.",
+  "allowed": "e lejuar",
+  "denied": "e ndaluar",
+  "default": "parazgjedhje",
+  "{0} – {1}: {2} → {3}": "{0} – {1}: {2} → {3}",
+  "{0} permission changes removed; roles have the default access again.": "U hoqën {0} ndryshime lejesh; rolet kanë përsëri qasjen parazgjedhje."
 }

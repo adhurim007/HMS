@@ -92,6 +92,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<InstallmentItem> InstallmentItems => Set<InstallmentItem>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<StockBatch> StockBatches => Set<StockBatch>();
+    public DbSet<HrmsH.Domain.Identity.RolePermissionOverride> RolePermissionOverrides => Set<HrmsH.Domain.Identity.RolePermissionOverride>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<PharmacyPurchaseInvoice> PharmacyPurchaseInvoices => Set<PharmacyPurchaseInvoice>();
     public DbSet<PharmacyPurchaseInvoiceItem> PharmacyPurchaseInvoiceItems => Set<PharmacyPurchaseInvoiceItem>();
@@ -120,7 +121,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             typeof(HrmsH.Domain.Inpatient.NursingNote),
             typeof(HrmsH.Domain.Insurance.Insurer), typeof(HrmsH.Domain.Insurance.PatientInsurance),
             typeof(HrmsH.Domain.Insurance.InsuranceClaim),
-            typeof(Supplier), typeof(PurchaseOrder), typeof(HrmsH.Domain.Pharmacy.StockBatch)
+            typeof(Supplier), typeof(PurchaseOrder), typeof(HrmsH.Domain.Pharmacy.StockBatch),
+            typeof(HrmsH.Domain.Identity.RolePermissionOverride)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -272,6 +274,14 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
 
     private void ConfigureHospitalScope(ModelBuilder builder)
     {
+        builder.Entity<HrmsH.Domain.Identity.RolePermissionOverride>(p =>
+        {
+            p.Property(x => x.Role).HasMaxLength(50);
+            p.Property(x => x.Permission).HasMaxLength(80);
+            p.HasIndex(x => new { x.HospitalId, x.Role, x.Permission }).IsUnique();
+            p.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+
         // Stock belongs to a facility, so to that facility's hospital. Unassigned (legacy) batches stay visible.
         builder.Entity<HrmsH.Domain.Pharmacy.StockBatch>().HasQueryFilter(b =>
             !b.IsDeleted && (HospitalScope == null || b.FacilityId == null ||

@@ -5347,3 +5347,49 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206105614_RolePermissions'
+)
+BEGIN
+    CREATE TABLE [RolePermissionOverrides] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NOT NULL,
+        [Role] nvarchar(50) NOT NULL,
+        [Permission] nvarchar(80) NOT NULL,
+        [Granted] bit NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_RolePermissionOverrides] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206105614_RolePermissions'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_RolePermissionOverrides_HospitalId_Role_Permission] ON [RolePermissionOverrides] ([HospitalId], [Role], [Permission]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206105614_RolePermissions'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206105614_RolePermissions', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

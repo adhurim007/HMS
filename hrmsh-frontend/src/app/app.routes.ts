@@ -1,13 +1,13 @@
 import { Routes } from '@angular/router';
 import { MainLayoutComponent } from './layout/main-layout.component';
 import { authGuard, patientGuard } from './core/guards/auth.guard';
-import { roleGuard } from './core/guards/role.guard';
+import { permissionChildGuard, roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
     path: '',
     component: MainLayoutComponent,
-    canActivateChild: [authGuard],
+    canActivateChild: [authGuard, permissionChildGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
@@ -293,6 +293,12 @@ export const routes: Routes = [
           import('./features/admin/menus/menus.page').then(
             (m) => m.MenusPage,
           ),
+      },
+      {
+        path: 'admin/permissions',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin'] },
+        loadComponent: () => import('./features/admin/permissions/permissions.page').then((m) => m.PermissionsPage),
       },
       {
         path: 'admin/users',
