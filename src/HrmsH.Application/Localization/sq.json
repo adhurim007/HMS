@@ -389,5 +389,7 @@
   "{0} (current therapy)": "{0} (terapia aktuale)",
   "contraindicated": "i kundërindikuar",
   "major interaction": "ndërveprim i rëndësishëm",
-  "moderate interaction": "ndërveprim i moderuar"
+  "moderate interaction": "ndërveprim i moderuar",
+  "Invalid credentials.": "Email-i ose fjalëkalimi është i gabuar.",
+  "Account is temporarily locked. Try again later.": "Llogaria është bllokuar përkohësisht pas disa provave të gabuara. Provoni përsëri më vonë."
 }

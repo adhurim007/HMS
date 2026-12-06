@@ -4,6 +4,9 @@ import { NgIf } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { HttpErrorResponse } from '@angular/common/http';
+import { tr } from '../../core/i18n/i18n.service';
+import { apiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
     selector: 'app-login-page',
@@ -45,9 +48,18 @@ export class LoginPage {
       },
       error: (err) => {
         this.loading = false;
-        this.errorMessage = err?.message || 'Login failed.';
+        this.errorMessage = this.loginError(err);
       },
     });
+  }
+
+  /** A readable reason instead of the raw HTTP text ("Http failure response … 401"). */
+  private loginError(err: unknown): string {
+    if (err instanceof HttpErrorResponse && err.status === 401) {
+      const message = (err.error as { message?: string } | null)?.message ?? '';
+      return /lock|bllok/i.test(message) ? tr('auth.login.locked') : tr('auth.login.invalid');
+    }
+    return apiErrorMessage(err, tr('auth.login.failed'));
   }
 }
 
