@@ -26,6 +26,7 @@ public sealed class HospitalConfiguration : IEntityTypeConfiguration<Hospital>
         builder.Property(x => x.BankAccount).HasMaxLength(50);
         builder.Property(x => x.BrandColor).HasMaxLength(7);
         builder.Property(x => x.DocumentFooter).HasMaxLength(500);
+        builder.Property(x => x.DisabledModules).HasMaxLength(200);
         builder.Property(x => x.LogoContentType).HasMaxLength(50);
         // Logo is varbinary(max); never loaded with lists (queries project the columns they need).
     }

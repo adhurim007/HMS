@@ -32,7 +32,7 @@
               <i class="ri-search-line search-icon"></i>
             </div>
             <button class="btn btn-primary" type="button" (click)="openCreate()">
-              <i class="ri-add-line align-bottom me-1"></i> Add Hospital
+              <i class="ri-add-line align-bottom me-1"></i> {{ 'hospWizard.title' | t }}
             </button>
           </div>
         </div>
@@ -103,6 +103,15 @@
                   </button>
                   <button
                     type="button"
+                    class="btn btn-sm btn-soft-info me-1"
+                    [title]="'hospModules.title' | t"
+                    [attr.aria-label]="'hospModules.title' | t"
+                    (click)="modulesOf = h"
+                  >
+                    <i class="ri-apps-2-line"></i>
+                  </button>
+                  <button
+                    type="button"
                     class="btn btn-sm btn-soft-danger"
                     (click)="delete(h)"
                   >
@@ -150,7 +159,7 @@
 >
   <div class="offcanvas-header">
     <h5 class="offcanvas-title">
-      {{ editingId == null ? 'Add Hospital' : 'Edit Hospital' }}
+      Edit Hospital
     </h5>
     <button
       type="button"
@@ -189,3 +198,6 @@
     </form>
   </div>
 </div>
+
+<app-hospital-wizard [open]="wizardOpen" (closed)="wizardOpen = false" (done)="onRegistered()" />
+<app-hospital-modules [hospital]="modulesOf" (closed)="modulesOf = null" />

@@ -617,5 +617,15 @@
   "Write the relationship (e.g. mother, guardian).": "Shkruani lidhjen (p.sh. nëna, kujdestari).",
   "You can have at most {0} open conversations; continue one of them.": "Mund të keni së shumti {0} biseda të hapura; vazhdoni njërën prej tyre.",
   "You cannot read patient messages.": "Nuk keni qasje në mesazhet e pacientëve.",
-  "You do not have access to this family member's record.": "Nuk keni qasje në kartelën e këtij anëtari të familjes."
+  "You do not have access to this family member's record.": "Nuk keni qasje në kartelën e këtij anëtari të familjes.",
+  "A user with this email already exists.": "Ekziston tashmë një përdorues me këtë e-mail.",
+  "At most 50 departments.": "Së shumti 50 departamente.",
+  "Hospital code already exists.": "Kodi i spitalit ekziston tashmë.",
+  "Hospital {0} registered; administrator {1}": "U regjistrua spitali {0}; administratori {1}",
+  "Modules switched off: {0} → {1}": "Modulet e fikura: {0} → {1}",
+  "Only the super administrator manages hospitals.": "Vetëm super-administratori i menaxhon spitalet.",
+  "The password must have at least 8 characters.": "Fjalëkalimi duhet të ketë së paku 8 shenja.",
+  "This module is not active for your hospital.": "Ky modul nuk është aktiv për spitalin tuaj.",
+  "Unknown module.": "Modul i panjohur.",
+  "Write the name of the first facility.": "Shkruani emrin e objektit të parë."
 }

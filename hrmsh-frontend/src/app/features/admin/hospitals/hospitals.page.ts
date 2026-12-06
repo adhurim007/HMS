@@ -3,11 +3,14 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { HospitalDto } from './hospitals.api';
+import { HospitalModulesComponent } from './hospital-modules.component';
+import { HospitalWizardComponent } from './hospital-wizard.component';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { HospitalsService } from './hospitals.service';
 
 @Component({
     selector: 'app-hospitals-page',
-    imports: [CommonModule, ReactiveFormsModule, RouterLink],
+    imports: [CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe, HospitalWizardComponent, HospitalModulesComponent],
     templateUrl: './hospitals.page.html',
     styleUrl: './hospitals.page.scss'
 })
@@ -23,6 +26,8 @@ export class HospitalsPage implements OnInit {
 
   editingId: number | null = null;
   showForm = false;
+  wizardOpen = false;
+  modulesOf: HospitalDto | null = null;
 
   readonly form = this.fb.group({
     name: ['', Validators.required],
@@ -95,13 +100,12 @@ export class HospitalsPage implements OnInit {
   }
 
   openCreate(): void {
-    this.editingId = null;
-    this.form.reset({
-      name: '',
-      code: '',
-      address: '',
-    });
-    this.showForm = true;
+    this.wizardOpen = true;
+  }
+
+  onRegistered(): void {
+    this.wizardOpen = false;
+    this.load();
   }
 
   openEdit(hospital: HospitalDto): void {
@@ -131,14 +135,7 @@ export class HospitalsPage implements OnInit {
       address: value.address || null,
     };
 
-    if (this.editingId == null) {
-      this.hospitalsService.createHospital(payload).subscribe({
-        next: () => {
-          this.showForm = false;
-          this.load();
-        },
-      });
-    } else {
+    if (this.editingId != null) {
       this.hospitalsService.updateHospital(this.editingId, payload).subscribe({
         next: () => {
           this.showForm = false;

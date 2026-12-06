@@ -1439,3 +1439,15 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
 - **Verifikimi:**
   - 223 teste, 3 të reja (`PortalMessagingTests`: qarkullimi i mesazheve dhe njoftimi, dukshmëria për mjekun, lidhjet familjare dhe heqja e tyre);
   - build-i i Angular kaloi; faqet nuk u provuan në browser.
+
+## 47. Faza 40: regjistrimi i spitalit të ri dhe modulet aktive (P2, SuperAdmin)
+
+- **Wizard-i "Regjistro spital"** (te faqja e spitaleve) me pesë hapa: spitali, objekti i parë me departamentet, administratori, marka (ngjyra, logoja, fundi i dokumenteve) dhe modulet.
+  - Asgjë nuk ruhet para hapit të fundit; spitali, objekti dhe llogaria krijohen në një transaksion. Logoja ngarkohet pas tij: nëse dështon, spitali mbetet dhe logoja shtohet te cilësimet.
+  - Kontrollohen kodi i dyfishtë (edhe te spitalet e fshira), e-mail-i i zënë, fjalëkalimi (së paku 8 shenja), numrat, telefoni dhe ngjyra.
+- **Modulet aktive sipas spitalit:** terminet, radha, laboratori, shtrimi, sigurimet dhe farmacia ndizen ose fiken. Modulet e tjera janë gjithmonë aktive.
+  - Moduli i fikur hiqet nga menyja dhe faqet, dhe serveri i refuzon ndryshimet (403). **Leximi lejohet**, që historiku të mbetet i dukshëm te kartela e pacientit.
+  - Pa termine aktive, as pacienti nuk cakton termin nga portali. SuperAdmin-i nuk kufizohet. Çdo ndryshim shënohet në auditim.
+- **API:** `POST api/hospitals/register`, `GET|PUT api/hospitals/{id}/modules` (vetëm SuperAdmin).
+- **Migrimi:** `HospitalDisabledModules` (në `migrate-2026-12-05.sql`).
+- **Verifikimi:** 225 teste, 2 të reja (`HospitalModulesTests`); build-i i Angular kaloi; faqet nuk u provuan në browser.

@@ -6735,3 +6735,28 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206194842_HospitalDisabledModules'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [DisabledModules] nvarchar(200) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206194842_HospitalDisabledModules'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206194842_HospitalDisabledModules', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

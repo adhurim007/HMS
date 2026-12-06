@@ -241,6 +241,7 @@ app.UseMiddleware<HrmsH.Api.Middlewares.FacilityContextMiddleware>();
 app.UseMiddleware<HrmsH.Api.Middlewares.PortalActingPatientMiddleware>();
 
 app.UseAuthorization();
+app.UseMiddleware<HrmsH.Api.Middlewares.HospitalModuleMiddleware>();
 
 app.UseRateLimiter();
 

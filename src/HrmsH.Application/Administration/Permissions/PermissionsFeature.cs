@@ -176,8 +176,11 @@ public sealed class GetMyPermissionsQueryHandler : IRequestHandler<GetMyPermissi
     private readonly IPermissionOverrideStore _store;
     private readonly ICurrentUserService _user;
 
-    public GetMyPermissionsQueryHandler(IPermissionCatalog catalog, IPermissionOverrideStore store, ICurrentUserService user)
+    private readonly Organization.Hospitals.IHospitalModuleStore _modules;
+
+    public GetMyPermissionsQueryHandler(IPermissionCatalog catalog, IPermissionOverrideStore store, ICurrentUserService user, Organization.Hospitals.IHospitalModuleStore modules)
     {
+        _modules = modules;
         _catalog = catalog;
         _store = store;
         _user = user;
@@ -190,10 +193,13 @@ public sealed class GetMyPermissionsQueryHandler : IRequestHandler<GetMyPermissi
         var roles = PermissionMatrix.Roles.Where(_user.IsInRole).ToList();
         if (_user.IsInRole("Laboratori") && !roles.Contains(SystemRoles.Laboratory)) roles.Add(SystemRoles.Laboratory);
 
+        var off = await _modules.GetDisabledAsync(hospitalId, ct);
         var granted = new List<string>();
         var denied = new List<string>();
         foreach (var module in PermissionMatrix.Modules)
         {
+            // Switched off for the whole hospital: nobody's role brings it back.
+            if (off.Contains(module)) { denied.Add(module); continue; }
             var key = PermissionMatrix.Key(module, PermissionAction.View);
             var touched = roles.Where(role => !PermissionMatrix.IsProtected(role, key) && overrides.ContainsKey((role, key))).ToList();
             if (touched.Count == 0) continue;

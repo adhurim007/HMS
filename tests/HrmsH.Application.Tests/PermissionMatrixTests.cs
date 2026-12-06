@@ -107,15 +107,15 @@ public sealed class PermissionMatrixTests
         await set.Handle(new SetRolePermissionCommand("Reception", "billing.view", false), default);
 
         var nurse = new FakeCurrentUser { HospitalId = 1, Roles = { "Nurse" } };
-        var mine = await new GetMyPermissionsQueryHandler(catalog, store, nurse).Handle(new GetMyPermissionsQuery(), default);
+        var mine = await new GetMyPermissionsQueryHandler(catalog, store, nurse, new HospitalModulesTests.FakeStore()).Handle(new GetMyPermissionsQuery(), default);
         Assert.Equal(["pharmacy"], mine.GrantedViews);
         Assert.Empty(mine.DeniedViews);
 
         var reception = new FakeCurrentUser { HospitalId = 1, Roles = { "Reception" } };
-        Assert.Equal(["billing"], (await new GetMyPermissionsQueryHandler(catalog, store, reception).Handle(new GetMyPermissionsQuery(), default)).DeniedViews);
+        Assert.Equal(["billing"], (await new GetMyPermissionsQueryHandler(catalog, store, reception, new HospitalModulesTests.FakeStore()).Handle(new GetMyPermissionsQuery(), default)).DeniedViews);
 
         // Finance still sees billing by default, so a Reception + Finance user is not closed out
         var both = new FakeCurrentUser { HospitalId = 1, Roles = { "Reception", "Finance" } };
-        Assert.Empty((await new GetMyPermissionsQueryHandler(catalog, store, both).Handle(new GetMyPermissionsQuery(), default)).DeniedViews);
+        Assert.Empty((await new GetMyPermissionsQueryHandler(catalog, store, both, new HospitalModulesTests.FakeStore()).Handle(new GetMyPermissionsQuery(), default)).DeniedViews);
     }
 }

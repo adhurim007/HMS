@@ -36,5 +36,8 @@ public sealed class Hospital : BaseEntity
     /// <summary>Largest discount the finance role gives without approval. Managers and administrators have no limit.</summary>
     public decimal DiscountLimitFinancePercent { get; set; } = 25;
 
+    /// <summary>Optional modules switched off for this hospital, comma separated; null = all on.</summary>
+    public string? DisabledModules { get; set; }
+
     public ICollection<Facility> Facilities { get; set; } = new List<Facility>();
 }

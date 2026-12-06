@@ -28,7 +28,9 @@ public sealed class MenusController : ControllerBase
 
     /// <summary>Returns menus assigned to the current user's roles. Callable by any authenticated user.</summary>
     [HttpGet("my-menus")]
-    public async Task<ActionResult<ApiResponse<IReadOnlyList<MenuDto>>>> GetMyMenus()
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<MenuDto>>>> GetMyMenus(
+        [FromServices] HrmsH.Application.Common.Interfaces.ICurrentUserService user,
+        [FromServices] HrmsH.Application.Organization.Hospitals.IHospitalModuleStore modules)
     {
         var roleNames = User.FindAll(ClaimTypes.Role).Select(c => c.Value).Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
         if (roleNames.Count == 0)
@@ -42,6 +44,8 @@ public sealed class MenusController : ControllerBase
             return Ok(ApiResponse<IReadOnlyList<MenuDto>>.Ok(Array.Empty<MenuDto>()));
 
         var list = await _mediator.Send(new GetMenusForCurrentUserQuery(roleIds));
+        if (!user.IsSuperAdmin && user.HospitalId is int hospitalId)
+            list = HrmsH.Application.Organization.Hospitals.HospitalModules.FilterMenus(list, await modules.GetDisabledAsync(hospitalId, HttpContext.RequestAborted));
         return Ok(ApiResponse<IReadOnlyList<MenuDto>>.Ok(list));
     }
 

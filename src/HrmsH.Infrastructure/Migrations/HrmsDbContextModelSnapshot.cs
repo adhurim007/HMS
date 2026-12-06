@@ -3987,6 +3987,10 @@ namespace HrmsH.Infrastructure.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("DisabledModules")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<decimal>("DiscountLimitFinancePercent")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");

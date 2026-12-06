@@ -60,6 +60,24 @@ public sealed class HospitalsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = dto.Id }, ApiResponse<HospitalDto>.Ok(dto));
     }
 
+    /// <summary>New-hospital wizard: hospital, first facility, administrator, branding and modules together.</summary>
+    [HttpPost("register")]
+    public async Task<ActionResult<ApiResponse<HrmsH.Application.Organization.Hospitals.RegisteredHospitalDto>>> Register(
+        [FromBody] HrmsH.Application.Organization.Hospitals.RegisterHospitalCommand command, CancellationToken ct) =>
+        Ok(ApiResponse<HrmsH.Application.Organization.Hospitals.RegisteredHospitalDto>.Ok(await _mediator.Send(command, ct)));
+
+    [HttpGet("{id:int}/modules")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<HrmsH.Application.Organization.Hospitals.HospitalModuleDto>>>> Modules(int id, CancellationToken ct) =>
+        Ok(ApiResponse<IReadOnlyList<HrmsH.Application.Organization.Hospitals.HospitalModuleDto>>.Ok(
+            await _mediator.Send(new HrmsH.Application.Organization.Hospitals.GetHospitalModulesQuery(id), ct)));
+
+    public sealed record ModulesRequest(IReadOnlyList<string> ActiveModules);
+
+    [HttpPut("{id:int}/modules")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<HrmsH.Application.Organization.Hospitals.HospitalModuleDto>>>> SetModules(int id, [FromBody] ModulesRequest request, CancellationToken ct) =>
+        Ok(ApiResponse<IReadOnlyList<HrmsH.Application.Organization.Hospitals.HospitalModuleDto>>.Ok(
+            await _mediator.Send(new HrmsH.Application.Organization.Hospitals.SetHospitalModulesCommand(id, request.ActiveModules ?? []), ct)));
+
     [HttpPut("{id:int}")]
     public async Task<ActionResult<ApiResponse<HospitalDto>>> Update(int id, [FromBody] UpdateHospitalCommand command)
     {
