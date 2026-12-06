@@ -17,6 +17,7 @@ public sealed class ProductListDto
     public required string Code { get; init; }
     public required string Name { get; init; }
     public string? GenericName { get; init; }
+    public string? Barcode { get; init; }
     public string? Unit { get; init; }
     public decimal? DefaultSalePrice { get; init; }
     public bool IsActive { get; init; }

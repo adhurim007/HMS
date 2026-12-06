@@ -50,6 +50,11 @@ public interface IHrmsDbContext
     DbSet<ExpenseCategory> ExpenseCategories { get; }
     DbSet<Expense> Expenses { get; }
     DbSet<DailyClosing> DailyClosings { get; }
+    DbSet<StockTransfer> StockTransfers { get; }
+    DbSet<StockTransferLine> StockTransferLines { get; }
+    DbSet<StockTransferPick> StockTransferPicks { get; }
+    DbSet<StockWriteOff> StockWriteOffs { get; }
+    DbSet<StockWriteOffLine> StockWriteOffLines { get; }
     DbSet<CreditNoteLine> CreditNoteLines { get; }
     DbSet<HrmsH.Domain.Patients.PatientPortalInvitation> PatientPortalInvitations { get; }
     DbSet<HrmsH.Domain.Clinical.MedicalCertificate> MedicalCertificates { get; }

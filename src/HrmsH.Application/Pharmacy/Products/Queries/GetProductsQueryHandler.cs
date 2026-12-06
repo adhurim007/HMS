@@ -25,6 +25,7 @@ public sealed class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, 
         if (!string.IsNullOrWhiteSpace(request.Search))
             query = query.Where(x =>
                 x.Code.Contains(request.Search) ||
+                x.Barcode == request.Search ||
                 x.Name.Contains(request.Search) ||
                 (x.GenericName != null && x.GenericName.Contains(request.Search)));
         if (request.IsActive.HasValue)
@@ -47,6 +48,7 @@ public sealed class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, 
                 Code = x.Code,
                 Name = x.Name,
                 GenericName = x.GenericName,
+                Barcode = x.Barcode,
                 Unit = x.Unit,
                 DefaultSalePrice = x.DefaultSalePrice,
                 IsActive = x.IsActive,

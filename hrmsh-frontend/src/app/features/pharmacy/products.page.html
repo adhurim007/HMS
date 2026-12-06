@@ -61,6 +61,12 @@
             placeholder="e.g. tablet"
           />
         </div>
+        <div class="col-md-3">
+          <label class="form-label" for="product-barcode">{{ 'barcode.label' | t }}</label>
+          <input id="product-barcode" type="text" class="form-control" formControlName="barcode" maxlength="64" autocomplete="off"
+                 [class.is-invalid]="form.controls.barcode.invalid && form.controls.barcode.touched" [placeholder]="'barcode.productHint' | t" />
+          @if (form.controls.barcode.invalid && form.controls.barcode.touched) { <div class="invalid-feedback">{{ 'barcode.invalid' | t }}</div> }
+        </div>
         <div class="col-md-2">
           <label class="form-label">Default sale price</label>
           <input
@@ -98,6 +104,7 @@
       </button>
       <button type="submit" class="btn btn-primary">Save</button>
     </div>
+    @if (saveError) { <div class="alert alert-danger py-2 mt-2 mb-0" role="alert">{{ saveError }}</div> }
   </form>
 </div>
 

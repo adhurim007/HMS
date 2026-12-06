@@ -22,6 +22,7 @@ public sealed class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQ
             Code = entity.Code,
             Name = entity.Name,
             GenericName = entity.GenericName,
+            Barcode = entity.Barcode,
             Strength = entity.Strength,
             Unit = entity.Unit,
             DefaultSalePrice = entity.DefaultSalePrice,

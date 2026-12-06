@@ -72,6 +72,11 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<ExpenseCategory> ExpenseCategories => Set<ExpenseCategory>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<DailyClosing> DailyClosings => Set<DailyClosing>();
+    public DbSet<StockTransfer> StockTransfers => Set<StockTransfer>();
+    public DbSet<StockTransferLine> StockTransferLines => Set<StockTransferLine>();
+    public DbSet<StockTransferPick> StockTransferPicks => Set<StockTransferPick>();
+    public DbSet<StockWriteOff> StockWriteOffs => Set<StockWriteOff>();
+    public DbSet<StockWriteOffLine> StockWriteOffLines => Set<StockWriteOffLine>();
     public DbSet<CreditNoteLine> CreditNoteLines => Set<CreditNoteLine>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
@@ -133,7 +138,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             typeof(Supplier), typeof(PurchaseOrder), typeof(HrmsH.Domain.Pharmacy.StockBatch),
             typeof(HrmsH.Domain.Identity.RolePermissionOverride), typeof(LabCriticalAlert),
             typeof(HrmsH.Domain.Clinical.ClinicalFavorite), typeof(HrmsH.Domain.Clinical.ClinicalTemplate),
-            typeof(InvoiceDiscount), typeof(ExpenseCategory), typeof(Expense), typeof(DailyClosing)
+            typeof(InvoiceDiscount), typeof(ExpenseCategory), typeof(Expense), typeof(DailyClosing),
+            typeof(StockTransfer), typeof(StockWriteOff)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -255,6 +261,50 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             e.HasIndex(x => x.CashRegisterSessionId);
             e.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
             e.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+
+        builder.Entity<StockTransfer>(t =>
+        {
+            t.Property(x => x.Number).HasMaxLength(30).IsRequired();
+            t.Property(x => x.RequestedByName).HasMaxLength(256);
+            t.Property(x => x.ShippedByName).HasMaxLength(256);
+            t.Property(x => x.ReceivedByName).HasMaxLength(256);
+            t.Property(x => x.CancelledByName).HasMaxLength(256);
+            t.Property(x => x.RequestNote).HasMaxLength(500);
+            t.Property(x => x.ReceiveNote).HasMaxLength(500);
+            t.Property(x => x.CancelReason).HasMaxLength(500);
+            t.HasIndex(x => new { x.HospitalId, x.Status });
+            t.HasMany(x => x.Lines).WithOne(l => l.StockTransfer).HasForeignKey(l => l.StockTransferId).OnDelete(DeleteBehavior.Cascade);
+            t.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+        builder.Entity<StockTransferLine>(l =>
+        {
+            l.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+            l.HasMany(x => x.Picks).WithOne(p => p.Line).HasForeignKey(p => p.StockTransferLineId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<StockTransferPick>(p =>
+        {
+            p.Property(x => x.BatchNumber).HasMaxLength(100);
+            p.Property(x => x.UnitCost).HasPrecision(18, 4);
+        });
+        builder.Entity<StockWriteOff>(w =>
+        {
+            w.Property(x => x.Number).HasMaxLength(30).IsRequired();
+            w.Property(x => x.SupplierName).HasMaxLength(200);
+            w.Property(x => x.SupplierReference).HasMaxLength(100);
+            w.Property(x => x.Reason).HasMaxLength(500).IsRequired();
+            w.Property(x => x.PostedByName).HasMaxLength(256);
+            w.Property(x => x.TotalValue).HasPrecision(18, 2);
+            w.HasIndex(x => new { x.HospitalId, x.PostedAt });
+            w.HasMany(x => x.Lines).WithOne(l => l.StockWriteOff).HasForeignKey(l => l.StockWriteOffId).OnDelete(DeleteBehavior.Cascade);
+            w.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+        builder.Entity<StockWriteOffLine>(l =>
+        {
+            l.Property(x => x.BatchNumber).HasMaxLength(100);
+            l.Property(x => x.UnitCost).HasPrecision(18, 4);
+            l.Property(x => x.Value).HasPrecision(18, 2);
+            l.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<HrmsH.Domain.Clinical.TriageAssessment>(t =>

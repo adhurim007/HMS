@@ -10,4 +10,5 @@ public sealed record CreateProductCommand(
     string? Strength,
     string? Unit,
     decimal? DefaultSalePrice,
-    int? ReorderLevel = null) : IRequest<ProductDto>;
+    int? ReorderLevel = null,
+    string? Barcode = null) : IRequest<ProductDto>;

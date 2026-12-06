@@ -5909,3 +5909,236 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    ALTER TABLE [Products] ADD [Barcode] nvarchar(64) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    CREATE TABLE [StockTransfers] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NOT NULL,
+        [Number] nvarchar(30) NOT NULL,
+        [FromFacilityId] int NOT NULL,
+        [ToFacilityId] int NOT NULL,
+        [Status] int NOT NULL,
+        [RequestedAt] datetime2 NOT NULL,
+        [RequestedByName] nvarchar(256) NULL,
+        [RequestNote] nvarchar(500) NULL,
+        [ShippedAt] datetime2 NULL,
+        [ShippedByName] nvarchar(256) NULL,
+        [ReceivedAt] datetime2 NULL,
+        [ReceivedByName] nvarchar(256) NULL,
+        [ReceiveNote] nvarchar(500) NULL,
+        [CancelledAt] datetime2 NULL,
+        [CancelledByName] nvarchar(256) NULL,
+        [CancelReason] nvarchar(500) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_StockTransfers] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    CREATE TABLE [StockWriteOffs] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NOT NULL,
+        [FacilityId] int NULL,
+        [Number] nvarchar(30) NOT NULL,
+        [Kind] int NOT NULL,
+        [SupplierId] int NULL,
+        [SupplierName] nvarchar(200) NULL,
+        [SupplierReference] nvarchar(100) NULL,
+        [Reason] nvarchar(500) NOT NULL,
+        [PostedAt] datetime2 NOT NULL,
+        [PostedByName] nvarchar(256) NULL,
+        [TotalValue] decimal(18,2) NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_StockWriteOffs] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    CREATE TABLE [StockTransferLines] (
+        [Id] int NOT NULL IDENTITY,
+        [StockTransferId] int NOT NULL,
+        [ProductId] int NOT NULL,
+        [QuantityRequested] int NOT NULL,
+        [QuantityShipped] int NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_StockTransferLines] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_StockTransferLines_Products_ProductId] FOREIGN KEY ([ProductId]) REFERENCES [Products] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_StockTransferLines_StockTransfers_StockTransferId] FOREIGN KEY ([StockTransferId]) REFERENCES [StockTransfers] ([Id]) ON DELETE CASCADE
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    CREATE TABLE [StockWriteOffLines] (
+        [Id] int NOT NULL IDENTITY,
+        [StockWriteOffId] int NOT NULL,
+        [ProductId] int NOT NULL,
+        [StockBatchId] int NOT NULL,
+        [BatchNumber] nvarchar(100) NULL,
+        [ExpiryDate] datetime2 NULL,
+        [Quantity] int NOT NULL,
+        [UnitCost] decimal(18,4) NOT NULL,
+        [Value] decimal(18,2) NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_StockWriteOffLines] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_StockWriteOffLines_Products_ProductId] FOREIGN KEY ([ProductId]) REFERENCES [Products] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_StockWriteOffLines_StockWriteOffs_StockWriteOffId] FOREIGN KEY ([StockWriteOffId]) REFERENCES [StockWriteOffs] ([Id]) ON DELETE CASCADE
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    CREATE TABLE [StockTransferPicks] (
+        [Id] int NOT NULL IDENTITY,
+        [StockTransferLineId] int NOT NULL,
+        [SourceBatchId] int NOT NULL,
+        [DestinationBatchId] int NULL,
+        [BatchNumber] nvarchar(100) NULL,
+        [ExpiryDate] datetime2 NULL,
+        [UnitCost] decimal(18,4) NULL,
+        [Quantity] int NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_StockTransferPicks] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_StockTransferPicks_StockTransferLines_StockTransferLineId] FOREIGN KEY ([StockTransferLineId]) REFERENCES [StockTransferLines] ([Id]) ON DELETE CASCADE
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Products_Barcode] ON [Products] ([Barcode]) WHERE [Barcode] IS NOT NULL AND [IsDeleted] = 0');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    CREATE INDEX [IX_StockTransferLines_ProductId] ON [StockTransferLines] ([ProductId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    CREATE INDEX [IX_StockTransferLines_StockTransferId] ON [StockTransferLines] ([StockTransferId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    CREATE INDEX [IX_StockTransferPicks_StockTransferLineId] ON [StockTransferPicks] ([StockTransferLineId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    CREATE INDEX [IX_StockTransfers_HospitalId_Status] ON [StockTransfers] ([HospitalId], [Status]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    CREATE INDEX [IX_StockWriteOffLines_ProductId] ON [StockWriteOffLines] ([ProductId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    CREATE INDEX [IX_StockWriteOffLines_StockWriteOffId] ON [StockWriteOffLines] ([StockWriteOffId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    CREATE INDEX [IX_StockWriteOffs_HospitalId_PostedAt] ON [StockWriteOffs] ([HospitalId], [PostedAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145823_PharmacyTransfersWriteOffsBarcode'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206145823_PharmacyTransfersWriteOffsBarcode', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

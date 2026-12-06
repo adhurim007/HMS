@@ -18,6 +18,9 @@ public sealed class UpdateProductCommandHandler : IRequestHandler<UpdateProductC
         if (entity is null)
             throw new NotFoundException("Product not found.");
 
+        var barcode = ProductBarcode.Normalize(request.Barcode);
+        await ProductBarcode.EnsureFreeAsync(_db, barcode, entity.Id, cancellationToken);
+        entity.Barcode = barcode;
         entity.Name = request.Name;
         entity.GenericName = request.GenericName;
         entity.Strength = request.Strength;
@@ -37,6 +40,7 @@ public sealed class UpdateProductCommandHandler : IRequestHandler<UpdateProductC
             Unit = entity.Unit,
             DefaultSalePrice = entity.DefaultSalePrice,
             ReorderLevel = entity.ReorderLevel,
+            Barcode = entity.Barcode,
             IsActive = entity.IsActive
         };
     }

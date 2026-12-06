@@ -25,7 +25,7 @@ public static class PermissionMatrix
         ["Invoices"] = "billing", ["Payments"] = "billing", ["CreditNotes"] = "billing", ["Installments"] = "billing",
         ["CashRegister"] = "billing", ["Services"] = "billing", ["InvoiceDiscounts"] = "billing", ["Expenses"] = "billing",
         ["Insurance"] = "insurance",
-        ["Products"] = "pharmacy", ["Stock"] = "pharmacy", ["PharmacyPurchases"] = "pharmacy", ["PharmacySales"] = "pharmacy",
+        ["Products"] = "pharmacy", ["Stock"] = "pharmacy", ["StockTransfers"] = "pharmacy", ["StockWriteOffs"] = "pharmacy", ["PharmacyPurchases"] = "pharmacy", ["PharmacySales"] = "pharmacy",
         ["Procurement"] = "pharmacy",
         ["Reports"] = "reports", ["ReportCenter"] = "reports",
         ["Staff"] = "staff", ["Doctors"] = "staff", ["DoctorRevenueRules"] = "staff", ["DoctorRevenueShares"] = "staff",

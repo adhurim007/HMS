@@ -202,6 +202,13 @@ public static class IdentitySeeder
         await EnsureMenuAsync(context, roleManager, name: "Discount approvals", menuKey: "menu.finance.discounts", url: "/billing/discounts",
             icon: "ri-percent-line", displayOrder: 3, roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager],
             parentKey: "menu.finance");
+
+        // Pharmacy: transfers between facilities, returns to suppliers and write-offs.
+        string[] stockRoles = [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Pharmacist, SystemRoles.Finance];
+        await EnsureMenuAsync(context, roleManager, name: "Stock transfers", menuKey: "menu.pharmacy.transfers", url: "/pharmacy/transfers",
+            icon: "ri-arrow-left-right-line", displayOrder: 6, roles: stockRoles, parentKey: "menu.pharmacy");
+        await EnsureMenuAsync(context, roleManager, name: "Returns and write-offs", menuKey: "menu.pharmacy.writeOffs", url: "/pharmacy/write-offs",
+            icon: "ri-delete-bin-6-line", displayOrder: 7, roles: stockRoles, parentKey: "menu.pharmacy");
     }
 
     /// <summary>

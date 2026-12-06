@@ -3,6 +3,7 @@ export interface ProductDto {
   code: string;
   name: string;
   genericName?: string | null;
+  barcode?: string | null;
   strength?: string | null;
   unit?: string | null;
   defaultSalePrice?: number | null;
@@ -15,6 +16,7 @@ export interface ProductListDto {
   code: string;
   name: string;
   genericName?: string | null;
+  barcode?: string | null;
   unit?: string | null;
   defaultSalePrice?: number | null;
   isActive: boolean;
@@ -34,7 +36,7 @@ export interface StockBatchDto {
   facilityName?: string | null;
 }
 
-export type StockMovementType = 1 | 2 | 3 | 4 | 5 | 6; // Purchase, Adjustment, Sale, Return, TransferOut, TransferIn
+export type StockMovementType = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; // Purchase, Adjustment, Sale, Return, TransferOut, TransferIn, SupplierReturn, WriteOff
 
 export interface StockFacilityDto {
   id: number;

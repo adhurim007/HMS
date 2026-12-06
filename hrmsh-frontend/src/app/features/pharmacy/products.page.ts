@@ -7,11 +7,13 @@ import {
   Validators,
 } from '@angular/forms';
 import { PharmacyService } from './pharmacy.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ProductListDto } from './pharmacy.api';
+import { apiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
     selector: 'app-pharmacy-products-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, TranslatePipe],
     templateUrl: './products.page.html',
     styleUrl: './products.page.scss'
 })
@@ -26,10 +28,12 @@ export class PharmacyProductsPage implements OnInit {
   isActiveFilter: boolean | null = true;
 
   editingId: number | null = null;
+  saveError = '';
   form = this.fb.group({
     code: ['', [Validators.required]],
     name: ['', [Validators.required]],
     genericName: [''],
+    barcode: ['', [Validators.maxLength(64), Validators.pattern(/^\s*[0-9A-Za-z.\-]*\s*$/)]],
     strength: [''],
     unit: [''],
     defaultSalePrice: [0],
@@ -100,6 +104,7 @@ export class PharmacyProductsPage implements OnInit {
       code: '',
       name: '',
       genericName: '',
+      barcode: '',
       strength: '',
       unit: '',
       defaultSalePrice: 0,
@@ -114,6 +119,7 @@ export class PharmacyProductsPage implements OnInit {
       code: p.code,
       name: p.name,
       genericName: p.genericName ?? '',
+      barcode: p.barcode ?? '',
       strength: '',
       unit: p.unit ?? '',
       defaultSalePrice: p.defaultSalePrice ?? 0,
@@ -138,6 +144,7 @@ export class PharmacyProductsPage implements OnInit {
           code: v.code!,
           name: v.name!,
           genericName: v.genericName || null,
+          barcode: v.barcode?.trim() || null,
           strength: v.strength || null,
           unit: v.unit || null,
           defaultSalePrice:
@@ -151,15 +158,18 @@ export class PharmacyProductsPage implements OnInit {
         })
         .subscribe({
           next: () => {
+            this.saveError = '';
             this.startCreate();
             this.load();
           },
+          error: (err) => (this.saveError = apiErrorMessage(err)),
         });
     } else {
       this.pharmacy
         .updateProduct(this.editingId, {
           name: v.name!,
           genericName: v.genericName || null,
+          barcode: v.barcode?.trim() || null,
           strength: v.strength || null,
           unit: v.unit || null,
           defaultSalePrice:
@@ -174,9 +184,11 @@ export class PharmacyProductsPage implements OnInit {
         })
         .subscribe({
           next: () => {
+            this.saveError = '';
             this.startCreate();
             this.load();
           },
+          error: (err) => (this.saveError = apiErrorMessage(err)),
         });
     }
   }

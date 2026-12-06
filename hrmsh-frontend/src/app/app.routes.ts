@@ -120,6 +120,18 @@ export const routes: Routes = [
           import('./features/pharmacy/facility-stock.page').then((m) => m.FacilityStockPage),
       },
       {
+        path: 'pharmacy/transfers',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Finance', 'Pharmacist', 'Manager'] },
+        loadComponent: () => import('./features/pharmacy/transfers.page').then((m) => m.StockTransfersPage),
+      },
+      {
+        path: 'pharmacy/write-offs',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Finance', 'Pharmacist', 'Manager'] },
+        loadComponent: () => import('./features/pharmacy/write-offs.page').then((m) => m.StockWriteOffsPage),
+      },
+      {
         path: 'pharmacy/purchases',
         canActivate: [roleGuard],
         data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Finance', 'Pharmacist', 'Manager'] },

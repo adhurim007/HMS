@@ -17,6 +17,8 @@ public sealed class CreateProductCommandHandler : IRequestHandler<CreateProductC
         var exists = await _db.Products.AnyAsync(x => x.Code == request.Code, cancellationToken);
         if (exists)
             throw new InvalidOperationException("Product code already exists.");
+        var barcode = ProductBarcode.Normalize(request.Barcode);
+        await ProductBarcode.EnsureFreeAsync(_db, barcode, null, cancellationToken);
 
         var entity = new Product
         {
@@ -27,6 +29,7 @@ public sealed class CreateProductCommandHandler : IRequestHandler<CreateProductC
             Unit = request.Unit,
             DefaultSalePrice = request.DefaultSalePrice,
             ReorderLevel = request.ReorderLevel,
+            Barcode = barcode,
             IsActive = true
         };
         _db.Products.Add(entity);
@@ -42,6 +45,7 @@ public sealed class CreateProductCommandHandler : IRequestHandler<CreateProductC
             Unit = entity.Unit,
             DefaultSalePrice = entity.DefaultSalePrice,
             ReorderLevel = entity.ReorderLevel,
+            Barcode = entity.Barcode,
             IsActive = entity.IsActive
         };
     }

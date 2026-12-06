@@ -58,6 +58,7 @@ export class PharmacyService {
     unit?: string | null;
     defaultSalePrice?: number | null;
     reorderLevel?: number | null;
+    barcode?: string | null;
   }): Observable<ProductDto> {
     return this.api
       .post<{
@@ -77,6 +78,7 @@ export class PharmacyService {
       unit?: string | null;
       defaultSalePrice?: number | null;
       reorderLevel?: number | null;
+    barcode?: string | null;
       isActive: boolean;
     },
   ): Observable<ProductDto> {

@@ -10,10 +10,13 @@ import { AllergiesService, AllergyConflict, DrugInteraction, safetyReportFrom } 
 import { AllergyWarningsComponent } from '../allergies/allergy-warnings.component';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { BarcodeScanComponent } from '../../shared/barcode-scan.component';
+import { StockFlowService } from './stock-flow.api';
+import { apiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
     selector: 'app-pharmacy-sales-page',
-    imports: [CommonModule, FormsModule, AllergyWarningsComponent, TranslatePipe],
+    imports: [CommonModule, FormsModule, AllergyWarningsComponent, TranslatePipe, BarcodeScanComponent],
     templateUrl: './sales.page.html',
     styleUrl: './sales.page.scss'
 })
@@ -47,6 +50,7 @@ export class PharmacySalesPage implements OnInit {
     private readonly patients: PatientsService,
     private readonly allergies: AllergiesService,
     private readonly i18n: I18nService,
+    private readonly stockFlow: StockFlowService,
   ) {}
 
   get needsSafetyReason(): boolean {
@@ -149,6 +153,32 @@ export class PharmacySalesPage implements OnInit {
     this.draftProductId = null;
     this.draftQuantity = 1;
     this.checkSafety();
+  }
+
+  /** A scanned package adds one of the product to the cart (or one more to its line). */
+  onScan(code: string): void {
+    this.error = '';
+    if (this.patientId == null) {
+      this.error = this.i18n.t('barcode.patientFirst');
+      return;
+    }
+    this.stockFlow.scan(code).subscribe({
+      next: (p) => {
+        if (!p.isActive) {
+          this.error = this.i18n.t('barcode.inactive');
+          return;
+        }
+        if (!this.products.some((x) => x.id === p.id)) {
+          this.products = [...this.products, { id: p.id, code: p.code, name: p.name, unit: p.unit, defaultSalePrice: p.defaultSalePrice, isActive: true, onHand: p.inFacility }];
+        }
+        const line = this.lines.find((l) => l.productId === p.id);
+        if (line) line.quantity += 1;
+        else this.lines.push({ productId: p.id, quantity: 1 });
+        if (p.inFacility < (line?.quantity ?? 1)) this.error = this.i18n.t('barcode.lowStock').replace('{0}', String(p.inFacility));
+        this.checkSafety();
+      },
+      error: (err) => (this.error = apiErrorMessage(err)),
+    });
   }
 
   removeLine(idx: number): void {

@@ -15,7 +15,10 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(x => x.Unit).HasMaxLength(50);
         builder.Property(x => x.DefaultSalePrice).HasPrecision(18, 2);
 
+        builder.Property(x => x.Barcode).HasMaxLength(64);
+
         builder.HasIndex(x => x.Code).IsUnique();
+        builder.HasIndex(x => x.Barcode).IsUnique().HasFilter("[Barcode] IS NOT NULL AND [IsDeleted] = 0");
     }
 }
 

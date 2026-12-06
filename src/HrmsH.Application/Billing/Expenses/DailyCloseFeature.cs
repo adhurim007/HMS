@@ -274,6 +274,15 @@ public sealed class GetAccountingExportQueryHandler : IRequestHandler<GetAccount
                 rows.Add(new Row(paid, "EXPENSE_PAYMENT", doc, e.Party, "PAYABLES", e.Description, -e.Amount, e.PaymentMethod, e.PaymentReference));
         }
 
+        // Stock leaving the shelves without a sale, at cost: a loss for write-offs, a credit due from the supplier for returns.
+        var writeOffs = await _db.StockWriteOffs.AsNoTracking()
+            .Where(w => w.PostedAt >= start && w.PostedAt < end && (f == null || w.FacilityId == null || w.FacilityId == f))
+            .Select(w => new { w.PostedAt, w.Number, w.Kind, w.SupplierName, w.SupplierReference, w.Reason, w.TotalValue })
+            .ToListAsync(ct);
+        rows.AddRange(writeOffs.Select(w => w.Kind == HrmsH.Domain.Pharmacy.StockWriteOffKind.SupplierReturn
+            ? new Row(w.PostedAt, "SUPPLIER_RETURN", w.Number, w.SupplierName, "SUPPLIER_CREDIT", w.Reason, w.TotalValue, null, w.SupplierReference)
+            : new Row(w.PostedAt, "STOCK_WRITE_OFF", w.Number, null, "STOCK_LOSS", $"{w.Kind}: {w.Reason}", -w.TotalValue, null, null)));
+
         var sb = new StringBuilder();
         sb.AppendLine("Date;Time;Type;Document;Party;Account;Description;Amount;Method;Reference");
         foreach (var x in rows.OrderBy(x => x.At).ThenBy(x => x.Type))

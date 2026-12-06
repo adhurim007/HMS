@@ -2,11 +2,15 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PharmacyService } from './pharmacy.service';
+import { BarcodeScanComponent } from '../../shared/barcode-scan.component';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { StockFlowService } from './stock-flow.api';
+import { apiErrorMessage } from '../../core/utils/api-error';
 import { ProductListDto, PharmacyPurchaseInvoiceDto } from './pharmacy.api';
 
 @Component({
     selector: 'app-pharmacy-purchases-page',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, BarcodeScanComponent, TranslatePipe],
     templateUrl: './purchases.page.html',
     styleUrl: './purchases.page.scss'
 })
@@ -39,7 +43,24 @@ export class PharmacyPurchasesPage implements OnInit {
   error = '';
   createdInvoice: PharmacyPurchaseInvoiceDto | null = null;
 
-  constructor(private readonly pharmacy: PharmacyService) {}
+  constructor(
+    private readonly pharmacy: PharmacyService,
+    private readonly stockFlow: StockFlowService,
+  ) {}
+
+  /** A scanned package picks its product in the draft line; batch, expiry, quantity and price are then typed. */
+  onScan(code: string): void {
+    this.error = '';
+    this.stockFlow.scan(code).subscribe({
+      next: (p) => {
+        if (!this.products.some((x) => x.id === p.id)) {
+          this.products = [...this.products, { id: p.id, code: p.code, name: p.name, unit: p.unit, defaultSalePrice: p.defaultSalePrice, isActive: p.isActive }];
+        }
+        this.draftProductId = p.id;
+      },
+      error: (err) => (this.error = apiErrorMessage(err)),
+    });
+  }
 
   ngOnInit(): void {
     this.loadProducts();

@@ -6,6 +6,8 @@ public class Product : BaseEntity
 {
     public string Code { get; set; } = default!;
     public string Name { get; set; } = default!;
+    /// <summary>The package barcode (EAN-13, GTIN, …) read by a scanner or the phone camera.</summary>
+    public string? Barcode { get; set; }
     public string? GenericName { get; set; }
     public string? Strength { get; set; }
     public string? Unit { get; set; }

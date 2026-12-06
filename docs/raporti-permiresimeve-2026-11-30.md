@@ -1274,3 +1274,34 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
 - **Verifikimi:**
   - 204 teste, 5 të reja (`FinanceTests`);
   - build-i i Angular kaloi; faqet nuk u panë në browser (API nuk ishte në punë).
+
+## 40. Faza 33: transferet me kërkesë, kthimet te furnitori, shlyerjet dhe barkodi (P2)
+
+- **Transferet mes objekteve** (`/pharmacy/transfers`, në menynë e farmacisë):
+  - objekti pranues kërkon produktet dhe sasitë nga një objekt tjetër i të njëjtit spital;
+  - objekti dërgues e dërgon të gjithë sasinë ose më pak; seritë merren sipas skadimit më të afërt (FEFO), kurrë të skaduarat; mungesa e stokut refuzohet me mesazh të qartë;
+  - gjatë rrugës sasia nuk numërohet në asnjë objekt, por çdo seri ruhet (numri, skadimi, kostoja);
+  - objekti pranues konfirmon: seritë kalojnë te raftet e tij me të njëjtin numër, skadim dhe kosto, dhe regjistrohen lëvizjet hyrëse;
+  - vetëm objekti dërgues dërgon dhe vetëm pranuesi konfirmon (sipas objektit të zgjedhur lart);
+  - anulimi kërkon arsye; një transfer i dërguar, kur anulohet, i kthen seritë te dërguesi.
+  - Transferimi i drejtpërdrejtë i një serie te "Stoku sipas objektit" mbetet si më parë.
+- **Kthimet te furnitori dhe shlyerjet** (`/pharmacy/write-offs`):
+  - lista e serive të skaduara dhe që skadojnë brenda 30–180 ditëve, me vlerën me kosto;
+  - seritë e zgjedhura shlyhen (të skaduara, të dëmtuara, tjetër) ose i kthehen furnitorit, me arsye, sasi dhe dokumentin e furnitorit;
+  - "Skaduar" pranohet vetëm për seri që kanë skaduar vërtet; sasia nuk e kalon stokun; të gjitha seritë e një dokumenti janë në të njëjtin objekt;
+  - numrat e dokumenteve: `SH-vit-nr` për shlyerjet, `KF-vit-nr` për kthimet;
+  - vlera hyn në eksportin për kontabilitet: `STOCK_WRITE_OFF` si humbje (llogaria `STOCK_LOSS`) dhe `SUPPLIER_RETURN` si kredi nga furnitori (`SUPPLIER_CREDIT`).
+- **Barkodi:**
+  - produkti ka fushë barkodi (EAN/GTIN), unike në katalog;
+  - fusha e skanimit pranon skanerët e dorës (shkruajnë kodin dhe Enter) dhe, në telefonat dhe shfletuesit që e mbështesin, kamerën;
+  - në shitjen e farmacisë skanimi e shton produktin në shportë (ose rrit sasinë) dhe paralajmëron kur stoku i objektit nuk mjafton;
+  - në pranimin e faturës së blerjes skanimi zgjedh produktin; në kërkesën e transferit e shton atë;
+  - kërkimi i produkteve gjen edhe sipas barkodit.
+  - Inventarizimi (numërimi fizik) është P1 dhe ende nuk është ndërtuar; skanimi do t'i shtohet kur të ndërtohet.
+- **Kontrolli i alergjive dhe ndërveprimeve** gjatë dhënies ishte ndërtuar më parë (receta dhe shitja e farmacisë).
+- **Rregullim:** regjistrimi manual i lëvizjes së stokut pranon tani vetëm blerje, rregullim, shitje dhe kthim nga pacienti; më parë një "transfer dalës" i regjistruar aty e shtonte stokun në vend që ta ulte.
+- **API:** `api/stock-transfers`, `api/stock-write-offs` dhe `GET api/products/scan?code=` (moduli "pharmacy" në matricën e lejeve).
+- **Migrimi:** `PharmacyTransfersWriteOffsBarcode` (në `migrate-2026-12-05.sql`).
+- **Verifikimi:**
+  - 208 teste, 4 të reja (`PharmacyStockFlowTests`);
+  - build-i i Angular kaloi; faqet dhe kamera nuk u provuan në browser (API nuk ishte në punë).

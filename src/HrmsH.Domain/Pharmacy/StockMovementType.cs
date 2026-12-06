@@ -9,6 +9,10 @@ public enum StockMovementType
     /// <summary>Quantity leaving a facility for another one.</summary>
     TransferOut = 5,
     /// <summary>Quantity arriving from another facility.</summary>
-    TransferIn = 6
+    TransferIn = 6,
+    /// <summary>Quantity sent back to the supplier.</summary>
+    SupplierReturn = 7,
+    /// <summary>Quantity written off (expired, damaged…).</summary>
+    WriteOff = 8
 }
 

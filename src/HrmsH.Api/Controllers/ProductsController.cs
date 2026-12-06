@@ -1,4 +1,5 @@
 using HrmsH.Api.Models;
+using HrmsH.Application.Pharmacy.Products;
 using HrmsH.Application.Pharmacy.Products.Commands;
 using HrmsH.Application.Pharmacy.Products.Dtos;
 using HrmsH.Application.Pharmacy.Products.Queries;
@@ -34,6 +35,11 @@ public sealed class ProductsController : ControllerBase
             TotalCount = result.TotalCount
         });
     }
+
+    /// <summary>The product of a scanned barcode (or a typed product code), with its stock in the active facility.</summary>
+    [HttpGet("scan")]
+    public async Task<ActionResult<ApiResponse<ScannedProductDto>>> Scan([FromQuery] string code, CancellationToken ct) =>
+        Ok(ApiResponse<ScannedProductDto>.Ok(await _mediator.Send(new FindProductByCodeQuery(code), ct)));
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ApiResponse<ProductDto>>> GetById([FromRoute] int id)
