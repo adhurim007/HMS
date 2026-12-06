@@ -1451,3 +1451,22 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
 - **API:** `POST api/hospitals/register`, `GET|PUT api/hospitals/{id}/modules` (vetëm SuperAdmin).
 - **Migrimi:** `HospitalDisabledModules` (në `migrate-2026-12-05.sql`).
 - **Verifikimi:** 225 teste, 2 të reja (`HospitalModulesTests`); build-i i Angular kaloi; faqet nuk u provuan në browser.
+
+## 48. Faza 41: kuponët fiskalë (P2) dhe kontrolli kundër SQL Server
+
+- **Faqja "Kuponët fiskalë"** (`/billing/fiscal`), e fikur si parazgjedhje. Administratori ose menaxheri e aktivizon; që nga ai çast çdo pagesë e pacientit listohet derisa t'i regjistrohet numri i kuponit që e printon pajisja fiskale e spitalit.
+  - Një kupon për pagesë; i njëjti numër nuk pranohet dy herë në spital. Kuponi i rimbursimit lidhet me kuponin e pagesës fillestare. Korrigjimi i numrit kërkon arsye dhe shënohet në auditim. Pagesat e siguruesve nuk përfshihen.
+- **Lidhja automatike nuk është bërë.** Programi nuk lëshon vetë kupon fiskal dhe nuk komunikon me ATK-në. Për ta shtuar: një vlerë e re te `FiscalMode` dhe një klasë `IFiscalProvider`.
+- **Duhet verifikuar me ATK-në ose kontabilistin para përdorimit** (gjetur në burime dytësore, jo në tekstin zyrtar; nuk u gjet asgjë specifike për klinikat private):
+  - rregullat thuhet se janë te Udhëzimi Administrativ (MF) Nr. 01/2026, që lejon edhe softuer fiskal (SEF) përveç pajisjeve;
+  - SEF-i kërkon certifikim dhe një kod unik fiskalizimi nga sistemi EDI;
+  - burimet: [VATupdate, korrik 2026](https://www.vatupdate.com/2026/07/01/kosovo-2026-fiscalization-efs-transition-and-hardware-device-continuity/), [fiscal-requirements.com](https://www.fiscal-requirements.com/news/5366), [Telegrafi](https://telegrafi.com/atk-publikon-versionin-e-ri-te-sistemit-elektronik-edi-shtohet-sherbimi-kerkese-per-fiskalizim/).
+- **API:** `GET|PUT api/fiscal/settings`, `GET api/fiscal/payments`, `POST api/fiscal/payments/{id}/receipt` (moduli "billing").
+- **Migrimi:** `FiscalReceipts` (në `migrate-2026-12-05.sql`).
+- **Gabime të ndrequra:** lista e mesazheve dhe e familjes në portal (faza 39) dhe lista e shpenzimeve dështonin në SQL Server, sepse renditeshin pas projeksionit. Testet në memorie nuk e kapnin.
+- **Verifikimi:**
+  - 227 teste, 2 të reja (`FiscalTests`);
+  - pyetjet e leximit u ekzekutuan kundër SQL Server lokal si SuperAdmin, administrator, mjek dhe pacient, në transaksione të kthyera mbrapsht: asnjë gabim përkthimi në SQL;
+  - API-ja niset dhe endpoint-et e reja kërkojnë hyrje; build-i i Angular kaloi; faqet nuk u provuan në browser.
+
+Me këtë fazë përfundojnë modulet **P2** të planit. Mbeten ato P3.

@@ -159,9 +159,9 @@ public sealed class GetExpensesQueryHandler : IRequestHandler<GetExpensesQuery, 
         {
             Count = g.Count(), Total = g.Sum(e => e.Amount), Paid = g.Where(e => e.PaidAt != null).Sum(e => (decimal?)e.Amount) ?? 0m
         }).FirstOrDefaultAsync(ct);
-        var byCategory = await q.GroupBy(e => e.Category.Name)
+        var byCategory = (await q.GroupBy(e => e.Category.Name)
             .Select(g => new ExpenseCategoryTotalDto(g.Key, g.Sum(e => e.Amount), g.Count()))
-            .OrderByDescending(x => x.Amount).ToListAsync(ct);
+            .ToListAsync(ct)).OrderByDescending(x => x.Amount).ToList();
 
         var page = Math.Max(1, r.Page);
         var size = Math.Clamp(r.PageSize, 1, 200);

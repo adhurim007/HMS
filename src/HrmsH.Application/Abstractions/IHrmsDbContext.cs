@@ -64,6 +64,7 @@ public interface IHrmsDbContext
     DbSet<HrmsH.Domain.Identity.UserSession> UserSessions { get; }
     DbSet<HrmsH.Domain.Identity.LoginAttempt> LoginAttempts { get; }
     DbSet<HrmsH.Domain.Patients.PatientPhoto> PatientPhotos { get; }
+    DbSet<HrmsH.Domain.Billing.FiscalReceipt> FiscalReceipts { get; }
     DbSet<HrmsH.Domain.Patients.PortalThread> PortalThreads { get; }
     DbSet<HrmsH.Domain.Patients.PortalMessage> PortalMessages { get; }
     DbSet<HrmsH.Domain.Patients.PortalFamilyLink> PortalFamilyLinks { get; }

@@ -173,6 +173,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/billing/finance/daily-close.page').then((m) => m.DailyClosePage),
       },
       {
+        path: 'billing/fiscal',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Finance', 'Reception'] },
+        loadComponent: () => import('./features/billing/finance/fiscal.page').then((m) => m.FiscalPage),
+      },
+      {
         path: 'billing/discounts',
         canActivate: [roleGuard],
         data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },

@@ -23,7 +23,7 @@ public static class PermissionMatrix
         ["Laboratory"] = "laboratory", ["Diagnostics"] = "laboratory",
         ["Inpatient"] = "inpatient", ["NursingShift"] = "inpatient",
         ["Invoices"] = "billing", ["Payments"] = "billing", ["CreditNotes"] = "billing", ["Installments"] = "billing",
-        ["CashRegister"] = "billing", ["Services"] = "billing", ["InvoiceDiscounts"] = "billing", ["Expenses"] = "billing",
+        ["CashRegister"] = "billing", ["Services"] = "billing", ["InvoiceDiscounts"] = "billing", ["Expenses"] = "billing", ["Fiscal"] = "billing",
         ["Insurance"] = "insurance",
         ["Products"] = "pharmacy", ["Stock"] = "pharmacy", ["StockTransfers"] = "pharmacy", ["StockWriteOffs"] = "pharmacy", ["PharmacyPurchases"] = "pharmacy", ["PharmacySales"] = "pharmacy",
         ["Procurement"] = "pharmacy",

@@ -6760,3 +6760,81 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206195415_FiscalReceipts'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [FiscalMode] int NOT NULL DEFAULT 0;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206195415_FiscalReceipts'
+)
+BEGIN
+    ALTER TABLE [Hospitals] ADD [FiscalSince] datetime2 NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206195415_FiscalReceipts'
+)
+BEGIN
+    CREATE TABLE [FiscalReceipts] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NOT NULL,
+        [PaymentId] int NOT NULL,
+        [Mode] int NOT NULL,
+        [FiscalNumber] nvarchar(50) NOT NULL,
+        [Amount] decimal(18,2) NOT NULL,
+        [CorrectsNumber] nvarchar(50) NULL,
+        [IssuedAt] datetime2 NOT NULL,
+        [IssuedByName] nvarchar(256) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_FiscalReceipts] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_FiscalReceipts_Payments_PaymentId] FOREIGN KEY ([PaymentId]) REFERENCES [Payments] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206195415_FiscalReceipts'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_FiscalReceipts_HospitalId_FiscalNumber] ON [FiscalReceipts] ([HospitalId], [FiscalNumber]) WHERE [IsDeleted] = 0');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206195415_FiscalReceipts'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_FiscalReceipts_PaymentId] ON [FiscalReceipts] ([PaymentId]) WHERE [IsDeleted] = 0');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206195415_FiscalReceipts'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206195415_FiscalReceipts', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

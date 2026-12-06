@@ -39,5 +39,9 @@ public sealed class Hospital : BaseEntity
     /// <summary>Optional modules switched off for this hospital, comma separated; null = all on.</summary>
     public string? DisabledModules { get; set; }
 
+    public HrmsH.Domain.Billing.FiscalMode FiscalMode { get; set; }
+    /// <summary>When fiscal receipts started to be followed; earlier payments are not asked for.</summary>
+    public DateTime? FiscalSince { get; set; }
+
     public ICollection<Facility> Facilities { get; set; } = new List<Facility>();
 }

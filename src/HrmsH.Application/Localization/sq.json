@@ -627,5 +627,13 @@
   "The password must have at least 8 characters.": "Fjalëkalimi duhet të ketë së paku 8 shenja.",
   "This module is not active for your hospital.": "Ky modul nuk është aktiv për spitalin tuaj.",
   "Unknown module.": "Modul i panjohur.",
-  "Write the name of the first facility.": "Shkruani emrin e objektit të parë."
+  "Write the name of the first facility.": "Shkruani emrin e objektit të parë.",
+  "Write the number of the fiscal receipt.": "Shkruani numrin e kuponit fiskal.",
+  "This way of issuing fiscal receipts is not available.": "Kjo mënyrë e lëshimit të kuponëve fiskalë nuk është e disponueshme.",
+  "The receipt number may contain only letters, digits, dashes and slashes.": "Numri i kuponit mund të ketë vetëm shkronja, shifra, viza dhe vija të pjerrëta.",
+  "Fiscal receipts are not switched on for this hospital.": "Kuponët fiskalë nuk janë aktivizuar për këtë spital.",
+  "This payment already has a fiscal receipt; write the reason to correct its number.": "Kjo pagesë ka tashmë kupon fiskal; shkruani arsyen për ta korrigjuar numrin.",
+  "First record the fiscal receipt of the original payment.": "Regjistroni së pari kuponin fiskal të pagesës fillestare.",
+  "The fiscal receipt {0} is already recorded for another payment.": "Kuponi fiskal {0} është regjistruar tashmë për një pagesë tjetër.",
+  "Payment not found.": "Pagesa nuk u gjet."
 }

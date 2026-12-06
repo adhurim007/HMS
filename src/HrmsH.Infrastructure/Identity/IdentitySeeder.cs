@@ -231,6 +231,11 @@ public static class IdentitySeeder
             url: "/admin/security", icon: "ri-shield-keyhole-line", displayOrder: 2,
             roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager], parentKey: "menu.admin");
 
+        // Fiscal receipts of payments.
+        await EnsureMenuAsync(context, roleManager, name: "Fiscal receipts", menuKey: "menu.fiscal", url: "/billing/fiscal",
+            icon: "ri-receipt-line", displayOrder: 9,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Finance, SystemRoles.Reception]);
+
         // Messages from the patient portal.
         await EnsureMenuAsync(context, roleManager, name: "Patient messages", menuKey: "menu.portalMessages",
             url: "/portal-messages", icon: "ri-chat-3-line", displayOrder: 26,

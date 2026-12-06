@@ -86,6 +86,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<HrmsH.Domain.Identity.UserSession> UserSessions => Set<HrmsH.Domain.Identity.UserSession>();
     public DbSet<HrmsH.Domain.Identity.LoginAttempt> LoginAttempts => Set<HrmsH.Domain.Identity.LoginAttempt>();
     public DbSet<HrmsH.Domain.Patients.PatientPhoto> PatientPhotos => Set<HrmsH.Domain.Patients.PatientPhoto>();
+    public DbSet<FiscalReceipt> FiscalReceipts => Set<FiscalReceipt>();
     public DbSet<HrmsH.Domain.Patients.PortalThread> PortalThreads => Set<HrmsH.Domain.Patients.PortalThread>();
     public DbSet<HrmsH.Domain.Patients.PortalMessage> PortalMessages => Set<HrmsH.Domain.Patients.PortalMessage>();
     public DbSet<HrmsH.Domain.Patients.PortalFamilyLink> PortalFamilyLinks => Set<HrmsH.Domain.Patients.PortalFamilyLink>();
@@ -154,7 +155,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             typeof(StockTransfer), typeof(StockWriteOff), typeof(StaffShift), typeof(StaffLeave),
             typeof(HrmsH.Domain.Assets.Room), typeof(HrmsH.Domain.Assets.Equipment), typeof(HrmsH.Domain.Assets.MaintenanceRecord),
             typeof(HrmsH.Domain.Messaging.NotificationTemplate),
-            typeof(HrmsH.Domain.Patients.PortalThread), typeof(HrmsH.Domain.Patients.PortalFamilyLink)
+            typeof(FiscalReceipt), typeof(HrmsH.Domain.Patients.PortalThread), typeof(HrmsH.Domain.Patients.PortalFamilyLink)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -438,6 +439,18 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             l.HasOne<Patient>().WithMany().HasForeignKey(x => x.DependentPatientId).OnDelete(DeleteBehavior.Restrict);
             l.HasIndex(x => new { x.GuardianPatientId, x.DependentPatientId });
             l.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+
+        builder.Entity<FiscalReceipt>(r =>
+        {
+            r.Property(x => x.FiscalNumber).HasMaxLength(50).IsRequired();
+            r.Property(x => x.CorrectsNumber).HasMaxLength(50);
+            r.Property(x => x.IssuedByName).HasMaxLength(256);
+            r.Property(x => x.Amount).HasPrecision(18, 2);
+            r.HasOne(x => x.Payment).WithMany().HasForeignKey(x => x.PaymentId).OnDelete(DeleteBehavior.Restrict);
+            r.HasIndex(x => x.PaymentId).IsUnique().HasFilter("[IsDeleted] = 0");
+            r.HasIndex(x => new { x.HospitalId, x.FiscalNumber }).IsUnique().HasFilter("[IsDeleted] = 0");
+            r.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
         });
 
         builder.Entity<HrmsH.Domain.Clinical.TriageAssessment>(t =>

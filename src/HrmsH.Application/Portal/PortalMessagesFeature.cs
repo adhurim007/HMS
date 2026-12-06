@@ -74,8 +74,8 @@ public sealed class GetMyPortalThreadsQueryHandler : IRequestHandler<GetMyPortal
     public async Task<IReadOnlyList<PortalThreadDto>> Handle(GetMyPortalThreadsQuery r, CancellationToken ct)
     {
         var pid = PortalPatient.Require(_user);
-        return await PortalThreads.Project(_db, _db.PortalThreads.AsNoTracking().Where(t => t.PatientId == pid), forPatient: true)
-            .OrderByDescending(t => t.LastMessageAt).ToListAsync(ct);
+        return await PortalThreads.Project(_db, _db.PortalThreads.AsNoTracking().Where(t => t.PatientId == pid)
+            .OrderByDescending(t => t.LastMessageAt), forPatient: true).ToListAsync(ct);
     }
 }
 
@@ -195,8 +195,9 @@ public sealed class GetPortalInboxQueryHandler : IRequestHandler<GetPortalInboxQ
         if (r.Status is PortalThreadStatus s) q = q.Where(t => t.Status == s);
         if (r.UnreadOnly) q = q.Where(t => t.UnreadByStaff);
         if (r.PatientId is int p) q = q.Where(t => t.PatientId == p);
-        return await PortalThreads.Project(_db, q, forPatient: false)
-            .OrderByDescending(t => t.Unread).ThenByDescending(t => t.LastMessageAt).Take(300).ToListAsync(ct);
+        // Sorted before the projection: SQL cannot sort by a property of a constructed record.
+        return await PortalThreads.Project(_db, q.OrderByDescending(t => t.UnreadByStaff).ThenByDescending(t => t.LastMessageAt).Take(300), forPatient: false)
+            .ToListAsync(ct);
     }
 }
 
@@ -355,8 +356,9 @@ public sealed class GetPortalFamilyQueryHandler : IRequestHandler<GetPortalFamil
             .Select(p => new PortalFamilyMemberDto(p.Id, p.FullName, p.MedicalRecordNumber, p.DateOfBirth, "", true)).FirstOrDefaultAsync(ct);
         var dependents = await _db.PortalFamilyLinks.AsNoTracking()
             .Where(l => l.GuardianPatientId == r.AccountPatientId && l.RevokedAt == null)
-            .Join(_db.Patients, l => l.DependentPatientId, p => p.Id, (l, p) => new PortalFamilyMemberDto(p.Id, p.FullName, p.MedicalRecordNumber, p.DateOfBirth, l.Relationship, false))
-            .OrderBy(x => x.FullName).ToListAsync(ct);
+            .Join(_db.Patients, l => l.DependentPatientId, p => p.Id, (l, p) => new { l, p })
+            .OrderBy(x => x.p.FullName)
+            .Select(x => new PortalFamilyMemberDto(x.p.Id, x.p.FullName, x.p.MedicalRecordNumber, x.p.DateOfBirth, x.l.Relationship, false)).ToListAsync(ct);
         return self is null ? dependents : [self, .. dependents];
     }
 }
