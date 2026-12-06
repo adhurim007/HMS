@@ -12,8 +12,12 @@ export interface ApiResponse<T> {
 }
 
 export interface LoginResponse {
-  token: string;
+  token?: string | null;
+  requiresTwoFactor?: boolean;
 }
+
+/** 'ok': signed in; 'twoFactor': the password was right and the authenticator code is needed. */
+export type LoginOutcome = 'ok' | 'twoFactor';
 
 export interface CreateUserResponse {
   id: number;
@@ -31,20 +35,31 @@ export class AuthService {
     private readonly router: Router,
   ) {}
 
-  login(email: string, password: string): Observable<void> {
+  login(email: string, password: string, code?: string | null): Observable<LoginOutcome> {
     return this.api
-      .post<ApiResponse<LoginResponse>>('Auth/login', { email, password })
+      .post<ApiResponse<LoginResponse>>('Auth/login', { email, password, code: code ?? null })
       .pipe(
-        tap((res) => {
+        map((res) => {
+          if (res.success && res.data?.requiresTwoFactor && !res.data.token) {
+            return 'twoFactor' as const;
+          }
           if (!res.success || !res.data?.token) {
             throw new Error(res.message || 'Login failed');
           }
           this.decodedTokenCache = null;
           localStorage.setItem(this.STORAGE_KEY, res.data.token);
           localStorage.setItem(this.EMAIL_KEY, email);
+          return 'ok' as const;
         }),
-        map(() => void 0),
       );
+  }
+
+  forgotPassword(email: string): Observable<void> {
+    return this.api.post<ApiResponse<object>>('Auth/forgot-password', { email }).pipe(map(() => void 0));
+  }
+
+  resetPassword(email: string, token: string, newPassword: string): Observable<void> {
+    return this.api.post<ApiResponse<object>>('Auth/reset-password', { email, token, newPassword }).pipe(map(() => void 0));
   }
 
   createUser(
@@ -73,6 +88,10 @@ export class AuthService {
   }
 
   logout(): void {
+    // End the session on the server too, so the token stops working even if it was copied; failures do not block signing out.
+    if (this.getToken() && !this.isTokenExpired()) {
+      this.api.post('Auth/logout', {}).subscribe({ error: () => {} });
+    }
     this.decodedTokenCache = null;
     localStorage.removeItem(this.STORAGE_KEY);
     localStorage.removeItem(this.EMAIL_KEY);

@@ -6450,3 +6450,106 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206153558_AccountSecuritySessions'
+)
+BEGIN
+    CREATE TABLE [LoginAttempts] (
+        [Id] int NOT NULL IDENTITY,
+        [UserId] int NULL,
+        [HospitalId] int NULL,
+        [Email] nvarchar(256) NOT NULL,
+        [Succeeded] bit NOT NULL,
+        [Failure] int NULL,
+        [IpAddress] nvarchar(64) NULL,
+        [UserAgent] nvarchar(300) NULL,
+        [At] datetime2 NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_LoginAttempts] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206153558_AccountSecuritySessions'
+)
+BEGIN
+    CREATE TABLE [UserSessions] (
+        [Id] int NOT NULL IDENTITY,
+        [UserId] int NOT NULL,
+        [HospitalId] int NULL,
+        [SessionKey] nvarchar(64) NOT NULL,
+        [ExpiresAt] datetime2 NOT NULL,
+        [LastSeenAt] datetime2 NOT NULL,
+        [IpAddress] nvarchar(64) NULL,
+        [UserAgent] nvarchar(300) NULL,
+        [RevokedAt] datetime2 NULL,
+        [RevokedBy] nvarchar(256) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_UserSessions] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206153558_AccountSecuritySessions'
+)
+BEGIN
+    CREATE INDEX [IX_LoginAttempts_HospitalId_At] ON [LoginAttempts] ([HospitalId], [At]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206153558_AccountSecuritySessions'
+)
+BEGIN
+    CREATE INDEX [IX_LoginAttempts_UserId_At] ON [LoginAttempts] ([UserId], [At]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206153558_AccountSecuritySessions'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_UserSessions_SessionKey] ON [UserSessions] ([SessionKey]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206153558_AccountSecuritySessions'
+)
+BEGIN
+    CREATE INDEX [IX_UserSessions_UserId_ExpiresAt] ON [UserSessions] ([UserId], [ExpiresAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206153558_AccountSecuritySessions'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206153558_AccountSecuritySessions', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

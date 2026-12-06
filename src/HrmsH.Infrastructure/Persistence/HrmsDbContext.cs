@@ -83,6 +83,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<HrmsH.Domain.Assets.Equipment> Equipment => Set<HrmsH.Domain.Assets.Equipment>();
     public DbSet<HrmsH.Domain.Assets.MaintenanceRecord> MaintenanceRecords => Set<HrmsH.Domain.Assets.MaintenanceRecord>();
     public DbSet<HrmsH.Domain.Messaging.NotificationTemplate> NotificationTemplates => Set<HrmsH.Domain.Messaging.NotificationTemplate>();
+    public DbSet<HrmsH.Domain.Identity.UserSession> UserSessions => Set<HrmsH.Domain.Identity.UserSession>();
+    public DbSet<HrmsH.Domain.Identity.LoginAttempt> LoginAttempts => Set<HrmsH.Domain.Identity.LoginAttempt>();
     public DbSet<CreditNoteLine> CreditNoteLines => Set<CreditNoteLine>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
@@ -376,6 +378,25 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             n.Property(x => x.Body).HasMaxLength(4000).IsRequired();
             n.HasIndex(x => new { x.HospitalId, x.Kind, x.Channel }).IsUnique().HasFilter("[IsDeleted] = 0");
             n.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+
+        // Sessions and the login log are filtered by hospital in the handlers (unknown e-mails have no hospital).
+        builder.Entity<HrmsH.Domain.Identity.UserSession>(u =>
+        {
+            u.Property(x => x.SessionKey).HasMaxLength(64).IsRequired();
+            u.Property(x => x.IpAddress).HasMaxLength(64);
+            u.Property(x => x.UserAgent).HasMaxLength(300);
+            u.Property(x => x.RevokedBy).HasMaxLength(256);
+            u.HasIndex(x => x.SessionKey).IsUnique();
+            u.HasIndex(x => new { x.UserId, x.ExpiresAt });
+        });
+        builder.Entity<HrmsH.Domain.Identity.LoginAttempt>(l =>
+        {
+            l.Property(x => x.Email).HasMaxLength(256).IsRequired();
+            l.Property(x => x.IpAddress).HasMaxLength(64);
+            l.Property(x => x.UserAgent).HasMaxLength(300);
+            l.HasIndex(x => new { x.HospitalId, x.At });
+            l.HasIndex(x => new { x.UserId, x.At });
         });
 
         builder.Entity<HrmsH.Domain.Clinical.TriageAssessment>(t =>

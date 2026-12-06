@@ -1,5 +1,6 @@
 using HrmsH.Api.Models;
 using HrmsH.Application.Common.Interfaces;
+using HrmsH.Domain.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -87,7 +88,7 @@ public sealed class UsersController : ControllerBase
         if (string.IsNullOrWhiteSpace(request.NewPassword))
             return BadRequest(ApiResponse<object>.Fail("New password is required."));
 
-        var user = await _userManager.FindByIdAsync(id.ToString());
+        var user = await FindManageableAsync(id);
         if (user is null)
             return NotFound(ApiResponse<object>.Fail("User not found."));
 
@@ -96,7 +97,38 @@ public sealed class UsersController : ControllerBase
         if (!result.Succeeded)
             return BadRequest(ApiResponse<object>.Fail("Failed to reset password.", result.Errors));
 
+        // The new password is given to the person; the old sessions and any lockout end.
+        await _userManager.SetLockoutEndDateAsync(user, null);
+        await _userManager.ResetAccessFailedCountAsync(user);
+        await HrmsH.Application.Identity.AccountSessions.RevokeAllAsync(_dbContext, user.Id, null, _currentUser.UserName,
+            DateTime.UtcNow, HttpContext.RequestAborted);
         return Ok(ApiResponse<object>.Ok(new { }));
+    }
+
+    /// <summary>Lifts a lockout after too many wrong passwords.</summary>
+    [HttpPost("{id:int}/unlock")]
+    public async Task<ActionResult<ApiResponse<object>>> Unlock([FromRoute] int id)
+    {
+        var user = await FindManageableAsync(id);
+        if (user is null)
+            return NotFound(ApiResponse<object>.Fail("User not found."));
+        await _userManager.SetLockoutEndDateAsync(user, null);
+        await _userManager.ResetAccessFailedCountAsync(user);
+        return Ok(ApiResponse<object>.Ok(new { }));
+    }
+
+    /// <summary>
+    /// A user this administrator may manage: of the same hospital (unless SuperAdmin); only the SuperAdmin manages
+    /// SuperAdmin and HospitalAdmin accounts. Others are answered as not found.
+    /// </summary>
+    private async Task<ApplicationUser?> FindManageableAsync(int id)
+    {
+        var user = await _userManager.FindByIdAsync(id.ToString());
+        if (user is null || _currentUser.IsSuperAdmin) return user;
+        if (user.HospitalId != _currentUser.HospitalId) return null;
+        var roles = await _userManager.GetRolesAsync(user);
+        if (roles.Contains(SystemRoles.SuperAdmin) || roles.Contains(SystemRoles.HospitalAdmin)) return null;
+        return user;
     }
 }
 

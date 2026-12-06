@@ -34,6 +34,9 @@
                   {{ 'auth.login.subtitle' | t }}
                 </p>
               </div>
+              @if (resetDone) {
+                <div class="alert alert-success small mt-3 mb-0" role="status">{{ 'auth.reset.done' | t }}</div>
+              }
               <form [formGroup]="form" (ngSubmit)="submit()" class="p-2 mt-4">
                 <div class="mb-3">
                   <label for="email" class="form-label">
@@ -45,6 +48,7 @@
                     id="email"
                     [placeholder]="'auth.login.emailPlaceholder' | t"
                     formControlName="email"
+                    [readOnly]="needsCode"
                     [class.is-invalid]="form.get('email')?.invalid && form.get('email')?.touched"
                   />
                   @if (form.get('email')?.invalid && form.get('email')?.touched) {
@@ -78,6 +82,18 @@
                       {{ 'auth.login.passwordRequired' | t }}
                     </div>
                   }
+                </div>
+                @if (needsCode) {
+                  <div class="mb-3">
+                    <label for="code-input" class="form-label">{{ 'auth.login.code' | t }}</label>
+                    <input id="code-input" class="form-control" formControlName="code" autocomplete="one-time-code" inputmode="numeric"
+                      maxlength="20" [placeholder]="'auth.login.codePlaceholder' | t" />
+                    <div class="form-text">{{ 'auth.login.codeHint' | t }}</div>
+                    <button type="button" class="btn btn-link btn-sm px-0" (click)="restart()">{{ 'auth.login.otherAccount' | t }}</button>
+                  </div>
+                }
+                <div class="mb-3 text-end">
+                  <a routerLink="/auth/forgot-password" class="small text-muted">{{ 'auth.login.forgot' | t }}</a>
                 </div>
                 @if (errorMessage) {
                   <div class="alert alert-danger mb-3" role="alert">

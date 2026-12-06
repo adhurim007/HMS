@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ProfileSecurityComponent } from './profile-security.component';
 import { ApiService } from '../../core/services/api.service';
 
 interface ProfileDto {
@@ -19,7 +20,7 @@ interface ApiResponse<T> {
 
 @Component({
     selector: 'app-profile-page',
-    imports: [CommonModule, ReactiveFormsModule],
+    imports: [CommonModule, ReactiveFormsModule, ProfileSecurityComponent],
     templateUrl: './profile.page.html',
     styleUrl: './profile.page.scss'
 })
@@ -40,7 +41,7 @@ export class ProfilePage implements OnInit {
 
   readonly passwordForm = this.fb.group({
     currentPassword: ['', Validators.required],
-    newPassword: ['', [Validators.required, Validators.minLength(6)]],
+    newPassword: ['', [Validators.required, Validators.minLength(8)]],
   });
 
   constructor(

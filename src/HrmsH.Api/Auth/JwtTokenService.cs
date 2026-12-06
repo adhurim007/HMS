@@ -19,13 +19,15 @@ public sealed class JwtTokenService
         _userManager = userManager;
     }
 
-    public async Task<string> CreateTokenAsync(ApplicationUser user)
+    /// <summary>How long a token (and its session) lives.</summary>
+    public TimeSpan Lifetime => TimeSpan.FromMinutes(int.TryParse(_configuration["Jwt:ExpiryMinutes"], out var m) && m > 0 ? m : 480);
+
+    public async Task<string> CreateTokenAsync(ApplicationUser user, string? sessionKey = null, DateTime? expiresAtUtc = null)
     {
         var jwt = _configuration.GetSection("Jwt");
         var key = jwt["Key"] ?? throw new InvalidOperationException("Jwt:Key missing.");
         var issuer = jwt["Issuer"];
         var audience = jwt["Audience"];
-        var expiryMinutes = int.TryParse(jwt["ExpiryMinutes"], out var m) ? m : 480;
 
         var claims = new List<Claim>
         {
@@ -44,6 +46,10 @@ public sealed class JwtTokenService
         {
             claims.Add(new Claim("facility_id", facilityId.ToString()));
         }
+        if (sessionKey is not null)
+        {
+            claims.Add(new Claim(SessionValidator.ClaimType, sessionKey));
+        }
         if (user.PatientId is int patientId)
         {
             claims.Add(new Claim("patient_id", patientId.ToString()));
@@ -56,7 +62,7 @@ public sealed class JwtTokenService
             issuer: issuer,
             audience: audience,
             claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(expiryMinutes),
+            expires: expiresAtUtc ?? DateTime.UtcNow.Add(Lifetime),
             signingCredentials: creds);
 
         return new JwtSecurityTokenHandler().WriteToken(token);

@@ -77,7 +77,13 @@ builder.Services
         options.Lockout.MaxFailedAccessAttempts = 5;
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
     })
-    .AddEntityFrameworkStores<HrmsH.Infrastructure.Persistence.HrmsDbContext>();
+    .AddEntityFrameworkStores<HrmsH.Infrastructure.Persistence.HrmsDbContext>()
+    .AddDefaultTokenProviders();
+
+// Password-reset links (and other e-mailed tokens) are valid for two hours.
+builder.Services.Configure<Microsoft.AspNetCore.Identity.DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(2));
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<HrmsH.Api.Auth.SessionValidator>();
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -165,6 +171,18 @@ builder.Services
             IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(
                 System.Text.Encoding.UTF8.GetBytes(jwtKey)),
             ClockSkew = TimeSpan.FromMinutes(1)
+        };
+        // A token carrying a session key is accepted only while that session is open (sign-out and revocation end it).
+        options.Events = new Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var sid = context.Principal?.FindFirst(HrmsH.Api.Auth.SessionValidator.ClaimType)?.Value;
+                if (sid is null) return;   // tokens issued before sessions existed run out on their own
+                var validator = context.HttpContext.RequestServices.GetRequiredService<HrmsH.Api.Auth.SessionValidator>();
+                if (!await validator.IsActiveAsync(sid, context.HttpContext.RequestAborted))
+                    context.Fail("The session has ended.");
+            }
         };
     });
 

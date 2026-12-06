@@ -396,6 +396,12 @@ export const routes: Routes = [
           import('./features/admin/notification-templates/notification-templates.page').then((m) => m.NotificationTemplatesPage),
       },
       {
+        path: 'admin/security',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
+        loadComponent: () => import('./features/admin/security/account-security.page').then((m) => m.AccountSecurityPage),
+      },
+      {
         path: 'admin/hospital-settings',
         canActivate: [roleGuard],
         data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
@@ -500,6 +506,14 @@ export const routes: Routes = [
     path: 'auth/login',
     loadComponent: () =>
       import('./features/auth/login.page').then((m) => m.LoginPage),
+  },
+  {
+    path: 'auth/forgot-password',
+    loadComponent: () => import('./features/auth/password-reset.pages').then((m) => m.ForgotPasswordPage),
+  },
+  {
+    path: 'auth/reset-password',
+    loadComponent: () => import('./features/auth/password-reset.pages').then((m) => m.ResetPasswordPage),
   },
   { path: '**', redirectTo: '' },
 ];

@@ -61,6 +61,8 @@ public interface IHrmsDbContext
     DbSet<HrmsH.Domain.Assets.Equipment> Equipment { get; }
     DbSet<HrmsH.Domain.Assets.MaintenanceRecord> MaintenanceRecords { get; }
     DbSet<HrmsH.Domain.Messaging.NotificationTemplate> NotificationTemplates { get; }
+    DbSet<HrmsH.Domain.Identity.UserSession> UserSessions { get; }
+    DbSet<HrmsH.Domain.Identity.LoginAttempt> LoginAttempts { get; }
     DbSet<CreditNoteLine> CreditNoteLines { get; }
     DbSet<HrmsH.Domain.Patients.PatientPortalInvitation> PatientPortalInvitations { get; }
     DbSet<HrmsH.Domain.Clinical.MedicalCertificate> MedicalCertificates { get; }

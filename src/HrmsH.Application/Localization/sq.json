@@ -590,5 +590,16 @@
   "The e-mail text can have at most 4000 characters.": "Teksti i email-it mund të ketë deri në 4000 karaktere.",
   "Unknown placeholders: {0}.": "Fusha të panjohura: {0}.",
   "Write the e-mail subject.": "Shkruani subjektin e email-it.",
-  "Write the message text.": "Shkruani tekstin e mesazhit."
+  "Write the message text.": "Shkruani tekstin e mesazhit.",
+  "Not authenticated.": "Nuk jeni të identifikuar.",
+  "Session not found.": "Sesioni nuk u gjet.",
+  "The verification code is not valid.": "Kodi i verifikimit nuk është i vlefshëm.",
+  "The reset link is not valid or has expired.": "Lidhja e rivendosjes nuk është e vlefshme ose ka skaduar.",
+  "Failed to reset password.": "Fjalëkalimi nuk u rivendos.",
+  "Failed to change password.": "Fjalëkalimi nuk u ndryshua.",
+  "User not found.": "Përdoruesi nuk u gjet.",
+  "Two-step sign-in is already on; turn it off first to set up a new app.": "Hyrja me dy hapa është tashmë e ndezur; fikeni fillimisht për të vendosur një aplikacion të ri.",
+  "Start the setup first.": "Filloni fillimisht konfigurimin.",
+  "The password is not correct.": "Fjalëkalimi nuk është i saktë.",
+  "Two-step sign-in is off.": "Hyrja me dy hapa është e fikur."
 }

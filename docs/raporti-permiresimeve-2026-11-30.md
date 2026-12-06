@@ -1368,3 +1368,33 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
 - **Verifikimi:**
   - 216 teste, 3 të reja (`NotificationTemplatesTests`); testet e vjetra të kujtesave kalojnë pa ndryshim;
   - build-i i Angular kaloi; faqja nuk u pa në browser (API nuk ishte në punë).
+
+## 44. Faza 37: siguria e llogarive (P2)
+
+- **Sesionet:**
+  - çdo hyrje hap një sesion (pajisja, IP, aktiviteti i fundit); token-i JWT mban çelësin e tij (`session_id`);
+  - API pranon token-in vetëm sa kohë sesioni është i hapur, kështu që "Dil", "Dil nga pajisjet e tjera" dhe mbyllja nga administratori e ndalin token-in menjëherë në këtë server dhe brenda 30 sekondave kudo (kontrolli ruhet 30 sekonda);
+  - token-at e lëshuar para këtij versioni vlejnë deri sa të skadojnë.
+- **Ndryshimi i fjalëkalimit** nga profili mbyll sesionet e tjera; rivendosja nga administratori ose me lidhje email-i mbyll të gjitha dhe heq bllokimin.
+- **Regjistri i hyrjeve:** çdo përpjekje ruhet (email-i i shkruar, rezultati, arsyeja: email i panjohur, fjalëkalim i gabuar, llogari e bllokuar, kod i gabuar; IP dhe pajisja).
+- **Faqja "Siguria e llogarive"** (`/admin/security`, nën Administrimi, për SuperAdmin, HospitalAdmin, Manager):
+  - kartat për 24 orët e fundit; llogaritë me 3+ dështime; regjistri me filtrim (email/IP, periudha, vetëm dështimet);
+  - për çdo llogari: sesionet e hapura, mbyllja e njërit ose e të gjithave, zhbllokimi.
+  - Administratori i spitalit sheh vetëm hyrjet dhe sesionet e spitalit të vet; email-et e panjohura (pa spital) i sheh vetëm SuperAdmin.
+- **Profili** ka seksionin e sigurisë: hyrja me dy hapa, sesionet e hapura dhe 10 hyrjet e fundit të personit.
+- **Hyrja me dy hapa (opsionale):**
+  - aplikacion autentikimi (TOTP): çelësi shfaqet për t'u shtuar në aplikacion (ose lidhje `otpauth://`), konfirmohet me një kod dhe jep 10 kode rikuperimi njëpërdorimëshe;
+  - në hyrje, pas fjalëkalimit kërkohet kodi; kodi i gabuar numërohet për bllokim si fjalëkalimi i gabuar;
+  - fikja dhe kodet e reja kërkojnë fjalëkalimin. Kodi QR nuk shfaqet ende (nuk ka bibliotekë QR në projekt).
+- **"Keni harruar fjalëkalimin?":**
+  - dërgon me email një lidhje që vlen 2 orë (`/auth/reset-password`); përgjigja është e njëjtë edhe kur adresa nuk ka llogari;
+  - lidhja ndërtohet nga `App:FrontendUrl` (ose origjina e parë CORS); email-i shkon përmes radhës së mesazheve, pra kërkon SMTP të konfiguruar.
+- **Rregullime:**
+  - `AddDefaultTokenProviders()` mungonte, prandaj rivendosja e fjalëkalimit nga administratori dështonte; tani funksionon;
+  - rivendosja nga administratori kufizohet në përdoruesit e spitalit të tij dhe nuk prek llogaritë SuperAdmin/HospitalAdmin (përveç nga SuperAdmin); më parë një menaxher mund të rivendoste fjalëkalimin e çdo përdoruesi;
+  - profili kërkonte minimum 6 karaktere ndërsa serveri 8; tani 8.
+- **API:** `api/account-security`, `POST api/auth/logout|forgot-password|reset-password`, `api/profile/two-factor/*`, `POST api/users/{id}/unlock`.
+- **Migrimi:** `AccountSecuritySessions` (në `migrate-2026-12-05.sql`).
+- **Verifikimi:**
+  - 218 teste, 2 të reja (`AccountSecurityTests`);
+  - build-i i Angular kaloi; hyrja, 2FA dhe lidhja e email-it nuk u provuan me API-n në punë.

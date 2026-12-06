@@ -225,6 +225,11 @@ public static class IdentitySeeder
         await EnsureMenuAsync(context, roleManager, name: "Notification templates", menuKey: "menu.notificationTemplates",
             url: "/admin/notification-templates", icon: "ri-mail-settings-line", displayOrder: 1,
             roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager], parentKey: "menu.admin");
+
+        // Account security: failed logins, open sessions.
+        await EnsureMenuAsync(context, roleManager, name: "Account security", menuKey: "menu.accountSecurity",
+            url: "/admin/security", icon: "ri-shield-keyhole-line", displayOrder: 2,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager], parentKey: "menu.admin");
     }
 
     /// <summary>
