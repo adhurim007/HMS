@@ -150,6 +150,7 @@ public sealed class CreateInvoiceCommandHandler : IRequestHandler<CreateInvoiceC
             InvoiceDate = invoice.InvoiceDate,
             TotalAmount = invoice.TotalAmount,
             PaidAmount = invoice.PaidAmount,
+            CreditedAmount = invoice.CreditedAmount,
             Status = invoice.Status,
             Items = invoice.Items.Select(x => new InvoiceItemDto
             {

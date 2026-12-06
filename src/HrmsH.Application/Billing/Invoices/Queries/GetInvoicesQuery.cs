@@ -25,5 +25,6 @@ public sealed class InvoiceListDto
     public DateTime InvoiceDate { get; init; }
     public decimal TotalAmount { get; init; }
     public decimal PaidAmount { get; init; }
+    public decimal CreditedAmount { get; init; }
     public InvoiceStatus Status { get; init; }
 }

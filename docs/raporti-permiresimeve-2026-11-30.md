@@ -947,3 +947,28 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
   - 150 teste, 5 të reja: nivelet nga shenjat dhe matjet, bluja, NEWS2, renditja e radhës dhe "mbi kohën", arsyeja e detyrueshme;
   - build-i i Angular kaloi.
 - **Faqja nuk u pa në browser.**
+
+## 28. Faza 21: notat e kreditit dhe kthimi i parave (P1)
+
+- **Nota e kreditit** (`NK-yyyy-00001`) korrigjon një faturë të lëshuar pa e fshirë atë. Mund të kreditohet:
+  - **e gjithë fatura**: fatura kalon në "Anuluar";
+  - **rreshta të zgjedhur**, me sasi, p.sh. 1 nga 2 analiza;
+  - **një shumë e lirë**, p.sh. zbritje.
+- **Efekti në faturë:**
+  - shuma e faturës ulet dhe ruhet `CreditedAmount`, kështu që "Shuma fillestare = shuma + kredituar";
+  - të gjitha llogaritjet ekzistuese të borxhit punojnë pa ndryshim;
+  - statusi rillogaritet: e papaguar, pjesërisht e paguar, e paguar ose e anuluar.
+- **Kthimi i parave:** nëse pacienti ka paguar më shumë se shuma e re, diferenca kthehet si **pagesë negative** në turnin e arkës së kasierit. Pagesa mban mënyrën e kthimit dhe numrin e notës si referencë. Arka dhe raportet e të hyrave e zbresin automatikisht.
+- **Kufizimet:**
+  - nuk mund të kreditohet më shumë se sasia e mbetur e një rreshti, ose më shumë se shuma e faturës;
+  - faturat me pjesë të sigurimit korrigjohen përmes kërkesës së sigurimit;
+  - planin aktiv me këste duhet ta anulosh para se të lëshosh notë krediti;
+  - barnat e kredituara nuk kthehen automatikisht në stok.
+- **PDF:** nota e kreditit shtypet me logon, ngjyrën dhe fundfaqen e spitalit, në shqip. Fatura tani tregon "Shuma fillestare" dhe "Nota krediti" kur ka kredit.
+- **Faqja:** te detajet e faturës (Faturimi) ka një kartë të re "Notat e kreditit", me listën, PDF-në dhe butonin "Lësho notë krediti". Butoni është për SuperAdmin, HospitalAdmin, Finance dhe Manager. Forma tregon paraprakisht kreditin, faturën pas kreditit dhe sa i kthehen pacientit.
+- **API:** `GET api/invoices/{id}/credit`, `POST api/invoices/{id}/credit-notes`, `GET api/credit-notes/{id}/pdf`.
+- **Migrimi i ri:** `CreditNotes` (tabelat `CreditNotes` dhe `CreditNoteLines`, kolona `Invoices.CreditedAmount`). U zbatua në databazën lokale. Skripti `migrate-2026-12-05.sql` u rigjenerua.
+- **Verifikimi:**
+  - 155 teste, 5 të reja: kredit pa kthim, kthim si pagesë negative, kredit i plotë që anulon faturën, refuzimet, gjenerimi i PDF-së;
+  - build-i i Angular kaloi.
+- **Faqja nuk u pa në browser.**

@@ -66,6 +66,8 @@ export interface InvoiceDto {
   invoiceDate: string;
   totalAmount: number;
   paidAmount: number;
+  /** Sum of credit notes, already subtracted from totalAmount. */
+  creditedAmount: number;
   status: InvoiceStatus;
   items: InvoiceItemDto[];
 }
@@ -77,6 +79,7 @@ export interface InvoiceListDto {
   invoiceDate: string;
   totalAmount: number;
   paidAmount: number;
+  creditedAmount?: number;
   status: InvoiceStatus;
 }
 

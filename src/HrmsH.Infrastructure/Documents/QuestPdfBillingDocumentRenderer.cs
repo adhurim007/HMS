@@ -1,5 +1,7 @@
 using System.Globalization;
+using HrmsH.Application.Billing.CreditNotes;
 using HrmsH.Application.Billing.Documents;
+using HrmsH.Application.Common.Localization;
 using HrmsH.Application.Diagnostics.Documents;
 using HrmsH.Domain.Diagnostics;
 using QuestPDF.Fluent;
@@ -12,7 +14,7 @@ namespace HrmsH.Infrastructure.Documents;
 /// A4 invoice and A5 payment receipt rendered with QuestPDF.
 /// QuestPDF is free under its Community license for organisations below USD 1M annual revenue.
 /// </summary>
-public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer, ILabReportRenderer
+public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer, ILabReportRenderer, ICreditNoteRenderer
 {
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("de-DE"); // 1.234,56 number format
     private static string Accent => HmsDocument.Accent;
@@ -75,6 +77,11 @@ public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer, 
 
                 col.Item().AlignRight().Width(240).Column(t =>
                 {
+                    if (m.Credited > 0)
+                    {
+                        TotalRow(t, Tr.T("Original amount"), Money(m.Total + m.Credited));
+                        TotalRow(t, Tr.T("Credit notes"), "−" + Money(m.Credited));
+                    }
                     TotalRow(t, "Total", Money(m.Total), bold: true);
                     TotalRow(t, "Paid", Money(m.Paid));
                     if (m.Insurance is null)
@@ -267,6 +274,83 @@ public sealed class QuestPdfBillingDocumentRenderer : IBillingDocumentRenderer, 
                     {
                         c.Item().PaddingTop(18).LineHorizontal(0.5f);
                         c.Item().AlignCenter().Text("Signature / stamp").FontSize(8).FontColor(Colors.Grey.Darken1);
+                    });
+                });
+            });
+
+            page.Footer().Element(c => HmsDocument.Footer(c, m.Header, m.PrintedAt, m.PrintedBy));
+        })).GeneratePdf();
+    }
+
+    public byte[] RenderCreditNote(CreditNotePrintModel m)
+    {
+        using var brand = HmsDocument.UseBrand(m.Header);
+        return Document.Create(doc => doc.Page(page =>
+        {
+            page.Size(PageSizes.A4);
+            page.Margin(36);
+            page.DefaultTextStyle(x => x.FontSize(10));
+
+            page.Header().Element(c => Header(c, m.Header, Tr.T("CREDIT NOTE"), m.Number, m.IssuedAt));
+
+            page.Content().PaddingVertical(16).Column(col =>
+            {
+                col.Spacing(14);
+                col.Item().Element(c => PatientBlock(c, m.Patient, $"{Tr.T("Invoice")}: {m.InvoiceNumber} ({m.InvoiceDate:dd.MM.yyyy})"));
+                col.Item().Text(t =>
+                {
+                    t.Span(Tr.T("Reason") + ": ").SemiBold();
+                    t.Span(m.Reason);
+                });
+
+                col.Item().Table(table =>
+                {
+                    table.ColumnsDefinition(c =>
+                    {
+                        c.ConstantColumn(28);
+                        c.RelativeColumn(6);
+                        c.RelativeColumn(1.4f);
+                        c.RelativeColumn(2);
+                        c.RelativeColumn(2);
+                    });
+                    table.Header(h =>
+                    {
+                        foreach (var title in new[] { "#", Tr.T("Description"), Tr.T("Qty"), Tr.T("Unit price"), Tr.T("Total") })
+                            h.Cell().Background(Accent).Padding(5).Text(title).FontColor(Colors.White).SemiBold();
+                    });
+                    var i = 1;
+                    foreach (var line in m.Lines)
+                    {
+                        var bg = i % 2 == 0 ? Colors.Grey.Lighten4 : Colors.White;
+                        table.Cell().Background(bg).Padding(5).Text(i.ToString());
+                        table.Cell().Background(bg).Padding(5).Text(line.Description);
+                        table.Cell().Background(bg).Padding(5).AlignRight().Text(line.Quantity.ToString("0.##", Culture));
+                        table.Cell().Background(bg).Padding(5).AlignRight().Text(Money(line.UnitPrice));
+                        table.Cell().Background(bg).Padding(5).AlignRight().Text("−" + Money(line.LineTotal));
+                        i++;
+                    }
+                });
+
+                col.Item().AlignRight().Width(260).Column(t =>
+                {
+                    TotalRow(t, Tr.T("Credited"), "−" + Money(m.Amount), bold: true);
+                    if (m.RefundAmount > 0)
+                        TotalRow(t, $"{Tr.T("Refunded to the patient")} ({m.RefundMethod})", Money(m.RefundAmount), bold: true, color: Colors.Red.Darken2);
+                    TotalRow(t, Tr.T("Invoice amount after the credit"), Money(m.InvoiceTotalAfter));
+                });
+
+                col.Item().PaddingTop(30).Row(r =>
+                {
+                    r.RelativeItem().Column(c =>
+                    {
+                        c.Item().LineHorizontal(0.5f);
+                        c.Item().AlignCenter().Text(Tr.T("Issued by")).FontSize(8).FontColor(Colors.Grey.Darken1);
+                    });
+                    r.ConstantItem(40);
+                    r.RelativeItem().Column(c =>
+                    {
+                        c.Item().LineHorizontal(0.5f);
+                        c.Item().AlignCenter().Text(Tr.T("Patient")).FontSize(8).FontColor(Colors.Grey.Darken1);
                     });
                 });
             });

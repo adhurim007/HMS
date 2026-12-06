@@ -67,6 +67,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<HrmsH.Domain.Clinical.PatientAllergy> PatientAllergies => Set<HrmsH.Domain.Clinical.PatientAllergy>();
     public DbSet<HrmsH.Domain.Patients.PatientDuplicateDismissal> PatientDuplicateDismissals => Set<HrmsH.Domain.Patients.PatientDuplicateDismissal>();
     public DbSet<HrmsH.Domain.Clinical.TriageAssessment> TriageAssessments => Set<HrmsH.Domain.Clinical.TriageAssessment>();
+    public DbSet<CreditNote> CreditNotes => Set<CreditNote>();
+    public DbSet<CreditNoteLine> CreditNoteLines => Set<CreditNoteLine>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
     public DbSet<HrmsH.Domain.Messaging.OutboundMessage> OutboundMessages => Set<HrmsH.Domain.Messaging.OutboundMessage>();
@@ -164,6 +166,31 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
                 Set<Patient>().Any(p => p.Id == x.PatientId && p.HospitalId == HospitalScope)));
         });
         builder.Entity<Prescription>().Property(x => x.AllergyOverrideReason).HasMaxLength(500);
+
+        builder.Entity<CreditNote>(n =>
+        {
+            n.Property(x => x.Number).HasMaxLength(30).IsRequired();
+            n.Property(x => x.Reason).HasMaxLength(500).IsRequired();
+            n.Property(x => x.IssuedByName).HasMaxLength(256);
+            n.Property(x => x.RefundMethod).HasMaxLength(50);
+            n.Property(x => x.Amount).HasPrecision(18, 2);
+            n.Property(x => x.RefundAmount).HasPrecision(18, 2);
+            n.HasIndex(x => x.Number);
+            n.HasIndex(x => x.InvoiceId);
+            n.HasOne(x => x.Invoice).WithMany(i => i.CreditNotes).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+            n.HasMany(x => x.Lines).WithOne(l => l.CreditNote).HasForeignKey(l => l.CreditNoteId).OnDelete(DeleteBehavior.Cascade);
+            n.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(p => p.Id == x.PatientId && p.HospitalId == HospitalScope)));
+        });
+        builder.Entity<CreditNoteLine>(l =>
+        {
+            l.Property(x => x.Description).HasMaxLength(300).IsRequired();
+            l.Property(x => x.Quantity).HasPrecision(18, 3);
+            l.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            l.Property(x => x.LineTotal).HasPrecision(18, 2);
+            l.HasQueryFilter(x => !x.IsDeleted);
+        });
+        builder.Entity<Invoice>().Property(x => x.CreditedAmount).HasPrecision(18, 2);
 
         builder.Entity<HrmsH.Domain.Clinical.TriageAssessment>(t =>
         {

@@ -36,6 +36,8 @@ public static class DependencyInjection
         services.AddSingleton<HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>();
         services.AddSingleton<HrmsH.Application.Billing.Documents.IBillingDocumentRenderer>(sp =>
             sp.GetRequiredService<HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>());
+        services.AddSingleton<HrmsH.Application.Billing.CreditNotes.ICreditNoteRenderer>(sp =>
+            sp.GetRequiredService<HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>());
         services.AddSingleton<HrmsH.Application.Diagnostics.Documents.ILabReportRenderer>(sp =>
             sp.GetRequiredService<HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>());
 

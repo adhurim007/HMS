@@ -5118,3 +5118,108 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206094504_CreditNotes'
+)
+BEGIN
+    ALTER TABLE [Invoices] ADD [CreditedAmount] decimal(18,2) NOT NULL DEFAULT 0.0;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206094504_CreditNotes'
+)
+BEGIN
+    CREATE TABLE [CreditNotes] (
+        [Id] int NOT NULL IDENTITY,
+        [Number] nvarchar(30) NOT NULL,
+        [InvoiceId] int NOT NULL,
+        [PatientId] int NOT NULL,
+        [FacilityId] int NULL,
+        [IssuedAt] datetime2 NOT NULL,
+        [IssuedByName] nvarchar(256) NULL,
+        [Reason] nvarchar(500) NOT NULL,
+        [Amount] decimal(18,2) NOT NULL,
+        [RefundAmount] decimal(18,2) NOT NULL,
+        [RefundMethod] nvarchar(50) NULL,
+        [RefundPaymentId] int NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_CreditNotes] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_CreditNotes_Invoices_InvoiceId] FOREIGN KEY ([InvoiceId]) REFERENCES [Invoices] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206094504_CreditNotes'
+)
+BEGIN
+    CREATE TABLE [CreditNoteLines] (
+        [Id] int NOT NULL IDENTITY,
+        [CreditNoteId] int NOT NULL,
+        [InvoiceItemId] int NULL,
+        [Description] nvarchar(300) NOT NULL,
+        [Quantity] decimal(18,3) NOT NULL,
+        [UnitPrice] decimal(18,2) NOT NULL,
+        [LineTotal] decimal(18,2) NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_CreditNoteLines] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_CreditNoteLines_CreditNotes_CreditNoteId] FOREIGN KEY ([CreditNoteId]) REFERENCES [CreditNotes] ([Id]) ON DELETE CASCADE
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206094504_CreditNotes'
+)
+BEGIN
+    CREATE INDEX [IX_CreditNoteLines_CreditNoteId] ON [CreditNoteLines] ([CreditNoteId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206094504_CreditNotes'
+)
+BEGIN
+    CREATE INDEX [IX_CreditNotes_InvoiceId] ON [CreditNotes] ([InvoiceId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206094504_CreditNotes'
+)
+BEGIN
+    CREATE INDEX [IX_CreditNotes_Number] ON [CreditNotes] ([Number]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206094504_CreditNotes'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206094504_CreditNotes', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+
