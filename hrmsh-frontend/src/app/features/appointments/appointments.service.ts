@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { ApiService } from '../../core/services/api.service';
-import { AppointmentDto, PagedApiResponse } from './appointments.api';
+import { AppointmentCalendarDto, AppointmentDto, PagedApiResponse } from './appointments.api';
 
 export interface AppointmentsQuery {
   pageNumber: number;
@@ -95,6 +95,20 @@ export class AppointmentsService {
   deleteAppointment(id: number): Observable<void> {
     // No delete endpoint defined; appointments can be "cancelled" via status
     return this.changeStatus(id, 'Cancelled');
+  }
+  /** Day / week grid (at most 14 days). Dates are local yyyy-MM-dd. */
+  getCalendar(from: string, to: string, doctorIds: number[] = []): Observable<AppointmentCalendarDto> {
+    const params: Record<string, string> = { from, to };
+    let path = 'Appointments/calendar';
+    if (doctorIds.length) path += '?' + doctorIds.map((id) => `doctorIds=${id}`).join('&');
+    return this.api.get<{ success: boolean; data: AppointmentCalendarDto }>(path, params).pipe(map((x) => x.data));
+  }
+
+  /** Drag and drop: new start (local, no zone) and optionally another doctor; the length is kept. */
+  reschedule(id: number, newStart: string, newDoctorId: number | null): Observable<AppointmentDto> {
+    return this.api
+      .put<{ success: boolean; data: AppointmentDto }>(`Appointments/${id}/reschedule`, { newStart, newDoctorId })
+      .pipe(map((x) => x.data));
   }
 }
 

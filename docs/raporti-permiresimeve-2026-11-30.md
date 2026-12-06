@@ -997,3 +997,27 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
   - 162 teste, 7 të reja: modelet dhe checksum-i i Code 128, epruvetat sipas llojit me barkod automatik, barkodi automatik te marrja e vetme, pranimi dhe refuzimi, barkodi i panjohur ose i spitalit tjetër, gjenerimi i PDF-së së etiketave;
   - build-i i Angular kaloi.
 - **Faqja dhe etiketat nuk u panë në browser dhe nuk u provuan me skaner ose printer të vërtetë.**
+
+## 30. Faza 23: kalendari ditor dhe javor i termineve (P1)
+
+- **Faqja e re** `/appointments/calendar`. Hapet me butonin "Ditë / javë" te Terminet dhe nga shkurtesa "Rezervo termin" te paneli i recepsionit.
+  - **Dita:** një kolonë për çdo mjek. Mjekët mund të fshihen ose të shfaqen me butonat sipër.
+  - **Java:** një mjek, një kolonë për çdo ditë (e hëna deri të dielën). Fundjava fshihet kur mjeku nuk punon dhe nuk ka termine.
+  - Lëvizja: para, pas, sot, ose një datë e zgjedhur. Data, pamja dhe mjeku ruhen në URL, kështu që faqja mund të ndahet ose të rifreskohet.
+- **Rrjeti:**
+  - orari i punës i mjekut del i bardhë dhe jashtë orarit gri;
+  - pjesa e dukshme e ditës llogaritet nga oraret dhe terminet, ose 08:00–16:00 kur nuk ka asnjë;
+  - vija e kuqe tregon orën aktuale te dita e sotme.
+  - Terminet kanë ngjyrë sipas statusit: në pritje, konfirmuar, përfunduar, nuk erdhi. Terminet e anuluara nuk shfaqen.
+- **Oraret e lira:** brenda orarit të punës, me gjatësinë e vizitës së mjekut, vetëm në të ardhmen dhe pa mbivendosje. Klikimi hap formularin e rezervimit te Terminet, të plotësuar me mjekun, repartin dhe orën. Pas ruajtjes kthehet te kalendari.
+- **Zhvendosja me tërheqje (drag & drop):** termini tërhiqet në një orë tjetër (me hap 5 minuta) ose, në pamjen ditore, te një mjek tjetër. Gjatë tërheqjes shfaqet ora e re; para ruajtjes kërkohet konfirmim.
+  - Te i njëjti mjek ruhet gjatësia e terminit; te një mjek tjetër vlen gjatësia e vizitës së tij dhe reparti i tij.
+  - Vlejnë të gjitha rregullat e rezervimit: orari i punës, mbivendosja te mjeku dhe te pacienti, caktimi në objekt, dhe mjeku zhvendos vetëm terminet e veta.
+  - Nuk zhvendosen terminet e përfunduara, të anuluara ose ku pacienti nuk erdhi, dhe as në të kaluarën.
+- **Mjeku** sheh vetëm kalendarin e vet.
+- **API:** `GET api/Appointments/calendar?from=&to=&doctorIds=` (deri në 14 ditë, deri në 30 mjekë) dhe `PUT api/Appointments/{id}/reschedule`.
+- **Pa migrim:** përdoren tabelat ekzistuese të termineve, oraret javore dhe gjatësia e vizitës.
+- **Verifikimi:**
+  - 166 teste, 4 të reja: pjesa e dukshme e ditës, kalendari me orare dhe termine, mjeku që sheh vetëm veten, kufiri 14 ditë, zhvendosja që ruan gjatësinë, refuzimet (mbivendosje, jashtë orarit, në të kaluarën, termin i përfunduar), zhvendosja te një mjek tjetër;
+  - build-i i Angular kaloi.
+- **Faqja nuk u pa në browser.** Tërheqja me miun duhet provuar sidomos në Chrome dhe Edge.

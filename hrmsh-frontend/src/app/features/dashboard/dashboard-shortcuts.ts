@@ -48,7 +48,7 @@ export const ROLE_SHORTCUTS: Record<RoleDashboardKey, Shortcut[]> = {
   ],
   reception: [
     { labelKey: 'dashboard.shortcut.newPatient', hintKey: 'dashboard.hint.register', icon: 'ri-user-add-line', route: '/patients', accent: 'primary' },
-    { labelKey: 'dashboard.shortcut.bookAppointment', hintKey: 'dashboard.hint.findASlot', icon: 'ri-calendar-event-line', route: '/appointments', accent: 'info' },
+    { labelKey: 'dashboard.shortcut.bookAppointment', hintKey: 'dashboard.hint.findASlot', icon: 'ri-calendar-event-line', route: '/appointments/calendar', accent: 'info' },
     { labelKey: 'dashboard.shortcut.checkin', hintKey: 'dashboard.hint.issueTicket', icon: 'ri-ticket-2-line', route: '/queue', accent: 'success' },
     { labelKey: 'dashboard.shortcut.billing', hintKey: 'dashboard.hint.invoicePay', icon: 'ri-bill-line', route: '/billing', accent: 'warning' },
     { labelKey: 'dashboard.shortcut.cashRegister', hintKey: 'dashboard.hint.myShift', icon: 'ri-safe-2-line', route: '/cash-register', accent: 'dark' },

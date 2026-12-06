@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AppointmentsService } from './appointments.service';
 import { AppointmentDto } from './appointments.api';
 import { PatientsService } from '../patients/patients.service';
@@ -16,10 +16,11 @@ import { FacilityDto } from '../admin/facilities/facilities.api';
 import { AuthService } from '../../core/services/auth.service';
 import { PatientPickerComponent } from '../../shared/patient-picker.component';
 import { AppointmentsCalendarComponent, localDateKey } from './appointments-calendar.component';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-appointments-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, PatientPickerComponent, AppointmentsCalendarComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, TranslatePipe, PatientPickerComponent, AppointmentsCalendarComponent],
     templateUrl: './appointments.page.html',
     styleUrl: './appointments.page.scss'
 })
@@ -113,11 +114,39 @@ export class AppointmentsPage implements OnInit {
     private readonly auth: AuthService,
     private readonly router: Router,
     private readonly fb: FormBuilder,
+    private readonly route: ActivatedRoute,
   ) {}
 
   ngOnInit(): void {
     this.loadLookups();
     this.load();
+    this.openBookingFromQuery();
+  }
+
+  /** Set when the booking came from the day/week calendar: go back there once it is saved. */
+  private returnToCalendar = false;
+
+  /** The day/week calendar sends a free slot here: ?book=1&doctorId=&departmentId=&start=&end= opens the booking form filled in. */
+  private openBookingFromQuery(): void {
+    const q = this.route.snapshot.queryParamMap;
+    if (q.get('book') !== '1' || !q.get('start')) return;
+    const num = (k: string) => (q.get(k) ? Number(q.get(k)) : null);
+    const departmentId = num('departmentId');
+    this.editingId = null;
+    this.form.reset({
+      patientId: null,
+      doctorId: num('doctorId'),
+      facilityId: departmentId != null ? (this.departments.find((x) => x.id === departmentId)?.facilityId ?? null) : null,
+      departmentId,
+      scheduledStart: q.get('start'),
+      scheduledEnd: q.get('end') ?? '',
+      reason: '',
+    });
+    this.resetPatientPicker();
+    this.calendarCreateOpen = true;
+    this.returnToCalendar = true;
+    // Do not reopen the form on refresh.
+    this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
   }
 
   loadLookups(): void {
@@ -187,6 +216,10 @@ export class AppointmentsPage implements OnInit {
               Items?: DepartmentDto[];
             };
             this.departments = anyRes.items ?? anyRes.Items ?? [];
+            if (this.calendarCreateOpen && !this.form.value.facilityId && this.form.value.departmentId) {
+              const dep = this.departments.find((x) => x.id === Number(this.form.value.departmentId));
+              if (dep) this.form.patchValue({ facilityId: dep.facilityId ?? null });
+            }
             this.syncFacilityAndDepartment();
           },
         });
@@ -648,8 +681,13 @@ export class AppointmentsPage implements OnInit {
         reason: v.reason || null,
       })
       .subscribe({
-        next: () => {
+        next: (created) => {
           this.calendarCreateOpen = false;
+          if (this.returnToCalendar) {
+            this.returnToCalendar = false;
+            this.router.navigate(['/appointments/calendar'], { queryParams: { date: String(created?.scheduledStart ?? v.scheduledStart).substring(0, 10) } });
+            return;
+          }
           this.load();
           this.loadCalendar();
         },

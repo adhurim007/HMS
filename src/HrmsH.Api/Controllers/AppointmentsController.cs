@@ -1,4 +1,5 @@
 using HrmsH.Api.Models;
+using HrmsH.Application.Appointments.Calendar;
 using HrmsH.Application.Appointments.Commands;
 using HrmsH.Application.Appointments.Dtos;
 using HrmsH.Application.Appointments.Queries;
@@ -70,4 +71,17 @@ public sealed class AppointmentsController : ControllerBase
         await _mediator.Send(new ChangeAppointmentStatusCommand(id, status), ct);
         return Ok(ApiResponse<object>.Ok(new { }));
     }
+    /// <summary>Day / week grid: doctors with working hours and their appointments (at most 14 days).</summary>
+    [HttpGet("calendar")]
+    public async Task<ActionResult<ApiResponse<AppointmentCalendarDto>>> Calendar(
+        [FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] int[]? doctorIds, [FromQuery] int? facilityId, [FromQuery] int? departmentId,
+        CancellationToken ct) =>
+        Ok(ApiResponse<AppointmentCalendarDto>.Ok(await _mediator.Send(new GetAppointmentCalendarQuery(from, to, doctorIds, facilityId, departmentId), ct)));
+
+    public sealed record RescheduleRequest(DateTime NewStart, int? NewDoctorId);
+
+    /// <summary>Drag and drop: move to a new start (and optionally another doctor), keeping the booking rules.</summary>
+    [HttpPut("{id:int}/reschedule")]
+    public async Task<ActionResult<ApiResponse<AppointmentDto>>> Reschedule(int id, [FromBody] RescheduleRequest r, CancellationToken ct) =>
+        Ok(ApiResponse<AppointmentDto>.Ok(await _mediator.Send(new RescheduleAppointmentCommand(id, r.NewStart, r.NewDoctorId), ct)));
 }

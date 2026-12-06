@@ -355,5 +355,9 @@
   "Write why the sample is rejected.": "Shkruani pse refuzohet mostra.",
   "No collected samples to label.": "Nuk ka mostra të marra për etiketim.",
   "Cannot collect sample for this order status.": "Mostra nuk mund të merret në këtë status të porosisë.",
-  "Laboratory order not found.": "Porosia laboratorike nuk u gjet."
+  "Laboratory order not found.": "Porosia laboratorike nuk u gjet.",
+  "Choose a range of at most {0} days.": "Zgjidhni një periudhë deri në {0} ditë.",
+  "Appointment not found.": "Termini nuk u gjet.",
+  "Only pending or confirmed appointments can be moved.": "Mund të zhvendosen vetëm terminet në pritje ose të konfirmuara.",
+  "An appointment cannot be moved into the past.": "Termini nuk mund të zhvendoset në të kaluarën."
 }

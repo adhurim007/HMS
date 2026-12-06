@@ -48,6 +48,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'appointments/calendar',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Reception', 'Doctor', 'Manager'] },
+        loadComponent: () =>
+          import('./features/appointments/appointment-scheduler.page').then(
+            (m) => m.AppointmentSchedulerPage,
+          ),
+      },
+      {
         path: 'appointments',
         loadComponent: () =>
           import('./features/appointments/appointments.page').then(

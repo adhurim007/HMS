@@ -141,6 +141,9 @@
             Calendar
           </button>
         </div>
+        <a routerLink="/appointments/calendar" class="btn btn-soft-info btn-sm me-2">
+          <i class="ri-calendar-schedule-line me-1"></i>{{ 'cal.dayWeek' | t }}
+        </a>
         <button
           *ngIf="!isDoctorView"
           type="button"
