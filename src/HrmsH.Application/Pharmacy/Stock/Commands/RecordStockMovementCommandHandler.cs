@@ -10,8 +10,13 @@ namespace HrmsH.Application.Pharmacy.Stock.Commands;
 public sealed class RecordStockMovementCommandHandler : IRequestHandler<RecordStockMovementCommand, StockMovementDto>
 {
     private readonly IHrmsDbContext _db;
+    private readonly HrmsH.Application.Common.Interfaces.IFacilityContextService _facility;
 
-    public RecordStockMovementCommandHandler(IHrmsDbContext db) => _db = db;
+    public RecordStockMovementCommandHandler(IHrmsDbContext db, HrmsH.Application.Common.Interfaces.IFacilityContextService facility)
+    {
+        _db = db;
+        _facility = facility;
+    }
 
     public async Task<StockMovementDto> Handle(RecordStockMovementCommand request, CancellationToken cancellationToken)
     {
@@ -27,6 +32,8 @@ public sealed class RecordStockMovementCommandHandler : IRequestHandler<RecordSt
             throw new NotFoundException("Stock batch not found.");
         if (batch.ProductId != request.ProductId)
             throw new InvalidOperationException("Batch does not belong to the specified product.");
+        if (!StockScope.Visible(batch, _facility.ActiveFacilityId))
+            throw new InvalidOperationException(HrmsH.Application.Common.Localization.Tr.T("This batch belongs to another facility."));
 
         var movementDate = DateTime.UtcNow;
         var effectiveQty = request.Quantity;
@@ -45,7 +52,8 @@ public sealed class RecordStockMovementCommandHandler : IRequestHandler<RecordSt
             Type = request.Type,
             Quantity = request.Quantity,
             Reason = request.Reason,
-            MovementDate = movementDate
+            MovementDate = movementDate,
+            FacilityId = batch.FacilityId
         };
         _db.StockMovements.Add(movement);
         batch.QuantityOnHand += effectiveQty;

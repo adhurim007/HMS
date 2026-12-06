@@ -10,8 +10,16 @@ namespace HrmsH.Application.Pharmacy.Stock.Commands;
 public sealed class CreateStockBatchCommandHandler : IRequestHandler<CreateStockBatchCommand, StockBatchDto>
 {
     private readonly IHrmsDbContext _db;
+    private readonly HrmsH.Application.Common.Interfaces.IFacilityContextService _facility;
+    private readonly HrmsH.Application.Common.Interfaces.ICurrentUserService _user;
 
-    public CreateStockBatchCommandHandler(IHrmsDbContext db) => _db = db;
+    public CreateStockBatchCommandHandler(IHrmsDbContext db, HrmsH.Application.Common.Interfaces.IFacilityContextService facility,
+        HrmsH.Application.Common.Interfaces.ICurrentUserService user)
+    {
+        _db = db;
+        _facility = facility;
+        _user = user;
+    }
 
     public async Task<StockBatchDto> Handle(CreateStockBatchCommand request, CancellationToken cancellationToken)
     {
@@ -19,8 +27,10 @@ public sealed class CreateStockBatchCommandHandler : IRequestHandler<CreateStock
         if (!productExists)
             throw new NotFoundException("Product not found.");
 
+        var facilityId = await StockScope.ReceivingFacilityAsync(_db, _user, request.FacilityId, _facility.ActiveFacilityId, cancellationToken);
         var entity = new StockBatch
         {
+            FacilityId = facilityId,
             ProductId = request.ProductId,
             BatchNumber = request.BatchNumber,
             ExpiryDate = request.ExpiryDate,
@@ -37,7 +47,8 @@ public sealed class CreateStockBatchCommandHandler : IRequestHandler<CreateStock
             BatchNumber = entity.BatchNumber,
             ExpiryDate = entity.ExpiryDate,
             UnitCost = entity.UnitCost,
-            QuantityOnHand = entity.QuantityOnHand
+            QuantityOnHand = entity.QuantityOnHand,
+            FacilityId = entity.FacilityId
         };
     }
 }

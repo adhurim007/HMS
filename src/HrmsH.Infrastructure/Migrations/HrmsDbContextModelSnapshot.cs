@@ -3661,6 +3661,9 @@ namespace HrmsH.Infrastructure.Migrations
                     b.Property<DateTime?>("ExpiryDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("FacilityId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -3688,6 +3691,8 @@ namespace HrmsH.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ExpiryDate");
+
+                    b.HasIndex("FacilityId", "ProductId");
 
                     b.HasIndex("ProductId", "ExpiryDate");
 
@@ -4935,6 +4940,11 @@ namespace HrmsH.Infrastructure.Migrations
 
             modelBuilder.Entity("HrmsH.Domain.Pharmacy.StockBatch", b =>
                 {
+                    b.HasOne("HrmsH.Domain.Organization.Facility", null)
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("HrmsH.Domain.Pharmacy.Product", "Product")
                         .WithMany("Batches")
                         .HasForeignKey("ProductId")

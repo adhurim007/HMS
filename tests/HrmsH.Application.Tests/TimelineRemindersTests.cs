@@ -145,7 +145,7 @@ public sealed class LabReportAndStockTests
         await t.AddBatchAsync(product.Id, 100, today.AddDays(-1));   // expired: not counted
         await t.AddBatchAsync(product.Id, 8, today.AddDays(90));
 
-        var result = await new GetProductsQueryHandler(t.Db).Handle(new GetProductsQuery(null, null), default);
+        var result = await new GetProductsQueryHandler(t.Db, t.Facility).Handle(new GetProductsQuery(null, null), default);
         var row = Assert.Single(result.Items);
         Assert.Equal(8, row.OnHand);
         Assert.True(row.IsLowStock);

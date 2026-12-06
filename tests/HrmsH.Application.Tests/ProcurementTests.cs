@@ -19,7 +19,7 @@ public sealed class ProcurementTests
 
         public Task<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default) => request switch
         {
-            CreatePurchaseInvoiceCommand c => (Task<TResponse>)(object)new CreatePurchaseInvoiceCommandHandler(_t.Db, _t.Facility).Handle(c, cancellationToken),
+            CreatePurchaseInvoiceCommand c => (Task<TResponse>)(object)new CreatePurchaseInvoiceCommandHandler(_t.Db, _t.Facility, _t.User).Handle(c, cancellationToken),
             _ => throw new NotSupportedException(request.GetType().Name)
         };
 

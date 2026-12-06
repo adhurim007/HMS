@@ -193,9 +193,9 @@ public static class DemoDataSeeder
 
         foreach (var (p, m) in products.Zip(meds))
         {
-            db.StockBatches.Add(new StockBatch { ProductId = p.Id, BatchNumber = $"{m.Code}-{today:yy}A", QuantityOnHand = m.Stock, UnitCost = m.Cost, ExpiryDate = today.AddMonths(m.ExpiryMonths) });
+            db.StockBatches.Add(new StockBatch { FacilityId = facility.Id, ProductId = p.Id, BatchNumber = $"{m.Code}-{today:yy}A", QuantityOnHand = m.Stock, UnitCost = m.Cost, ExpiryDate = today.AddMonths(m.ExpiryMonths) });
             if (m.ExpiryMonths > 6)   // an older batch close to expiry for some medicines
-                db.StockBatches.Add(new StockBatch { ProductId = p.Id, BatchNumber = $"{m.Code}-{today.AddYears(-1):yy}B", QuantityOnHand = Rnd.Next(5, 25), UnitCost = m.Cost * 0.95m, ExpiryDate = today.AddDays(Rnd.Next(-20, 80)) });
+                db.StockBatches.Add(new StockBatch { FacilityId = facility.Id, ProductId = p.Id, BatchNumber = $"{m.Code}-{today.AddYears(-1):yy}B", QuantityOnHand = Rnd.Next(5, 25), UnitCost = m.Cost * 0.95m, ExpiryDate = today.AddDays(Rnd.Next(-20, 80)) });
         }
 
         var deptServices = new Dictionary<Department, ServiceItem[]>

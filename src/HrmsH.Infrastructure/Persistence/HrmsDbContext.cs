@@ -120,7 +120,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             typeof(HrmsH.Domain.Inpatient.NursingNote),
             typeof(HrmsH.Domain.Insurance.Insurer), typeof(HrmsH.Domain.Insurance.PatientInsurance),
             typeof(HrmsH.Domain.Insurance.InsuranceClaim),
-            typeof(Supplier), typeof(PurchaseOrder)
+            typeof(Supplier), typeof(PurchaseOrder), typeof(HrmsH.Domain.Pharmacy.StockBatch)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -272,6 +272,11 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
 
     private void ConfigureHospitalScope(ModelBuilder builder)
     {
+        // Stock belongs to a facility, so to that facility's hospital. Unassigned (legacy) batches stay visible.
+        builder.Entity<HrmsH.Domain.Pharmacy.StockBatch>().HasQueryFilter(b =>
+            !b.IsDeleted && (HospitalScope == null || b.FacilityId == null ||
+                Set<Facility>().Any(f => f.Id == b.FacilityId && f.HospitalId == HospitalScope)));
+
         builder.Entity<Patient>().HasQueryFilter(p =>
             !p.IsDeleted && (HospitalScope == null || p.HospitalId == HospitalScope));
 

@@ -12,6 +12,7 @@ using HrmsH.Application.Inpatient;
 using HrmsH.Domain.Queue;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using HrmsH.Application.Pharmacy.Stock;
 
 namespace HrmsH.Application.Dashboard;
 
@@ -750,13 +751,14 @@ public sealed class GetRoleDashboardQueryHandler : IRequestHandler<GetRoleDashbo
         var todayUtc = c.UtcStartOf(c.Today);
         var awaiting = await _db.Prescriptions.CountAsync(p => p.Status == Domain.Patients.PrescriptionStatus.Issued, ct);
         var today = c.NowUtc.Date;
+        var fid = c.FacilityId;
         var lowStock = await _db.Products.AsNoTracking()
             .Where(p => p.IsActive && p.ReorderLevel != null)
-            .Select(p => new { p.Id, p.Name, p.ReorderLevel, OnHand = p.Batches.Where(b => b.ExpiryDate == null || b.ExpiryDate >= today).Sum(b => (int?)b.QuantityOnHand) ?? 0 })
+            .Select(p => new { p.Id, p.Name, p.ReorderLevel, OnHand = p.Batches.Where(b => (b.ExpiryDate == null || b.ExpiryDate >= today) && (fid == null || b.FacilityId == null || b.FacilityId == fid)).Sum(b => (int?)b.QuantityOnHand) ?? 0 })
             .Where(p => p.OnHand <= p.ReorderLevel)
             .OrderBy(p => p.OnHand)
             .ToListAsync(ct);
-        var expiring = await _db.StockBatches.AsNoTracking()
+        var expiring = await _db.StockBatches.AsNoTracking().ForFacility(fid)
             .Where(b => b.QuantityOnHand > 0 && b.ExpiryDate != null && b.ExpiryDate < today.AddDays(60))
             .OrderBy(b => b.ExpiryDate)
             .Select(b => new { b.Product.Name, b.BatchNumber, b.ExpiryDate, b.QuantityOnHand })

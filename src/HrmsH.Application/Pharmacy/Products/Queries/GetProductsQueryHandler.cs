@@ -8,12 +8,18 @@ namespace HrmsH.Application.Pharmacy.Products.Queries;
 public sealed class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedResult<ProductListDto>>
 {
     private readonly IHrmsDbContext _db;
+    private readonly HrmsH.Application.Common.Interfaces.IFacilityContextService _facility;
 
-    public GetProductsQueryHandler(IHrmsDbContext db) => _db = db;
+    public GetProductsQueryHandler(IHrmsDbContext db, HrmsH.Application.Common.Interfaces.IFacilityContextService facility)
+    {
+        _db = db;
+        _facility = facility;
+    }
 
     public async Task<PagedResult<ProductListDto>> Handle(GetProductsQuery request, CancellationToken cancellationToken)
     {
         var today = DateTime.UtcNow.Date;
+        var fid = _facility.ActiveFacilityId;
         var query = _db.Products.AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(request.Search))
@@ -47,6 +53,7 @@ public sealed class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, 
                 ReorderLevel = x.ReorderLevel,
                 OnHand = x.Batches
                     .Where(b => b.ExpiryDate == null || b.ExpiryDate >= today)
+                    .Where(b => fid == null || b.FacilityId == null || b.FacilityId == fid)
                     .Sum(b => (int?)b.QuantityOnHand) ?? 0
             })
             .ToListAsync(cancellationToken);

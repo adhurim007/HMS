@@ -14,10 +14,14 @@ public sealed class CreatePurchaseInvoiceCommandHandler
     private readonly IHrmsDbContext _db;
     private readonly HrmsH.Application.Common.Interfaces.IFacilityContextService _facility;
 
-    public CreatePurchaseInvoiceCommandHandler(IHrmsDbContext db, HrmsH.Application.Common.Interfaces.IFacilityContextService facility)
+    private readonly HrmsH.Application.Common.Interfaces.ICurrentUserService _user;
+
+    public CreatePurchaseInvoiceCommandHandler(IHrmsDbContext db, HrmsH.Application.Common.Interfaces.IFacilityContextService facility,
+        HrmsH.Application.Common.Interfaces.ICurrentUserService user)
     {
         _db = db;
         _facility = facility;
+        _user = user;
     }
 
     public async Task<PharmacyPurchaseInvoiceDto> Handle(
@@ -39,6 +43,8 @@ public sealed class CreatePurchaseInvoiceCommandHandler
                 throw new NotFoundException($"Product not found: {item.ProductId}.");
         }
 
+        var receivingFacility = await HrmsH.Application.Pharmacy.Stock.StockScope.ReceivingFacilityAsync(
+            _db, _user, null, _facility.ActiveFacilityId, cancellationToken);
         var invoiceDate = request.InvoiceDate ?? DateTime.UtcNow;
 
         var totalAmount = request.Items.Sum(i => i.UnitPurchasePrice * i.Quantity);
@@ -58,7 +64,7 @@ public sealed class CreatePurchaseInvoiceCommandHandler
             SupplierReference = request.SupplierReference,
             SupplierId = request.SupplierId,
             PurchaseOrderId = request.PurchaseOrderId,
-            FacilityId = _facility.ActiveFacilityId,
+            FacilityId = receivingFacility,
             TotalAmount = totalAmount,
             PaidAmount = paidAmount,
             Status = status
@@ -91,6 +97,7 @@ public sealed class CreatePurchaseInvoiceCommandHandler
             batchesToFill.Add((
                 new StockBatch
                 {
+                    FacilityId = receivingFacility,
                     ProductId = line.ProductId,
                     BatchNumber = line.BatchNumber,
                     ExpiryDate = line.ExpiryDate,

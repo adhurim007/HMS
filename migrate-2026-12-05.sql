@@ -5284,3 +5284,66 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206103307_FacilityStock'
+)
+BEGIN
+    ALTER TABLE [StockBatches] ADD [FacilityId] int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206103307_FacilityStock'
+)
+BEGIN
+    CREATE INDEX [IX_StockBatches_FacilityId_ProductId] ON [StockBatches] ([FacilityId], [ProductId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206103307_FacilityStock'
+)
+BEGIN
+    ALTER TABLE [StockBatches] ADD CONSTRAINT [FK_StockBatches_Facilities_FacilityId] FOREIGN KEY ([FacilityId]) REFERENCES [Facilities] ([Id]) ON DELETE NO ACTION;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206103307_FacilityStock'
+)
+BEGIN
+
+    UPDATE b SET FacilityId = m.FacilityId
+    FROM StockBatches b
+    CROSS APPLY (SELECT TOP 1 sm.FacilityId FROM StockMovements sm
+                 JOIN Facilities f ON f.Id = sm.FacilityId
+                 WHERE sm.StockBatchId = b.Id AND sm.FacilityId IS NOT NULL ORDER BY sm.Id) m
+    WHERE b.FacilityId IS NULL;
+
+    IF (SELECT COUNT(DISTINCT HospitalId) FROM Facilities WHERE IsDeleted = 0) = 1
+        UPDATE StockBatches
+        SET FacilityId = (SELECT TOP 1 Id FROM Facilities WHERE IsDeleted = 0 ORDER BY CASE WHEN ParentId IS NULL THEN 0 ELSE 1 END, Id)
+        WHERE FacilityId IS NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206103307_FacilityStock'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206103307_FacilityStock', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

@@ -8,4 +8,5 @@ public sealed record CreateStockBatchCommand(
     string? BatchNumber,
     DateTime? ExpiryDate,
     int Quantity,
-    decimal? UnitCost = null) : IRequest<StockBatchDto>;
+    decimal? UnitCost = null,
+    int? FacilityId = null) : IRequest<StockBatchDto>;

@@ -359,5 +359,15 @@
   "Choose a range of at most {0} days.": "Zgjidhni një periudhë deri në {0} ditë.",
   "Appointment not found.": "Termini nuk u gjet.",
   "Only pending or confirmed appointments can be moved.": "Mund të zhvendosen vetëm terminet në pritje ose të konfirmuara.",
-  "An appointment cannot be moved into the past.": "Termini nuk mund të zhvendoset në të kaluarën."
+  "An appointment cannot be moved into the past.": "Termini nuk mund të zhvendoset në të kaluarën.",
+  "The chosen facility does not belong to this hospital.": "Objekti i zgjedhur nuk i përket këtij spitali.",
+  "Choose the facility that receives the stock (top bar).": "Zgjidhni objektin që e pranon stokun (shiriti sipër).",
+  "This batch belongs to another facility.": "Kjo seri i përket një objekti tjetër.",
+  "Enter a quantity greater than zero.": "Shkruani një sasi më të madhe se zero.",
+  "Stock batch not found.": "Seria e stokut nuk u gjet.",
+  "The batch is already in this facility.": "Seria është tashmë në këtë objekt.",
+  "Only {0} in this batch.": "Në këtë seri ka vetëm {0}.",
+  "unassigned stock": "stok pa objekt",
+  "Transfer to {0}": "Transferim te {0}",
+  "Transfer from {0}": "Transferim nga {0}"
 }

@@ -1021,3 +1021,27 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
   - 166 teste, 4 të reja: pjesa e dukshme e ditës, kalendari me orare dhe termine, mjeku që sheh vetëm veten, kufiri 14 ditë, zhvendosja që ruan gjatësinë, refuzimet (mbivendosje, jashtë orarit, në të kaluarën, termin i përfunduar), zhvendosja te një mjek tjetër;
   - build-i i Angular kaloi.
 - **Faqja nuk u pa në browser.** Tërheqja me miun duhet provuar sidomos në Chrome dhe Edge.
+
+## 31. Faza 24: stoku sipas objektit (P1)
+
+- **Seritë e stokut kanë tani objektin** (`StockBatches.FacilityId`). Me një objekt të zgjedhur në shiritin sipër:
+  - shitja dhe dhënia e barnave me recetë marrin vetëm nga seritë e atij objekti (FEFO);
+  - lista e barnave, sasia në stok, seritë dhe panelet e farmacisë (barnat nën nivel, seritë që skadojnë) tregojnë vetëm atë objekt;
+  - lëvizja manuale e stokut refuzohet për seritë e një objekti tjetër.
+  - Me "të gjitha objektet" shihet stoku i gjithë spitalit.
+- **Stoku i ri** (seri manuale ose faturë blerjeje, edhe nga pranimi i porosive) shkon te objekti aktiv. Nëse spitali ka vetëm një objekt, shkon aty automatikisht. Nëse ka disa dhe nuk është zgjedhur asnjë, sistemi kërkon të zgjidhet objekti.
+- **Ndarja sipas spitalit:** seritë e një objekti shihen vetëm nga spitali i tij. Para kësaj stoku nuk ndahej fare sipas spitalit.
+- **Faqja e re "Stoku sipas objektit"** (`/pharmacy/stock-by-facility`, me lidhje nga faqja e stokut):
+  - tabelë me çdo bar dhe sasinë e përdorshme (pa skaduar) në çdo objekt, kolonën "Pa objekt" dhe totalin; sasitë zero dalin me të kuqe;
+  - klikimi i një bari hap seritë e tij; çdo seri mund të **zhvendoset** plotësisht ose pjesërisht te një objekt tjetër, me shënim.
+  - Seria, skadimi dhe kostoja shkojnë bashkë me sasinë; një transferim i dytë i së njëjtës seri bashkohet me të parën.
+  - Ruhen dy lëvizje stoku (lloje të reja `TransferOut` dhe `TransferIn`).
+  - Zhvendosja bëhet nga SuperAdmin, HospitalAdmin, Farmacisti dhe Menaxheri.
+- **Stoku ekzistues:** migrimi ia cakton secilës seri objektin e lëvizjes së parë që e ka (blerjet e ruajnë). Kur në databazë ka vetëm një spital, gjithçka që mbetet shkon te objekti kryesor i tij. Çfarë mbetet pa objekt përdoret kudo, si më parë, dhe faqja e re e tregon me paralajmërim dhe butonin "Cakto". Në databazën lokale të 23 seritë shkuan te "Qendra Kryesore".
+- **Mbetet hospital-wide:** sugjerimet e porosive, raporti i vlerës së stokut dhe njoftimi i skadimeve. Transferet me kërkesë, dërgim dhe pranim (P2) mbeten për më vonë.
+- **API:** `GET api/Stock/by-facility?search=`, `POST api/Stock/transfers`. Seritë e një bari tani kthejnë edhe objektin.
+- **Migrimi i ri:** `FacilityStock` (kolona `FacilityId` me indeks dhe FK te seritë, plus caktimi i serive ekzistuese). U zbatua në databazën lokale. Skripti `migrate-2026-12-05.sql` u rigjenerua.
+- **Verifikimi:**
+  - 171 teste, 5 të reja: FEFO dhe sasia sipas objektit, objekti i stokut të ri (aktiv, i zgjedhur, i vetmi, refuzimi kur ka disa ose kur është i spitalit tjetër), transferimi i pjesshëm me dy lëvizje dhe bashkimi në të njëjtën seri, caktimi i serisë së vjetër, fshehja e stokut të spitalit tjetër;
+  - build-i i Angular kaloi.
+- **Faqja nuk u pa në browser.**

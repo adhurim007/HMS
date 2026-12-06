@@ -8,6 +8,7 @@ import {
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PharmacyService } from './pharmacy.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import {
   ProductListDto,
   StockBatchDto,
@@ -16,7 +17,7 @@ import {
 
 @Component({
     selector: 'app-pharmacy-stock-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, TranslatePipe],
     templateUrl: './stock.page.html',
     styleUrl: './stock.page.scss'
 })

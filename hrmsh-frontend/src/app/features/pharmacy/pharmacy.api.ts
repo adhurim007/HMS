@@ -30,9 +30,41 @@ export interface StockBatchDto {
   expiryDate?: string | null;
   unitCost?: number | null;
   quantityOnHand: number;
+  facilityId?: number | null;
+  facilityName?: string | null;
 }
 
-export type StockMovementType = 1 | 2 | 3 | 4; // Purchase, Adjustment, Sale, Return
+export type StockMovementType = 1 | 2 | 3 | 4 | 5 | 6; // Purchase, Adjustment, Sale, Return, TransferOut, TransferIn
+
+export interface StockFacilityDto {
+  id: number;
+  name: string;
+}
+
+/** Usable quantity of one product per facility; unassigned = legacy stock without a facility. */
+export interface FacilityStockRowDto {
+  productId: number;
+  code: string;
+  name: string;
+  unit?: string | null;
+  reorderLevel?: number | null;
+  total: number;
+  unassigned: number;
+  byFacility: Record<string, number>;
+}
+
+export interface FacilityStockDto {
+  facilities: StockFacilityDto[];
+  hasUnassigned: boolean;
+  rows: FacilityStockRowDto[];
+}
+
+export interface TransferStockResultDto {
+  fromBatchId: number;
+  toBatchId: number;
+  quantity: number;
+  remainingInSource: number;
+}
 
 export interface StockMovementDto {
   id: number;

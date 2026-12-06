@@ -8,4 +8,6 @@ public sealed class StockBatchDto
     public DateTime? ExpiryDate { get; init; }
     public decimal? UnitCost { get; init; }
     public int QuantityOnHand { get; init; }
+    public int? FacilityId { get; init; }
+    public string? FacilityName { get; init; }
 }

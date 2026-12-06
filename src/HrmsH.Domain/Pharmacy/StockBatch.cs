@@ -7,6 +7,12 @@ public class StockBatch : BaseEntity
     public int ProductId { get; set; }
     public Product Product { get; set; } = default!;
 
+    /// <summary>
+    /// Facility whose shelves hold this batch. Each facility sells and counts only its own stock.
+    /// Null only for hospitals without facilities (or legacy rows): such a batch is usable everywhere.
+    /// </summary>
+    public int? FacilityId { get; set; }
+
     public string? BatchNumber { get; set; }
     public DateTime? ExpiryDate { get; set; }
 

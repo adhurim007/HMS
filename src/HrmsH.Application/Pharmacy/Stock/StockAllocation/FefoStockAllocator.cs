@@ -1,6 +1,7 @@
 using HrmsH.Application.Abstractions;
 using HrmsH.Domain.Pharmacy;
 using Microsoft.EntityFrameworkCore;
+using HrmsH.Application.Pharmacy.Stock;
 
 namespace HrmsH.Application.Pharmacy.Stock.StockAllocation;
 
@@ -19,8 +20,14 @@ public sealed class FefoAllocationResult
 public sealed class FefoStockAllocator
 {
     private readonly IHrmsDbContext _db;
+    private readonly int? _facilityId;
 
-    public FefoStockAllocator(IHrmsDbContext db) => _db = db;
+    /// <param name="facilityId">Active facility: only its batches are used (all of the hospital's when null).</param>
+    public FefoStockAllocator(IHrmsDbContext db, int? facilityId = null)
+    {
+        _db = db;
+        _facilityId = facilityId;
+    }
 
     public async Task<FefoAllocationResult> AllocateForSale(
         int productId,
@@ -41,6 +48,7 @@ public sealed class FefoStockAllocator
 
         var batches = await _db.StockBatches
             .AsNoTracking()
+            .ForFacility(_facilityId)
             .Where(b => b.ProductId == productId && b.QuantityOnHand > 0)
             // Never dispense expired stock (a batch is usable through its expiry date).
             .Where(b => b.ExpiryDate == null || b.ExpiryDate >= today)

@@ -6,6 +6,7 @@ using HrmsH.Domain.Diagnostics;
 using HrmsH.Domain.Identity;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using HrmsH.Application.Pharmacy.Stock;
 
 namespace HrmsH.Application.Dashboard;
 
@@ -192,15 +193,15 @@ public sealed class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboa
             var in30 = todayStart.AddDays(30);
             result = Merge(result, new DashboardSummaryDto
             {
-                BatchesExpiringIn30Days = await _db.StockBatches.CountAsync(x =>
+                BatchesExpiringIn30Days = await _db.StockBatches.ForFacility(fid).CountAsync(x =>
                     x.QuantityOnHand > 0 && x.ExpiryDate >= todayStart && x.ExpiryDate < in30, ct),
-                ExpiredBatchesWithStock = await _db.StockBatches.CountAsync(x =>
+                ExpiredBatchesWithStock = await _db.StockBatches.ForFacility(fid).CountAsync(x =>
                     x.QuantityOnHand > 0 && x.ExpiryDate < todayStart, ct),
                 PrescriptionsAwaitingDispense = await _db.Prescriptions.CountAsync(x =>
                     x.Status == Domain.Patients.PrescriptionStatus.Issued, ct),
                 LowStockProducts = await _db.Products.CountAsync(p =>
                     p.IsActive && p.ReorderLevel != null &&
-                    (p.Batches.Where(b => b.ExpiryDate == null || b.ExpiryDate >= todayStart)
+                    (p.Batches.Where(b => (b.ExpiryDate == null || b.ExpiryDate >= todayStart) && (fid == null || b.FacilityId == null || b.FacilityId == fid))
                         .Sum(b => (int?)b.QuantityOnHand) ?? 0) <= p.ReorderLevel, ct),
             });
         }

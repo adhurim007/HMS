@@ -72,7 +72,7 @@ public sealed class CreatePharmacySaleCommandHandler
         invoice.InvoiceNumber = "INV-" + invoice.Id.ToString("D6");
         await _db.SaveChangesAsync(cancellationToken);
 
-        var allocator = new FefoStockAllocator(_db);
+        var allocator = new FefoStockAllocator(_db, _facilityContext.ActiveFacilityId);
         var allocationsByProduct = new Dictionary<int, FefoAllocationResult>();
 
         foreach (var (productId, qty) in quantitiesByProduct)

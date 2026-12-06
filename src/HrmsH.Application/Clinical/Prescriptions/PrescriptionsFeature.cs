@@ -254,10 +254,12 @@ public sealed class DispensePrescriptionCommandHandler : IRequestHandler<Dispens
 {
     private readonly IHrmsDbContext _db;
     private readonly IMediator _mediator;
-    public DispensePrescriptionCommandHandler(IHrmsDbContext db, IMediator mediator)
+    private readonly IFacilityContextService _facility;
+    public DispensePrescriptionCommandHandler(IHrmsDbContext db, IMediator mediator, IFacilityContextService facility)
     {
         _db = db;
         _mediator = mediator;
+        _facility = facility;
     }
 
     public async Task<int> Handle(DispensePrescriptionCommand r, CancellationToken ct)
@@ -288,7 +290,7 @@ public sealed class DispensePrescriptionCommandHandler : IRequestHandler<Dispens
         var perProduct = lines.GroupBy(x => x.Item.ProductId).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
 
         // Check stock for every medicine first, so "not enough X" is reported before anything is written.
-        var allocator = new FefoStockAllocator(_db);
+        var allocator = new FefoStockAllocator(_db, _facility.ActiveFacilityId);
         foreach (var (productId, qty) in perProduct)
             await allocator.AllocateForSale(productId, qty, ct);
 

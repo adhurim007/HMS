@@ -7,6 +7,8 @@ import {
   ProductListDto,
   PharmacyPurchaseInvoiceDto,
   StockBatchDto,
+  FacilityStockDto,
+  TransferStockResultDto,
   StockMovementDto,
   StockMovementType,
   PagedApiResponse,
@@ -188,6 +190,17 @@ export class PharmacyService {
         Data?: InvoiceDto;
       }>('PharmacySales/sell', payload)
       .pipe(map((x) => (x.data ?? x.Data)!));
+  }
+  /** Usable quantity of every product per facility of the hospital. */
+  getStockByFacility(search?: string | null): Observable<FacilityStockDto> {
+    const q: Record<string, string> = {};
+    if (search) q['search'] = search;
+    return this.api.get<{ data: FacilityStockDto }>('Stock/by-facility', q).pipe(map((r) => r.data));
+  }
+
+  /** Moves (part of) a batch to another facility, or assigns an unassigned batch to one. */
+  transferStock(payload: { stockBatchId: number; toFacilityId: number; quantity: number; note?: string | null }): Observable<TransferStockResultDto> {
+    return this.api.post<{ data: TransferStockResultDto }>('Stock/transfers', payload).pipe(map((r) => r.data));
   }
 }
 
