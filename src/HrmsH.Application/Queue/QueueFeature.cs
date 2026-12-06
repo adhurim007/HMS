@@ -24,6 +24,12 @@ public sealed class QueueTicketDto
     public string? DoctorName { get; init; }
     public int? AppointmentId { get; init; }
     public QueuePriority Priority { get; init; }
+    public HrmsH.Domain.Clinical.TriageLevel? TriageLevel { get; init; }
+    public DateTime? TriagedAt { get; init; }
+    /// <summary>Longest wait the triage level allows, in minutes.</summary>
+    public int? TriageTargetMinutes { get; init; }
+    /// <summary>Still waiting (not yet called) beyond the triage target.</summary>
+    public bool IsOverdue { get; init; }
     public QueueTicketStatus Status { get; init; }
     public DateTime CheckedInAt { get; init; }
     public DateTime? CalledAt { get; init; }
@@ -99,6 +105,11 @@ internal static class QueueQueries
             DoctorName = r.DoctorName,
             AppointmentId = r.Ticket.AppointmentId,
             Priority = r.Ticket.Priority,
+            TriageLevel = r.Ticket.TriageLevel,
+            TriagedAt = r.Ticket.TriagedAt,
+            TriageTargetMinutes = r.Ticket.TriageLevel is { } level ? HrmsH.Domain.Clinical.TriageRules.TargetMinutes(level) : null,
+            IsOverdue = r.Ticket.Status == QueueTicketStatus.Waiting && r.Ticket.TriageLevel is { } lvl &&
+                (nowUtc - r.Ticket.CheckedInAt).TotalMinutes > HrmsH.Domain.Clinical.TriageRules.TargetMinutes(lvl),
             Status = r.Ticket.Status,
             CheckedInAt = r.Ticket.CheckedInAt,
             CalledAt = r.Ticket.CalledAt,
@@ -111,9 +122,13 @@ internal static class QueueQueries
         }).ToList();
     }
 
-    /// <summary>Waiting tickets in call order: highest priority first, then first come first served.</summary>
+    /// <summary>
+    /// Waiting tickets in call order: triage colour first (red, orange, yellow jump the queue; an untriaged ticket counts as
+    /// green, or yellow when checked in as urgent; blue goes last), then priority, then first come first served.
+    /// </summary>
     public static IOrderedQueryable<QueueTicket> InCallOrder(IQueryable<QueueTicket> q) =>
-        q.OrderByDescending(t => t.Priority).ThenBy(t => t.CheckedInAt).ThenBy(t => t.Id);
+        q.OrderBy(t => t.TriageLevel != null ? (int)t.TriageLevel : t.Priority == QueuePriority.Urgent ? 3 : 4)
+            .ThenByDescending(t => t.Priority).ThenBy(t => t.CheckedInAt).ThenBy(t => t.Id);
 }
 
 // ======================= Check-in =======================

@@ -19,6 +19,10 @@ import { PatientDto } from '../patients/patients.api';
 import { DepartmentsService } from '../admin/departments/departments.service';
 import { DepartmentDto } from '../admin/departments/departments.api';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { TriageDrawerComponent, TriageTarget } from '../triage/triage-drawer.component';
+import { TRIAGE_META } from '../triage/triage.api';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { AuthService } from '../../core/services/auth.service';
 
 const ROOM_KEY = 'queue.room';
 const DEPT_KEY = 'queue.department';
@@ -30,7 +34,7 @@ const DEPT_KEY = 'queue.department';
  */
 @Component({
     selector: 'app-queue-page',
-    imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink],
+    imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, TriageDrawerComponent, TranslatePipe],
     templateUrl: './queue.page.html',
     styleUrl: './queue.page.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -46,6 +50,9 @@ export class QueuePage implements OnInit {
   readonly Action = QueueTicketAction;
   readonly statusMeta = STATUS_META;
   readonly priorityMeta = PRIORITY_META;
+  readonly triageMeta = TRIAGE_META;
+  readonly canTriage = ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Nurse', 'Doctor'].some((r) => inject(AuthService).hasRole(r));
+  readonly triageTarget = signal<TriageTarget | null>(null);
   readonly priorities = [QueuePriority.Normal, QueuePriority.Elderly, QueuePriority.Urgent];
 
   readonly board = signal<QueueBoardDto | null>(null);
@@ -178,6 +185,15 @@ export class QueuePage implements OnInit {
     this.run(this.queue.act(t.id, action, this.room || null), (updated) => {
       if (action === QueueTicketAction.Recall) this.lastCalled.set(updated);
     });
+  }
+
+  openTriage(t: QueueTicketDto): void {
+    this.triageTarget.set({ ticketId: t.id, patientId: t.patientId, patientName: t.patientName, code: t.code });
+  }
+
+  triaged(): void {
+    this.triageTarget.set(null);
+    this.refresh(true);
   }
 
   printTicket(t: QueueTicketDto): void {

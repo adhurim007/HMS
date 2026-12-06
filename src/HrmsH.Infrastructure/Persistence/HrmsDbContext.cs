@@ -66,6 +66,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<HrmsH.Domain.Clinical.Referral> Referrals => Set<HrmsH.Domain.Clinical.Referral>();
     public DbSet<HrmsH.Domain.Clinical.PatientAllergy> PatientAllergies => Set<HrmsH.Domain.Clinical.PatientAllergy>();
     public DbSet<HrmsH.Domain.Patients.PatientDuplicateDismissal> PatientDuplicateDismissals => Set<HrmsH.Domain.Patients.PatientDuplicateDismissal>();
+    public DbSet<HrmsH.Domain.Clinical.TriageAssessment> TriageAssessments => Set<HrmsH.Domain.Clinical.TriageAssessment>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
     public DbSet<HrmsH.Domain.Messaging.OutboundMessage> OutboundMessages => Set<HrmsH.Domain.Messaging.OutboundMessage>();
@@ -163,6 +164,20 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
                 Set<Patient>().Any(p => p.Id == x.PatientId && p.HospitalId == HospitalScope)));
         });
         builder.Entity<Prescription>().Property(x => x.AllergyOverrideReason).HasMaxLength(500);
+
+        builder.Entity<HrmsH.Domain.Clinical.TriageAssessment>(t =>
+        {
+            t.Property(x => x.ChiefComplaint).HasMaxLength(500).IsRequired();
+            t.Property(x => x.Signs).HasMaxLength(1000);
+            t.Property(x => x.OverrideReason).HasMaxLength(500);
+            t.Property(x => x.Notes).HasMaxLength(1000);
+            t.Property(x => x.AssessedByName).HasMaxLength(256);
+            t.HasIndex(x => new { x.PatientId, x.AssessedAt });
+            t.HasIndex(x => x.QueueTicketId);
+            t.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+            t.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(p => p.Id == x.PatientId && p.HospitalId == HospitalScope)));
+        });
 
         builder.Entity<HrmsH.Domain.Patients.PatientDuplicateDismissal>(d =>
         {

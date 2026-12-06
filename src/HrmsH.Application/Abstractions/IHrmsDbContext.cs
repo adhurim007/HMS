@@ -50,6 +50,7 @@ public interface IHrmsDbContext
     DbSet<HrmsH.Domain.Clinical.Referral> Referrals { get; }
     DbSet<HrmsH.Domain.Clinical.PatientAllergy> PatientAllergies { get; }
     DbSet<HrmsH.Domain.Patients.PatientDuplicateDismissal> PatientDuplicateDismissals { get; }
+    DbSet<HrmsH.Domain.Clinical.TriageAssessment> TriageAssessments { get; }
     DbSet<CashRegisterSession> CashRegisterSessions { get; }
     DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets { get; }
     DbSet<HrmsH.Domain.Messaging.OutboundMessage> OutboundMessages { get; }

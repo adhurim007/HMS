@@ -34,6 +34,10 @@ export interface QueueTicketDto {
   doctorName?: string | null;
   appointmentId?: number | null;
   priority: QueuePriority;
+  triageLevel?: import('../triage/triage.api').TriageLevel | null;
+  triagedAt?: string | null;
+  triageTargetMinutes?: number | null;
+  isOverdue: boolean;
   status: QueueTicketStatus;
   checkedInAt: string;
   calledAt?: string | null;

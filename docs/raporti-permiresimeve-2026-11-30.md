@@ -912,3 +912,38 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
   - 145 teste, 9 të reja: përputhja e emrave dhe telefonave, mungesa e sugjerimeve të rreme, lista, "nuk është dyfish", kontrolli gjatë regjistrimit, bashkimi i plotë, blloku me dy llogari portali;
   - build-i i Angular kaloi.
 - **Faqet nuk u panë në browser.**
+
+## 27. Faza 20: triazhi me ngjyra në radhën e pritjes (P1)
+
+- **Pesë nivele**, secili me kohën maksimale të pritjes:
+
+  | Niveli | Koha maksimale |
+  |---|---|
+  | E kuqe | menjëherë |
+  | Portokalli | 10 min |
+  | E verdhë | 60 min |
+  | E gjelbër | 120 min |
+  | Blu | 240 min |
+
+- **Sugjerimi automatik** (`TriageRules`) zgjedh nivelin më urgjent që kërkon një nga këto:
+  - **shenjat e rrezikut** që shënon infermierja:
+    - e kuqe: rrugë ajrore e rrezikuar, nuk merr frymë, shok, konvulsione, gjakderdhje e madhe;
+    - portokalli: dhimbje gjoksi, iktus, frymëmarrje shumë e vështirë, helmim, reaksion alergjik i rëndë, shtatzëni me gjakderdhje;
+    - e verdhë: të vjella, dehidrim, lëndim i kokës etj.;
+  - **matjet**: SpO2, frymëmarrja, tensioni, pulsi, temperatura, dhimbja, glicemia, vetëdija;
+  - **NEWS2**: 7+ jep portokalli; 5–6, ose një parametër me 3 pikë, jep të verdhë;
+  - temperatura te foshnja nën 3 muaj jep portokalli.
+  - Blu jepet vetëm për vizitë administrative pa asnjë gjetje tjetër.
+  - Arsyet shfaqen shqip nën nivelin e sugjeruar.
+- **Në radhën e pritjes:**
+  - butoni "Triazh" për infermieren, mjekun dhe menaxherët hap formularin;
+  - niveli sugjerohet ndërsa shkruhen matjet, dhe infermierja mund ta ndryshojë. Për nivel më pak urgjent se sugjerimi duhet shkruar arsyeja, e cila ruhet;
+  - matjet ruhen edhe në grafikun e shenjave vitale, me NEWS2;
+  - bileta merr badge-in me ngjyrë. **Radha thirret sipas ngjyrës**: e kuqja, portokallia dhe e verdha kalojnë përpara; pacienti pa triazh trajtohet si i gjelbër, ose si i verdhë nëse u regjistrua "urgjent"; bluja shkon në fund;
+  - pacienti që pret më shumë se koha e nivelit të tij shënohet me të kuqe "mbi kohën".
+- **API:** `api/triage/suggest`, `api/triage/tickets/{id}`, `api/triage/patients/{id}`.
+- **Migrimi i ri:** `Triage` (tabela `TriageAssessments` dhe kolonat `TriageLevel` dhe `TriagedAt` te biletat e radhës). U zbatua në databazën lokale. Skripti `migrate-2026-12-05.sql` u rigjenerua.
+- **Verifikimi:**
+  - 150 teste, 5 të reja: nivelet nga shenjat dhe matjet, bluja, NEWS2, renditja e radhës dhe "mbi kohën", arsyeja e detyrueshme;
+  - build-i i Angular kaloi.
+- **Faqja nuk u pa në browser.**

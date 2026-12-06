@@ -5037,3 +5037,84 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206093204_Triage'
+)
+BEGIN
+    ALTER TABLE [QueueTickets] ADD [TriageLevel] int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206093204_Triage'
+)
+BEGIN
+    ALTER TABLE [QueueTickets] ADD [TriagedAt] datetime2 NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206093204_Triage'
+)
+BEGIN
+    CREATE TABLE [TriageAssessments] (
+        [Id] int NOT NULL IDENTITY,
+        [PatientId] int NOT NULL,
+        [QueueTicketId] int NULL,
+        [VitalSignsId] int NULL,
+        [AssessedAt] datetime2 NOT NULL,
+        [AssessedByName] nvarchar(256) NULL,
+        [ChiefComplaint] nvarchar(500) NOT NULL,
+        [Signs] nvarchar(1000) NULL,
+        [SuggestedLevel] int NOT NULL,
+        [Level] int NOT NULL,
+        [OverrideReason] nvarchar(500) NULL,
+        [Notes] nvarchar(1000) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_TriageAssessments] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_TriageAssessments_Patients_PatientId] FOREIGN KEY ([PatientId]) REFERENCES [Patients] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206093204_Triage'
+)
+BEGIN
+    CREATE INDEX [IX_TriageAssessments_PatientId_AssessedAt] ON [TriageAssessments] ([PatientId], [AssessedAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206093204_Triage'
+)
+BEGIN
+    CREATE INDEX [IX_TriageAssessments_QueueTicketId] ON [TriageAssessments] ([QueueTicketId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206093204_Triage'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206093204_Triage', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

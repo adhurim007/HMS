@@ -172,6 +172,10 @@
                 <tr [class.table-info]="t.status === Status.Called" [class.table-primary]="t.status === Status.InService">
                   <td>
                     <span class="fw-bold fs-5">{{ t.code }}</span>
+                    @if (t.triageLevel; as lvl) {
+                      <span class="badge ms-1" [style.background]="triageMeta[lvl].color" [style.color]="triageMeta[lvl].text"
+                        [title]="('triage.within' | t) + ' ' + triageMeta[lvl].minutes + ' min'">{{ ('triage.level.' + lvl) | t }}</span>
+                    }
                     @if (t.priority !== 0) {
                       <span class="badge ms-1" [class]="priorityMeta[t.priority].css">{{ priorityMeta[t.priority].label }}</span>
                     }
@@ -185,10 +189,18 @@
                     <span class="badge" [class]="statusMeta[t.status].css">{{ statusMeta[t.status].label }}</span>
                     @if (t.room) { <div class="small text-muted">Room {{ t.room }}</div> }
                   </td>
-                  <td [class.text-danger]="t.waitMinutes >= 30" [class.fw-semibold]="t.waitMinutes >= 30">{{ t.waitMinutes }} min</td>
+                  <td [class.text-danger]="t.isOverdue || (!t.triageLevel && t.waitMinutes >= 30)" [class.fw-semibold]="t.isOverdue || t.waitMinutes >= 30">
+                    {{ t.waitMinutes }} min
+                    @if (t.isOverdue) { <div class="small"><i class="ri-alarm-warning-line"></i> {{ 'triage.overdue' | t }}</div> }
+                  </td>
                   <td class="text-end text-nowrap">
                     @switch (t.status) {
                       @case (Status.Waiting) {
+                        @if (canTriage) {
+                          <button type="button" class="btn btn-sm me-1" [class.btn-soft-warning]="!t.triageLevel" [class.btn-light]="t.triageLevel" (click)="openTriage(t)">
+                            <i class="ri-heart-pulse-line me-1"></i>{{ (t.triageLevel ? 'triage.again' : 'triage.button') | t }}
+                          </button>
+                        }
                         <button type="button" class="btn btn-sm btn-soft-info" title="Call" (click)="act(t, Action.Recall)"><i class="ri-notification-4-line"></i></button>
                         <button type="button" class="btn btn-sm btn-soft-danger ms-1" title="Cancel" (click)="act(t, Action.Cancel)"><i class="ri-close-line"></i></button>
                       }
@@ -242,3 +254,5 @@
     </div>
   </div>
 </div>
+
+<app-triage-drawer [target]="triageTarget()" (closed)="triageTarget.set(null)" (saved)="triaged()" />

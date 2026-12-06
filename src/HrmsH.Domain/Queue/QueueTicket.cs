@@ -24,6 +24,9 @@ public class QueueTicket : BaseEntity
     public int Number { get; set; }
 
     public QueuePriority Priority { get; set; } = QueuePriority.Normal;
+    /// <summary>Colour level from the latest triage; orders the queue before priority and arrival time.</summary>
+    public HrmsH.Domain.Clinical.TriageLevel? TriageLevel { get; set; }
+    public DateTime? TriagedAt { get; set; }
     public QueueTicketStatus Status { get; set; } = QueueTicketStatus.Waiting;
 
     public DateTime CheckedInAt { get; set; }
