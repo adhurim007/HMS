@@ -62,38 +62,26 @@ public sealed class AppointmentReminderProcessor
                 a.Id,
                 a.PatientId,
                 a.ScheduledStart,
-                Patient = _db.Patients.Where(p => p.Id == a.PatientId).Select(p => new { p.FullName, p.Email, p.HospitalId }).FirstOrDefault(),
                 Doctor = _db.StaffMembers.Where(s => s.Id == a.DoctorId).Select(s => s.FullName).FirstOrDefault(),
                 Facility = _db.Facilities.Where(f => f.Id == a.FacilityId).Select(f => new { f.Name, f.Address }).FirstOrDefault(),
             })
             .ToListAsync(ct);
 
+        // Texts come from the hospital's notification templates (built-in ones when it has none);
+        // e-mail and/or SMS depending on which are switched on and what contact the patient has.
+        var sq = CultureInfo.GetCultureInfo("sq-AL");
         var count = 0;
         foreach (var a in candidates)
         {
-            if (a.Patient is null || string.IsNullOrWhiteSpace(a.Patient.Email))
-                continue;
-
-            var when = a.ScheduledStart.ToString("dddd, d MMMM yyyy 'në' HH:mm", CultureInfo.GetCultureInfo("sq-AL"));
-            var where = a.Facility is null ? "" : $"\nVendi: {a.Facility.Name}{(a.Facility.Address is null ? "" : ", " + a.Facility.Address)}";
-            var doctor = a.Doctor is null ? "" : $"\nMjeku: {a.Doctor}";
-
-            _db.OutboundMessages.Add(new OutboundMessage
+            var values = new Dictionary<string, string?>
             {
-                Channel = MessageChannel.Email,
-                Recipient = a.Patient.Email.Trim(),
-                Subject = "Kujtesë për terminin tuaj nesër",
-                Body =
-                    $"I/E nderuar {a.Patient.FullName},\n\n" +
-                    $"Ju kujtojmë se keni termin {when}.{doctor}{where}\n\n" +
-                    "Nëse nuk mund të vini, ju lutemi na njoftoni për ta anuluar ose zhvendosur terminin.\n\n" +
-                    "Faleminderit.",
-                Kind = Kind,
-                RelatedId = a.Id,
-                PatientId = a.PatientId,
-                Status = OutboundMessageStatus.Pending
-            });
-            count++;
+                ["date"] = a.ScheduledStart.ToString("dddd, d MMMM yyyy", sq),
+                ["time"] = a.ScheduledStart.ToString("HH:mm", CultureInfo.InvariantCulture),
+                ["doctor"] = a.Doctor,
+                ["facility"] = a.Facility?.Name,
+                ["address"] = a.Facility?.Address,
+            };
+            count += await PatientNotifications.QueueAsync(_db, NotificationKind.AppointmentReminder, a.PatientId, a.Id, values, ct);
         }
 
         if (count > 0)

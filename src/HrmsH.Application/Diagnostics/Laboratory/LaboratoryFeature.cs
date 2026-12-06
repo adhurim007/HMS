@@ -561,6 +561,13 @@ public sealed class ValidateLaboratoryResultsCommandHandler : IRequestHandler<Va
         order.ValidatedById = r.ValidatedById;
         order.ValidatedAt = _clock.UtcNow;
         order.Status = LaboratoryOrderStatus.Validated;
+        // "Results ready" goes out only when the hospital has switched that notification on.
+        await HrmsH.Application.Messaging.PatientNotifications.QueueAsync(_db, HrmsH.Domain.Messaging.NotificationKind.ResultReady,
+            order.PatientId, order.Id, new Dictionary<string, string?>
+            {
+                ["orderNumber"] = "LAB-" + order.Id.ToString("D6"),
+                ["date"] = TimeZoneInfo.ConvertTimeFromUtc(_clock.UtcNow, _clock.LocalTimeZone).ToString("dd.MM.yyyy"),
+            }, ct);
         await _db.SaveChangesAsync(ct);
         return Unit.Value;
     }

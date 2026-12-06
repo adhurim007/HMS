@@ -6402,3 +6402,51 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206152819_NotificationTemplates'
+)
+BEGIN
+    CREATE TABLE [NotificationTemplates] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NOT NULL,
+        [Kind] int NOT NULL,
+        [Channel] int NOT NULL,
+        [Subject] nvarchar(200) NULL,
+        [Body] nvarchar(4000) NOT NULL,
+        [IsActive] bit NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_NotificationTemplates] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206152819_NotificationTemplates'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_NotificationTemplates_HospitalId_Kind_Channel] ON [NotificationTemplates] ([HospitalId], [Kind], [Channel]) WHERE [IsDeleted] = 0');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206152819_NotificationTemplates'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206152819_NotificationTemplates', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

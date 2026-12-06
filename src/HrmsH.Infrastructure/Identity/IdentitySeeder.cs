@@ -220,6 +220,11 @@ public static class IdentitySeeder
         await EnsureMenuAsync(context, roleManager, name: "Rooms and equipment", menuKey: "menu.assets", url: "/admin/assets",
             icon: "ri-tools-line", displayOrder: 10,
             roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager]);
+
+        // Texts of patient e-mail and SMS notifications.
+        await EnsureMenuAsync(context, roleManager, name: "Notification templates", menuKey: "menu.notificationTemplates",
+            url: "/admin/notification-templates", icon: "ri-mail-settings-line", displayOrder: 1,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager], parentKey: "menu.admin");
     }
 
     /// <summary>

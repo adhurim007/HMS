@@ -82,6 +82,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<HrmsH.Domain.Assets.Room> Rooms => Set<HrmsH.Domain.Assets.Room>();
     public DbSet<HrmsH.Domain.Assets.Equipment> Equipment => Set<HrmsH.Domain.Assets.Equipment>();
     public DbSet<HrmsH.Domain.Assets.MaintenanceRecord> MaintenanceRecords => Set<HrmsH.Domain.Assets.MaintenanceRecord>();
+    public DbSet<HrmsH.Domain.Messaging.NotificationTemplate> NotificationTemplates => Set<HrmsH.Domain.Messaging.NotificationTemplate>();
     public DbSet<CreditNoteLine> CreditNoteLines => Set<CreditNoteLine>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
@@ -145,7 +146,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             typeof(HrmsH.Domain.Clinical.ClinicalFavorite), typeof(HrmsH.Domain.Clinical.ClinicalTemplate),
             typeof(InvoiceDiscount), typeof(ExpenseCategory), typeof(Expense), typeof(DailyClosing),
             typeof(StockTransfer), typeof(StockWriteOff), typeof(StaffShift), typeof(StaffLeave),
-            typeof(HrmsH.Domain.Assets.Room), typeof(HrmsH.Domain.Assets.Equipment), typeof(HrmsH.Domain.Assets.MaintenanceRecord)
+            typeof(HrmsH.Domain.Assets.Room), typeof(HrmsH.Domain.Assets.Equipment), typeof(HrmsH.Domain.Assets.MaintenanceRecord),
+            typeof(HrmsH.Domain.Messaging.NotificationTemplate)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -366,6 +368,14 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             m.Property(x => x.RecordedByName).HasMaxLength(256);
             m.HasIndex(x => new { x.EquipmentId, x.PerformedOn });
             m.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+
+        builder.Entity<HrmsH.Domain.Messaging.NotificationTemplate>(n =>
+        {
+            n.Property(x => x.Subject).HasMaxLength(200);
+            n.Property(x => x.Body).HasMaxLength(4000).IsRequired();
+            n.HasIndex(x => new { x.HospitalId, x.Kind, x.Channel }).IsUnique().HasFilter("[IsDeleted] = 0");
+            n.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
         });
 
         builder.Entity<HrmsH.Domain.Clinical.TriageAssessment>(t =>

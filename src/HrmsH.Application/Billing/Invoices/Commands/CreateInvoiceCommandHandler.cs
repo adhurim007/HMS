@@ -139,6 +139,14 @@ public sealed class CreateInvoiceCommandHandler : IRequestHandler<CreateInvoiceC
         invoice.InvoiceNumber = "INV-" + invoice.Id.ToString("D6");
 
         await AddDoctorRevenueSharesAsync(invoice, visitRevenue, visitServices.Values.Select(v => v.Visit), cancellationToken);
+        // "Invoice issued" goes out only when the hospital has switched that notification on.
+        await HrmsH.Application.Messaging.PatientNotifications.QueueAsync(_db, HrmsH.Domain.Messaging.NotificationKind.InvoiceIssued,
+            invoice.PatientId, invoice.Id, new Dictionary<string, string?>
+            {
+                ["invoiceNumber"] = invoice.InvoiceNumber,
+                ["amount"] = invoice.TotalAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+                ["date"] = invoice.InvoiceDate.ToString("dd.MM.yyyy"),
+            }, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
 
         return new InvoiceDto

@@ -1350,3 +1350,21 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
 - **Verifikimi:**
   - 213 teste, 2 të reja (`RoomsEquipmentTests`);
   - build-i i Angular kaloi; faqja nuk u pa në browser (API nuk ishte në punë).
+
+## 43. Faza 36: shabllonet e njoftimeve dhe kujtesat me SMS (P2)
+
+- **Faqja "Shabllonet e njoftimeve"** (`/admin/notification-templates`, nën Administrimi, për SuperAdmin, HospitalAdmin dhe Manager):
+  - tri njoftime: kujtesa për terminin (një ditë më parë), rezultatet gati (kur validohen analizat) dhe fatura e lëshuar (kur krijohet fatura te faturimi);
+  - për secilin, email (subjekt + tekst) dhe SMS (deri në 480 karaktere), secili me çelës ndezur/fikur;
+  - fushat futen me klikim: `{{patient}}`, `{{hospital}}`, `{{hospitalPhone}}`, `{{date}}`, `{{time}}`, `{{doctor}}`, `{{facility}}`, `{{address}}`, `{{orderNumber}}`, `{{invoiceNumber}}`, `{{amount}}` (sipas njoftimit);
+  - një fushë e panjohur refuzohet edhe në faqe edhe në server; parapamja tregon tekstin me të dhëna shembull dhe sa SMS zë;
+  - "Rikthe tekstin bazë" heq tekstin e spitalit.
+- **Sjellja e paracaktuar nuk ndryshon:** vetëm email-i i kujtesës së terminit është i ndezur; SMS-të, rezultatet dhe fatura ndizen nga spitali.
+- **Kujtesat e termineve** përdorin tani tekstin e spitalit dhe dërgohen edhe me SMS kur SMS-i është i ndezur dhe pacienti ka numër të vlefshëm (numri pastrohet; `00` bëhet `+`). Çdo njoftim shkon vetëm një herë për termin, analizë ose faturë.
+- **Kanali SMS:** `HttpSmsSender` dërgon JSON `{ from, to, text }` me çelës Bearer te `Messaging:Sms:Url` (vetëm https). Pa URL kanali konsiderohet i pakonfiguruar dhe SMS-të shënohen "Skipped". Çelësi vendoset me user-secrets ose variabla mjedisi, jo në `appsettings.json`. Ofruesi me format tjetër do sender-in e vet.
+- **Fatura nga farmacia dhe nga shtrimi** ende nuk dërgojnë njoftim; vetëm faturat e krijuara te faturimi.
+- **API:** `api/notification-templates` (moduli "administration" në matricën e lejeve).
+- **Migrimi:** `NotificationTemplates` (në `migrate-2026-12-05.sql`).
+- **Verifikimi:**
+  - 216 teste, 3 të reja (`NotificationTemplatesTests`); testet e vjetra të kujtesave kalojnë pa ndryshim;
+  - build-i i Angular kaloi; faqja nuk u pa në browser (API nuk ishte në punë).

@@ -38,3 +38,25 @@ public enum OutboundMessageStatus
     Failed = 2,
     Skipped = 3
 }
+
+public enum NotificationKind
+{
+    AppointmentReminder = 0,
+    ResultReady = 1,
+    InvoiceIssued = 2
+}
+
+/// <summary>
+/// A hospital's own text for a patient notification on one channel. Without a row the built-in text is used.
+/// Placeholders are written as {{name}}.
+/// </summary>
+public class NotificationTemplate : BaseEntity
+{
+    public int HospitalId { get; set; }
+    public NotificationKind Kind { get; set; }
+    public MessageChannel Channel { get; set; }
+    /// <summary>E-mail subject; not used for SMS.</summary>
+    public string? Subject { get; set; }
+    public string Body { get; set; } = default!;
+    public bool IsActive { get; set; } = true;
+}

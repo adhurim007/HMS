@@ -585,5 +585,10 @@
   "Write the inventory number.": "Shkruani numrin e inventarit.",
   "Write the reason for the status.": "Shkruani arsyen e statusit.",
   "Write the room name.": "Shkruani emrin e dhomës.",
-  "Write why the room is out of use.": "Shkruani pse dhoma është jashtë përdorimit."
+  "Write why the room is out of use.": "Shkruani pse dhoma është jashtë përdorimit.",
+  "An SMS can have at most 480 characters.": "Një SMS mund të ketë deri në 480 karaktere.",
+  "The e-mail text can have at most 4000 characters.": "Teksti i email-it mund të ketë deri në 4000 karaktere.",
+  "Unknown placeholders: {0}.": "Fusha të panjohura: {0}.",
+  "Write the e-mail subject.": "Shkruani subjektin e email-it.",
+  "Write the message text.": "Shkruani tekstin e mesazhit."
 }

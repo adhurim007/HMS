@@ -389,6 +389,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/assets/assets.page').then((m) => m.AssetsPage),
       },
       {
+        path: 'admin/notification-templates',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
+        loadComponent: () =>
+          import('./features/admin/notification-templates/notification-templates.page').then((m) => m.NotificationTemplatesPage),
+      },
+      {
         path: 'admin/hospital-settings',
         canActivate: [roleGuard],
         data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
