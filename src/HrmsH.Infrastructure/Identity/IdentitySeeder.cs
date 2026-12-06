@@ -230,6 +230,11 @@ public static class IdentitySeeder
         await EnsureMenuAsync(context, roleManager, name: "Account security", menuKey: "menu.accountSecurity",
             url: "/admin/security", icon: "ri-shield-keyhole-line", displayOrder: 2,
             roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager], parentKey: "menu.admin");
+
+        // Messages from the patient portal.
+        await EnsureMenuAsync(context, roleManager, name: "Patient messages", menuKey: "menu.portalMessages",
+            url: "/portal-messages", icon: "ri-chat-3-line", displayOrder: 26,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Reception, SystemRoles.Doctor, SystemRoles.Nurse]);
     }
 
     /// <summary>

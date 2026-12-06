@@ -28,6 +28,7 @@ public static class NotificationCatalog
         NotificationKind.AppointmentReminder => [.. Common, "date", "time", "doctor", "facility", "address"],
         NotificationKind.ResultReady => [.. Common, "orderNumber", "date"],
         NotificationKind.InvoiceIssued => [.. Common, "invoiceNumber", "amount", "date"],
+        NotificationKind.PortalMessage => [.. Common, "subject"],
         _ => Common
     };
 
@@ -54,6 +55,14 @@ public static class NotificationCatalog
             false),
         (NotificationKind.InvoiceIssued, MessageChannel.Sms) => new(null,
             "{{hospital}}: Fatura {{invoiceNumber}} ne vlere {{amount}} EUR. Info: {{hospitalPhone}}", false),
+        // Says only that a message is waiting; the content stays in the portal.
+        (NotificationKind.PortalMessage, MessageChannel.Email) => new(
+            "Keni një mesazh të ri nga {{hospital}}",
+            "I/E nderuar {{patient}},\n\nKeni një përgjigje të re në portalin e pacientit, te biseda \"{{subject}}\". " +
+            "Hyni në portal për ta lexuar.\n\nFaleminderit.\n{{hospital}}",
+            true),
+        (NotificationKind.PortalMessage, MessageChannel.Sms) => new(null,
+            "{{hospital}}: Keni nje mesazh te ri ne portalin e pacientit.", false),
         _ => new(null, "", false)
     };
 
@@ -80,7 +89,7 @@ public static class NotificationCatalog
     {
         ["patient"] = "Arta Krasniqi", ["hospital"] = "Klinika", ["hospitalPhone"] = "+383 44 000 000",
         ["date"] = "e martë, 1 dhjetor 2026", ["time"] = "09:30", ["doctor"] = "Dr. Besnik Hoxha", ["facility"] = "Qendra", ["address"] = "Rr. Nëna Terezë 1",
-        ["orderNumber"] = "LAB-000123", ["invoiceNumber"] = "INV-000045", ["amount"] = "35.00"
+        ["orderNumber"] = "LAB-000123", ["invoiceNumber"] = "INV-000045", ["amount"] = "35.00", ["subject"] = "Pyetje për rezultatet"
     };
 
     /// <summary>Digits with an optional leading +; null when it does not look like a phone number.</summary>

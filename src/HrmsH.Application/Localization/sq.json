@@ -603,5 +603,19 @@
   "The password is not correct.": "Fjalëkalimi nuk është i saktë.",
   "Two-step sign-in is off.": "Hyrja me dy hapa është e fikur.",
   "The photo must be 1 MB or smaller.": "Fotoja duhet të jetë 1 MB ose më e vogël.",
-  "The photo must be a PNG, JPEG or WebP image.": "Fotoja duhet të jetë PNG, JPEG ose WebP."
+  "The photo must be a PNG, JPEG or WebP image.": "Fotoja duhet të jetë PNG, JPEG ose WebP.",
+  "A patient cannot be linked to themselves.": "Pacienti nuk mund të lidhet me vetveten.",
+  "At most 10 family members can be linked to one account.": "Me një llogari mund të lidhen së shumti 10 anëtarë të familjes.",
+  "Conversation not found.": "Biseda nuk u gjet.",
+  "Doctor not found.": "Mjeku nuk u gjet.",
+  "Link not found.": "Lidhja nuk u gjet.",
+  "No patient with this record number.": "Nuk ka pacient me këtë numër kartele.",
+  "This family member is already linked.": "Ky anëtar i familjes është lidhur tashmë.",
+  "Write a subject.": "Shkruani temën.",
+  "Write the message.": "Shkruani mesazhin.",
+  "Write the record number of the family member.": "Shkruani numrin e kartelës së anëtarit të familjes.",
+  "Write the relationship (e.g. mother, guardian).": "Shkruani lidhjen (p.sh. nëna, kujdestari).",
+  "You can have at most {0} open conversations; continue one of them.": "Mund të keni së shumti {0} biseda të hapura; vazhdoni njërën prej tyre.",
+  "You cannot read patient messages.": "Nuk keni qasje në mesazhet e pacientëve.",
+  "You do not have access to this family member's record.": "Nuk keni qasje në kartelën e këtij anëtari të familjes."
 }

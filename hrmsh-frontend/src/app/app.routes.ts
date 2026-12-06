@@ -402,6 +402,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/security/account-security.page').then((m) => m.AccountSecurityPage),
       },
       {
+        path: 'portal-messages',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Reception', 'Doctor', 'Nurse'] },
+        loadComponent: () => import('./features/portal-messages/portal-inbox.page').then((m) => m.PortalInboxPage),
+      },
+      {
         path: 'admin/hospital-settings',
         canActivate: [roleGuard],
         data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager'] },
@@ -499,6 +505,7 @@ export const routes: Routes = [
       { path: 'book', loadComponent: () => import('./features/portal/portal-book.page').then((m) => m.PortalBookPage) },
       { path: 'results', loadComponent: () => import('./features/portal/portal-results.page').then((m) => m.PortalResultsPage) },
       { path: 'documents', loadComponent: () => import('./features/portal/portal-documents.page').then((m) => m.PortalDocumentsPage) },
+      { path: 'messages', loadComponent: () => import('./features/portal/portal-messages.page').then((m) => m.PortalMessagesPage) },
       { path: 'profile', loadComponent: () => import('./features/portal/portal-profile.page').then((m) => m.PortalProfilePage) },
     ],
   },

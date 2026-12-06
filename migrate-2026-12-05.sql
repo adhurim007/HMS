@@ -6599,3 +6599,139 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206155533_PortalMessagesFamily'
+)
+BEGIN
+    CREATE TABLE [PortalFamilyLinks] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NOT NULL,
+        [GuardianPatientId] int NOT NULL,
+        [DependentPatientId] int NOT NULL,
+        [Relationship] nvarchar(50) NOT NULL,
+        [RevokedAt] datetime2 NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_PortalFamilyLinks] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_PortalFamilyLinks_Patients_DependentPatientId] FOREIGN KEY ([DependentPatientId]) REFERENCES [Patients] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_PortalFamilyLinks_Patients_GuardianPatientId] FOREIGN KEY ([GuardianPatientId]) REFERENCES [Patients] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206155533_PortalMessagesFamily'
+)
+BEGIN
+    CREATE TABLE [PortalThreads] (
+        [Id] int NOT NULL IDENTITY,
+        [HospitalId] int NOT NULL,
+        [PatientId] int NOT NULL,
+        [DoctorId] int NULL,
+        [Category] int NOT NULL,
+        [Subject] nvarchar(200) NOT NULL,
+        [Status] int NOT NULL,
+        [LastMessageAt] datetime2 NOT NULL,
+        [UnreadByPatient] bit NOT NULL,
+        [UnreadByStaff] bit NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_PortalThreads] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_PortalThreads_Patients_PatientId] FOREIGN KEY ([PatientId]) REFERENCES [Patients] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206155533_PortalMessagesFamily'
+)
+BEGIN
+    CREATE TABLE [PortalMessages] (
+        [Id] int NOT NULL IDENTITY,
+        [ThreadId] int NOT NULL,
+        [FromPatient] bit NOT NULL,
+        [AuthorUserId] int NULL,
+        [AuthorName] nvarchar(256) NOT NULL,
+        [Body] nvarchar(4000) NOT NULL,
+        [SentAt] datetime2 NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_PortalMessages] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_PortalMessages_PortalThreads_ThreadId] FOREIGN KEY ([ThreadId]) REFERENCES [PortalThreads] ([Id]) ON DELETE CASCADE
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206155533_PortalMessagesFamily'
+)
+BEGIN
+    CREATE INDEX [IX_PortalFamilyLinks_DependentPatientId] ON [PortalFamilyLinks] ([DependentPatientId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206155533_PortalMessagesFamily'
+)
+BEGIN
+    CREATE INDEX [IX_PortalFamilyLinks_GuardianPatientId_DependentPatientId] ON [PortalFamilyLinks] ([GuardianPatientId], [DependentPatientId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206155533_PortalMessagesFamily'
+)
+BEGIN
+    CREATE INDEX [IX_PortalMessages_ThreadId_SentAt] ON [PortalMessages] ([ThreadId], [SentAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206155533_PortalMessagesFamily'
+)
+BEGIN
+    CREATE INDEX [IX_PortalThreads_HospitalId_Status_LastMessageAt] ON [PortalThreads] ([HospitalId], [Status], [LastMessageAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206155533_PortalMessagesFamily'
+)
+BEGIN
+    CREATE INDEX [IX_PortalThreads_PatientId_LastMessageAt] ON [PortalThreads] ([PatientId], [LastMessageAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206155533_PortalMessagesFamily'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206155533_PortalMessagesFamily', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

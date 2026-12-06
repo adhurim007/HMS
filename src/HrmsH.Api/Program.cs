@@ -238,6 +238,7 @@ app.UseMiddleware<HrmsH.Api.Middlewares.ExceptionHandlingMiddleware>();
 
 app.UseAuthentication();
 app.UseMiddleware<HrmsH.Api.Middlewares.FacilityContextMiddleware>();
+app.UseMiddleware<HrmsH.Api.Middlewares.PortalActingPatientMiddleware>();
 
 app.UseAuthorization();
 

@@ -36,6 +36,8 @@ public sealed class CurrentUserService : ICurrentUserService
     {
         get
         {
+            // A family member the account may act for (validated by PortalActingPatientMiddleware) comes first.
+            if (_httpContextAccessor.HttpContext?.Items[HrmsH.Api.Middlewares.PortalActingPatientMiddleware.ItemKey] is int acting) return acting;
             var val = _httpContextAccessor.HttpContext?.User?.FindFirstValue("patient_id");
             return int.TryParse(val, out var id) ? id : null;
         }

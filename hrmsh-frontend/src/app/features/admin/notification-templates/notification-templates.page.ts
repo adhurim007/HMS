@@ -8,7 +8,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { FeedbackService, PageHeaderComponent } from '../../../shared/ui';
 
-enum NotificationKind { AppointmentReminder = 0, ResultReady = 1, InvoiceIssued = 2 }
+enum NotificationKind { AppointmentReminder = 0, ResultReady = 1, InvoiceIssued = 2, PortalMessage = 3 }
 enum MessageChannel { Email = 0, Sms = 1 }
 
 interface Template {
@@ -26,7 +26,7 @@ interface Preview { subject?: string | null; body: string; length: number; smsPa
 
 interface Editable extends Template { dirty: boolean; preview: Preview | null; }
 
-const KIND_KEYS = ['appointmentReminder', 'resultReady', 'invoiceIssued'];
+const KIND_KEYS = ['appointmentReminder', 'resultReady', 'invoiceIssued', 'portalMessage'];
 const TOKEN = /\{\{\s*([A-Za-z]+)\s*\}\}/g;
 
 /** Texts of patient notifications (e-mail and SMS) with placeholders, preview and reset to the built-in text. */
@@ -108,7 +108,7 @@ export class NotificationTemplatesPage implements OnInit {
   private readonly i18n = inject(I18nService);
   private readonly base = `${environment.apiUrl}/notification-templates`;
 
-  readonly kinds = [NotificationKind.AppointmentReminder, NotificationKind.ResultReady, NotificationKind.InvoiceIssued];
+  readonly kinds = [NotificationKind.AppointmentReminder, NotificationKind.ResultReady, NotificationKind.InvoiceIssued, NotificationKind.PortalMessage];
   readonly templates = signal<Editable[]>([]);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);

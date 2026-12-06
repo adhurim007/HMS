@@ -85,6 +85,73 @@ export interface PortalSlot {
   end: string;
 }
 
+/** API enums arrive as numbers; these arrays give the name of each value (index = value). */
+export const THREAD_CATEGORIES = ['General', 'Appointment', 'Results', 'Prescription', 'Billing'] as const;
+export type PortalThreadCategory = 0 | 1 | 2 | 3 | 4;
+export enum PortalThreadStatus { Open = 0, Closed = 1 }
+export const NOTICE_KINDS = ['Message', 'Result', 'Appointment', 'Invoice'] as const;
+
+export interface PortalThread {
+  id: number;
+  patientId: number;
+  patientName: string;
+  medicalRecordNumber?: string | null;
+  doctorId?: number | null;
+  doctorName?: string | null;
+  category: PortalThreadCategory;
+  subject: string;
+  status: PortalThreadStatus;
+  lastMessageAt: string;
+  unread: boolean;
+  lastMessagePreview?: string | null;
+}
+
+export interface PortalMessage {
+  id: number;
+  fromPatient: boolean;
+  authorName: string;
+  body: string;
+  sentAt: string;
+}
+
+export interface PortalThreadDetail {
+  thread: PortalThread;
+  messages: PortalMessage[];
+}
+
+export interface PortalFamilyMember {
+  patientId: number;
+  fullName: string;
+  medicalRecordNumber: string;
+  dateOfBirth?: string | null;
+  relationship: string;
+  isSelf: boolean;
+}
+
+
+export interface PortalNotice {
+  /** Index into NOTICE_KINDS. */
+  kind: number;
+  title: string;
+  at: string;
+  link: string;
+  relatedId?: number | null;
+}
+
+/** Family member whose record the portal shows (sent as X-Portal-Patient by the HTTP interceptor). */
+export const PORTAL_PATIENT_KEY = 'hms.portalPatient';
+export const PORTAL_PATIENT_HEADER = 'X-Portal-Patient';
+
+export function actingPortalPatient(): string | null {
+  try { return sessionStorage.getItem(PORTAL_PATIENT_KEY); } catch { return null; }
+}
+
+export function setActingPortalPatient(id: number | null): void {
+  try {
+    if (id === null) sessionStorage.removeItem(PORTAL_PATIENT_KEY);
+    else sessionStorage.setItem(PORTAL_PATIENT_KEY, String(id));
+  } catch { /* storage unavailable */ }
+}
 export type PortalDocumentKind = 'lab-report' | 'prescription' | 'invoice';
 
 @Injectable({ providedIn: 'root' })
@@ -142,6 +209,30 @@ export class PortalService {
 
   updateProfile(body: { phone: string | null; email: string | null; address: string | null }): Observable<void> {
     return this.http.put(`${this.base}/profile`, body).pipe(map(() => undefined));
+  }
+
+  family(): Observable<PortalFamilyMember[]> {
+    return this.get('family');
+  }
+
+  notices(): Observable<PortalNotice[]> {
+    return this.get('notices');
+  }
+
+  threads(): Observable<PortalThread[]> {
+    return this.get('messages');
+  }
+
+  thread(id: number): Observable<PortalThreadDetail> {
+    return this.get(`messages/${id}`);
+  }
+
+  startThread(body: { category: PortalThreadCategory; subject: string; body: string; doctorId: number | null }): Observable<number> {
+    return this.http.post<{ data: { id: number } }>(`${this.base}/messages`, body).pipe(map((r) => r.data.id));
+  }
+
+  reply(id: number, body: string): Observable<PortalMessage> {
+    return this.http.post<{ data: PortalMessage }>(`${this.base}/messages/${id}/reply`, { body }).pipe(map((r) => r.data));
   }
 
   /** Opens one of the patient's PDFs in a new tab (tab opened inside the click so pop-up blockers allow it). */

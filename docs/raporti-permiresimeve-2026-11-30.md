@@ -1415,3 +1415,27 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
   - 220 teste, 2 të reja (`PatientPhotoCardTests`, përfshirë gjenerimin e PDF-së);
   - karta u gjenerua dhe u pa si PDF;
   - build-i i Angular kaloi; kamera dhe skanimi nuk u provuan në browser.
+
+## 46. Faza 39: mesazhe në portal, qasje familjare dhe njoftime (P2)
+
+- **Mesazhe të sigurta pacient ↔ klinikë** (faqja "Mesazhet" në portal):
+  - pacienti hap një bisedë me temë (të përgjithshme, termin, rezultate, recetë, pagesa), për klinikën në përgjithësi ose për një mjek të caktuar (vetëm mjekët që pranojnë termine online në atë spital);
+  - së shumti 5 biseda të hapura njëkohësisht, mesazhi deri në 4000 shenja; nëse pacienti shkruan në një bisedë të mbyllur, ajo rihapet;
+  - kur klinika përgjigjet, pacienti merr një **e-mail që nuk e përmban përgjigjen**, vetëm temën ("Keni një mesazh të ri..."). Teksti ndryshohet te "Shabllonet e njoftimeve" (lloji i ri "Mesazh i ri në portal"; e-mail-i aktiv si parazgjedhje, SMS-i jo). Nëse një njoftim është ende në pritje, nuk shtohet një i dytë.
+- **Inbox-i i stafit** (menyja e re "Mesazhet e pacientëve", `/portal-messages`):
+  - recepsioni, infermierët, menaxheri dhe administratori shohin të gjitha bisedat e spitalit; mjeku (pa rol tjetër) sheh vetëm ato që i drejtohen atij ose klinikës në përgjithësi;
+  - filtrat: të hapura, të palexuara, të mbyllura, të gjitha; përgjigje me opsionin "mbyll pas përgjigjes"; mbyllje/rihapje; kalimi i bisedës te një mjek.
+- **Qasja familjare:**
+  - në kartelën e pacientit, recepsioni (ose menaxheri/administratori) lidh një anëtar të familjes me numrin e kartelës dhe lidhjen (p.sh. nëna e fëmijës);
+  - në portal, prindi zgjedh në krye kartelën e kujt të shohë; një shirit e tregon qartë kur po shihet kartela e dikujt tjetër;
+  - lidhja kontrollohet në server në çdo kërkesë (header `X-Portal-Patient`); kur hiqet lidhja, qasja përfundon menjëherë. Lidhja vlen vetëm në një drejtim, vetëm brenda të njëjtit spital, pa lidhje me vetveten, së shumti 10 për llogari.
+- **Njoftimet në portal** (zilja në krye): përgjigjet e palexuara, rezultatet e validuara në 14 ditët e fundit, terminet në 48 orët e ardhshme dhe faturat e papaguara. Llogariten në çdo hapje, kështu që nuk ka çka të pastrohet.
+- **Navigimi i portalit** tani përkthehet (shqip/anglisht) si pjesa tjetër e aplikacionit.
+- **API:**
+  - portali: `GET api/portal/family`, `GET api/portal/notices`, `GET|POST api/portal/messages`, `GET api/portal/messages/{id}`, `POST api/portal/messages/{id}/reply`;
+  - stafi: `GET api/portal-messages`, `GET api/portal-messages/unread-count`, `GET api/portal-messages/doctors`, `GET api/portal-messages/{id}`, `POST .../{id}/answer`, `.../{id}/status`, `.../{id}/assign`;
+  - qasja familjare: `GET|POST api/patients/{id}/portal-family`, `DELETE api/patients/{id}/portal-family/{linkId}` (moduli "patients"; shtimi dhe heqja vetëm nga recepsioni, menaxheri dhe administratori).
+- **Migrimi:** `PortalThreads`, `PortalMessages`, `PortalFamilyLinks` (në `migrate-2026-12-05.sql`).
+- **Verifikimi:**
+  - 223 teste, 3 të reja (`PortalMessagingTests`: qarkullimi i mesazheve dhe njoftimi, dukshmëria për mjekun, lidhjet familjare dhe heqja e tyre);
+  - build-i i Angular kaloi; faqet nuk u provuan në browser.

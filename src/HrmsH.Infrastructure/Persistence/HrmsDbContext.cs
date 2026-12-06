@@ -86,6 +86,9 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<HrmsH.Domain.Identity.UserSession> UserSessions => Set<HrmsH.Domain.Identity.UserSession>();
     public DbSet<HrmsH.Domain.Identity.LoginAttempt> LoginAttempts => Set<HrmsH.Domain.Identity.LoginAttempt>();
     public DbSet<HrmsH.Domain.Patients.PatientPhoto> PatientPhotos => Set<HrmsH.Domain.Patients.PatientPhoto>();
+    public DbSet<HrmsH.Domain.Patients.PortalThread> PortalThreads => Set<HrmsH.Domain.Patients.PortalThread>();
+    public DbSet<HrmsH.Domain.Patients.PortalMessage> PortalMessages => Set<HrmsH.Domain.Patients.PortalMessage>();
+    public DbSet<HrmsH.Domain.Patients.PortalFamilyLink> PortalFamilyLinks => Set<HrmsH.Domain.Patients.PortalFamilyLink>();
     public DbSet<CreditNoteLine> CreditNoteLines => Set<CreditNoteLine>();
     public DbSet<CashRegisterSession> CashRegisterSessions => Set<CashRegisterSession>();
     public DbSet<HrmsH.Domain.Queue.QueueTicket> QueueTickets => Set<HrmsH.Domain.Queue.QueueTicket>();
@@ -150,7 +153,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             typeof(InvoiceDiscount), typeof(ExpenseCategory), typeof(Expense), typeof(DailyClosing),
             typeof(StockTransfer), typeof(StockWriteOff), typeof(StaffShift), typeof(StaffLeave),
             typeof(HrmsH.Domain.Assets.Room), typeof(HrmsH.Domain.Assets.Equipment), typeof(HrmsH.Domain.Assets.MaintenanceRecord),
-            typeof(HrmsH.Domain.Messaging.NotificationTemplate)
+            typeof(HrmsH.Domain.Messaging.NotificationTemplate),
+            typeof(HrmsH.Domain.Patients.PortalThread), typeof(HrmsH.Domain.Patients.PortalFamilyLink)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -408,6 +412,32 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             p.HasOne<Patient>().WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Cascade);
             p.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null ||
                 Set<Patient>().Any(pt => pt.Id == x.PatientId && pt.HospitalId == HospitalScope)));
+        });
+
+        builder.Entity<HrmsH.Domain.Patients.PortalThread>(t =>
+        {
+            t.Property(x => x.Subject).HasMaxLength(200).IsRequired();
+            t.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+            t.HasMany(x => x.Messages).WithOne(m => m.Thread).HasForeignKey(m => m.ThreadId).OnDelete(DeleteBehavior.Cascade);
+            t.HasIndex(x => new { x.HospitalId, x.Status, x.LastMessageAt });
+            t.HasIndex(x => new { x.PatientId, x.LastMessageAt });
+            t.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
+        });
+
+        builder.Entity<HrmsH.Domain.Patients.PortalMessage>(m =>
+        {
+            m.Property(x => x.AuthorName).HasMaxLength(256).IsRequired();
+            m.Property(x => x.Body).HasMaxLength(4000).IsRequired();
+            m.HasIndex(x => new { x.ThreadId, x.SentAt });
+        });
+
+        builder.Entity<HrmsH.Domain.Patients.PortalFamilyLink>(l =>
+        {
+            l.Property(x => x.Relationship).HasMaxLength(50).IsRequired();
+            l.HasOne<Patient>().WithMany().HasForeignKey(x => x.GuardianPatientId).OnDelete(DeleteBehavior.Restrict);
+            l.HasOne<Patient>().WithMany().HasForeignKey(x => x.DependentPatientId).OnDelete(DeleteBehavior.Restrict);
+            l.HasIndex(x => new { x.GuardianPatientId, x.DependentPatientId });
+            l.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
         });
 
         builder.Entity<HrmsH.Domain.Clinical.TriageAssessment>(t =>

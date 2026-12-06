@@ -43,7 +43,8 @@ public enum NotificationKind
 {
     AppointmentReminder = 0,
     ResultReady = 1,
-    InvoiceIssued = 2
+    InvoiceIssued = 2,
+    PortalMessage = 3
 }
 
 /// <summary>

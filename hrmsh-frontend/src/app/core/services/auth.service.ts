@@ -128,6 +128,7 @@ export class AuthService {
     this.decodedTokenCache = null;
     localStorage.removeItem(this.STORAGE_KEY);
     localStorage.removeItem(this.EMAIL_KEY);
+    try { sessionStorage.removeItem('hms.portalPatient'); } catch { /* storage unavailable */ }
   }
 
   getEmail(): string | null {

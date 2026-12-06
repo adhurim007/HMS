@@ -105,4 +105,42 @@ public sealed class PortalController : ControllerBase
         await _mediator.Send(new UpdatePortalProfileCommand(request.Phone, request.Email, request.Address), ct);
         return Ok(ApiResponse<object>.Ok(new { }));
     }
+    // ───────────── family, notices, messages ─────────────
+
+    /// <summary>The account holder and the family members whose records they may open (send X-Portal-Patient to switch).</summary>
+    [HttpGet("family")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<PortalFamilyMemberDto>>>> Family(CancellationToken ct)
+    {
+        if (!int.TryParse(User.FindFirst(HrmsH.Api.Middlewares.PortalActingPatientMiddleware.AccountPatientClaim)?.Value, out var account))
+            return Forbid();
+        return Ok(ApiResponse<IReadOnlyList<PortalFamilyMemberDto>>.Ok(await _mediator.Send(new GetPortalFamilyQuery(account), ct)));
+    }
+
+    [HttpGet("notices")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<PortalNoticeDto>>>> Notices(CancellationToken ct) =>
+        Ok(ApiResponse<IReadOnlyList<PortalNoticeDto>>.Ok(await _mediator.Send(new GetPortalNoticesQuery(), ct)));
+
+    [HttpGet("messages")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<PortalThreadDto>>>> Threads(CancellationToken ct) =>
+        Ok(ApiResponse<IReadOnlyList<PortalThreadDto>>.Ok(await _mediator.Send(new GetMyPortalThreadsQuery(), ct)));
+
+    [HttpGet("messages/{id:int}")]
+    public async Task<ActionResult<ApiResponse<PortalThreadDetailDto>>> Thread(int id, CancellationToken ct) =>
+        Ok(ApiResponse<PortalThreadDetailDto>.Ok(await _mediator.Send(new GetMyPortalThreadQuery(id), ct)));
+
+    public sealed record StartThreadRequest(HrmsH.Domain.Patients.PortalThreadCategory Category, string Subject, string Body, int? DoctorId);
+
+    [HttpPost("messages")]
+    [EnableRateLimiting("login")]
+    public async Task<ActionResult<ApiResponse<object>>> StartThread([FromBody] StartThreadRequest request, CancellationToken ct)
+    {
+        var id = await _mediator.Send(new StartPortalThreadCommand(request.Category, request.Subject ?? "", request.Body ?? "", request.DoctorId), ct);
+        return Ok(ApiResponse<object>.Ok(new { id }));
+    }
+
+    public sealed record ReplyRequest(string Body);
+
+    [HttpPost("messages/{id:int}/reply")]
+    public async Task<ActionResult<ApiResponse<PortalMessageDto>>> Reply(int id, [FromBody] ReplyRequest request, CancellationToken ct) =>
+        Ok(ApiResponse<PortalMessageDto>.Ok(await _mediator.Send(new ReplyPortalThreadCommand(id, request.Body ?? ""), ct)));
 }

@@ -31,9 +31,11 @@ public class NotificationTemplatesTests
         using var t = new TestDb();
         var manager = Manager();
         var list = await new GetNotificationTemplatesQueryHandler(t.Db, manager).Handle(new GetNotificationTemplatesQuery(), default);
-        Assert.Equal(6, list.Count);
-        Assert.True(list.Single(x => x.Kind == NotificationKind.AppointmentReminder && x.Channel == MessageChannel.Email).IsActive);
-        Assert.All(list.Where(x => x.Kind != NotificationKind.AppointmentReminder || x.Channel == MessageChannel.Sms), x => Assert.False(x.IsActive));
+        Assert.Equal(8, list.Count);
+        // On by default: the reminder e-mail and the "new message in the portal" e-mail; everything else is opt-in.
+        bool onByDefault(NotificationTemplateDto x) => x.Channel == MessageChannel.Email && x.Kind is NotificationKind.AppointmentReminder or NotificationKind.PortalMessage;
+        Assert.All(list.Where(onByDefault), x => Assert.True(x.IsActive));
+        Assert.All(list.Where(x => !onByDefault(x)), x => Assert.False(x.IsActive));
         Assert.All(list, x => Assert.Empty(NotificationCatalog.UnknownPlaceholders(x.Kind, x.Subject, x.Body)));   // built-in texts are valid
 
         var save = new SaveNotificationTemplateCommandHandler(t.Db, manager);
