@@ -347,5 +347,13 @@
   "Invoice amount after the credit": "Shuma e faturës pas kreditit",
   "Issued by": "Lëshoi",
   "Original amount": "Shuma fillestare",
-  "Credit notes": "Nota krediti"
+  "Credit notes": "Nota krediti",
+  "No sample with this barcode.": "Nuk ka mostër me këtë barkod.",
+  "No sample with barcode {0}.": "Nuk ka mostër me barkodin {0}.",
+  "All tubes of this order are already collected.": "Të gjitha epruvetat e kësaj porosie janë marrë tashmë.",
+  "This tube was rejected: {0}. Collect a new sample.": "Kjo epruvetë u refuzua: {0}. Merrni mostër të re.",
+  "Write why the sample is rejected.": "Shkruani pse refuzohet mostra.",
+  "No collected samples to label.": "Nuk ka mostra të marra për etiketim.",
+  "Cannot collect sample for this order status.": "Mostra nuk mund të merret në këtë status të porosisë.",
+  "Laboratory order not found.": "Porosia laboratorike nuk u gjet."
 }

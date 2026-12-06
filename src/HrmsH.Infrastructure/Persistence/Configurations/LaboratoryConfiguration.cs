@@ -45,6 +45,8 @@ public sealed class LaboratorySampleConfiguration : IEntityTypeConfiguration<Lab
         builder.Property(x => x.SampleType).IsRequired().HasMaxLength(100);
         builder.Property(x => x.SampleBarcode).IsRequired().HasMaxLength(100);
         builder.HasIndex(x => x.SampleBarcode).IsUnique();
+        builder.Property(x => x.ReceivedByName).HasMaxLength(256);
+        builder.Property(x => x.RejectionReason).HasMaxLength(300);
 
         builder.HasOne(x => x.LaboratoryOrder)
             .WithMany(x => x.Samples)

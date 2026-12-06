@@ -13,10 +13,12 @@ import { DoctorDto } from '../doctors/doctors.api';
 import { AuthService } from '../../core/services/auth.service';
 import { VisitsService } from '../visits/visits.service';
 import { VisitListDto } from '../visits/visits.api';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 @Component({
     selector: 'app-diagnostics-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, TranslatePipe],
     templateUrl: './diagnostics.page.html',
     styleUrl: './diagnostics.page.scss'
 })
@@ -48,6 +50,7 @@ export class DiagnosticsPage implements OnInit {
     name: ['', Validators.required],
     type: [1, Validators.required],
     price: [0, [Validators.required, Validators.min(0)]],
+    sampleType: [''],
     isActive: [true],
   });
 
@@ -73,10 +76,10 @@ export class DiagnosticsPage implements OnInit {
   ];
 
   readonly sampleForm = this.fb.group({
-    sampleType: ['Blood', Validators.required],
+    sampleType: ['Gjak', Validators.required],
     collectedAt: [''],
     collectedById: [null as number | null, Validators.required],
-    sampleBarcode: ['', Validators.required],
+    sampleBarcode: [''],
   });
 
   readonly resultFormLab = this.fb.group({
@@ -112,6 +115,7 @@ export class DiagnosticsPage implements OnInit {
     private readonly auth: AuthService,
     private readonly route: ActivatedRoute,
     private readonly fb: FormBuilder,
+    private readonly i18n: I18nService,
   ) {}
 
   ngOnInit(): void {
@@ -255,9 +259,10 @@ export class DiagnosticsPage implements OnInit {
         type: 1,
         price: Number(v.price),
         isActive: !!v.isActive,
+        sampleType: (v.sampleType || '').trim() || null,
       })
       .subscribe(() => {
-        this.testForm.reset({ id: null, code: '', name: '', type: 1, price: 0, isActive: true });
+        this.testForm.reset({ id: null, code: '', name: '', type: 1, price: 0, sampleType: '', isActive: true });
         this.loadTests();
       });
   }
@@ -270,6 +275,7 @@ export class DiagnosticsPage implements OnInit {
       name: t.name,
       type: 1,
       price: t.price,
+      sampleType: t.sampleType ?? '',
       isActive: t.isActive,
     });
   }
@@ -521,14 +527,44 @@ export class DiagnosticsPage implements OnInit {
       sampleType: String(v.sampleType),
       collectedAt: (v.collectedAt as string) || null,
       collectedById: Number(v.collectedById),
-      sampleBarcode: String(v.sampleBarcode),
+      sampleBarcode: (v.sampleBarcode || '').toString().trim() || null,
     }).subscribe({
       next: () => {
-        this.sampleForm.reset({ sampleType: 'Blood', collectedAt: '', collectedById: null, sampleBarcode: '' });
+        this.sampleForm.reset({ sampleType: 'Gjak', collectedAt: '', collectedById: null, sampleBarcode: '' });
         this.labDone();
       },
       error: (e) => this.labFailed(e),
     });
+  }
+
+  busyCollectAll = false;
+
+  /** One tube per specimen type with automatic barcodes, then opens the labels to print. */
+  collectAllTubes(): void {
+    const order = this.selectedLabOrder;
+    if (!order || !this.canCollectSampleStep) return;
+    const collector = Number(this.sampleForm.value.collectedById) || this.sampleCollectors[0]?.staffMemberId;
+    if (!collector) {
+      this.sampleForm.controls.collectedById.markAsTouched();
+      this.labError = this.i18n.t('labBarcode.pickCollector');
+      return;
+    }
+    this.busyCollectAll = true;
+    this.diagnostics.collectAllSamples(order.id, collector).subscribe({
+      next: () => {
+        this.busyCollectAll = false;
+        this.printLabels(order.id);
+        this.labDone();
+      },
+      error: (e) => {
+        this.busyCollectAll = false;
+        this.labFailed(e);
+      },
+    });
+  }
+
+  printLabels(orderId: number, sampleId?: number): void {
+    this.pdf.sampleLabels(orderId, sampleId).subscribe({ error: (e) => this.labFailed(e) });
   }
 
   startLabProcessing(): void {

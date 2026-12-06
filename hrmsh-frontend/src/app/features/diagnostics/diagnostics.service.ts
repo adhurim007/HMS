@@ -10,6 +10,8 @@ import {
   LaboratoryCollectorDto,
   PatientLabHistoryRowDto,
   PagedApiResponse,
+  LaboratorySampleDto,
+  ScannedSampleDto,
 } from './diagnostics.api';
 
 @Injectable({ providedIn: 'root' })
@@ -32,6 +34,7 @@ export class DiagnosticsService {
     type: number;
     price: number;
     isActive: boolean;
+    sampleType?: string | null;
   }): Observable<DiagnosticTestDto> {
     return this.api
       .post<{ success?: boolean; data?: DiagnosticTestDto; Data?: DiagnosticTestDto }>('Diagnostics/tests', payload)
@@ -84,11 +87,37 @@ export class DiagnosticsService {
     sampleType: string;
     collectedAt?: string | null;
     collectedById: number;
-    sampleBarcode: string;
+    /** Empty: the server assigns S0000000N. */
+    sampleBarcode?: string | null;
   }): Observable<void> {
     return this.api
       .post<{ success?: boolean }>(`Laboratory/orders/${orderId}/samples`, payload)
       .pipe(map(() => void 0));
+  }
+
+  /** One tube per specimen type the ordered tests need, with automatic barcodes. */
+  collectAllSamples(orderId: number, collectedById: number): Observable<LaboratorySampleDto[]> {
+    return this.api
+      .post<{ data: LaboratorySampleDto[] }>(`Laboratory/orders/${orderId}/samples/collect-all`, { collectedById })
+      .pipe(map((r) => r.data ?? []));
+  }
+
+  scanSample(barcode: string): Observable<ScannedSampleDto> {
+    return this.api
+      .get<{ data: ScannedSampleDto }>(`Laboratory/samples/scan/${encodeURIComponent(barcode)}`)
+      .pipe(map((r) => r.data));
+  }
+
+  receiveSample(barcode: string): Observable<ScannedSampleDto> {
+    return this.api
+      .post<{ data: ScannedSampleDto }>(`Laboratory/samples/scan/${encodeURIComponent(barcode)}/receive`, {})
+      .pipe(map((r) => r.data));
+  }
+
+  rejectSample(barcode: string, reason: string): Observable<ScannedSampleDto> {
+    return this.api
+      .post<{ data: ScannedSampleDto }>(`Laboratory/samples/scan/${encodeURIComponent(barcode)}/reject`, { reason })
+      .pipe(map((r) => r.data));
   }
 
   startLaboratoryProcessing(orderId: number): Observable<void> {

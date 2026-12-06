@@ -192,6 +192,15 @@ export const routes: Routes = [
         data: { view: 'laboratory' },
       },
       {
+        path: 'diagnostics/sample-reception',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Laboratory', 'Laboratori'] },
+        loadComponent: () =>
+          import('./features/diagnostics/sample-reception.page').then(
+            (m) => m.SampleReceptionPage,
+          ),
+      },
+      {
         path: 'diagnostics/laboratory-orders',
         loadComponent: () =>
           import('./features/diagnostics/diagnostics.page').then(

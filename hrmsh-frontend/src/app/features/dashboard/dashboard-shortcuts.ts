@@ -73,6 +73,7 @@ export const ROLE_SHORTCUTS: Record<RoleDashboardKey, Shortcut[]> = {
   laboratory: [
     { labelKey: 'dashboard.shortcut.workflow', hintKey: 'dashboard.hint.sampleResult', icon: 'ri-flask-line', route: '/diagnostics/laboratory-workflow', accent: 'primary' },
     { labelKey: 'dashboard.shortcut.orders', hintKey: 'dashboard.hint.allOrders', icon: 'ri-file-list-3-line', route: '/diagnostics/laboratory-orders', accent: 'info' },
+    { labelKey: 'labBarcode.reception', hintKey: 'labBarcode.scanTubes', icon: 'ri-barcode-line', route: '/diagnostics/sample-reception', accent: 'warning' },
     { labelKey: 'dashboard.shortcut.testCatalogue', hintKey: 'dashboard.hint.testsPrices', icon: 'ri-test-tube-line', route: '/diagnostics/test-catalog', accent: 'success' },
     { labelKey: 'dashboard.shortcut.patients', hintKey: 'dashboard.hint.history', icon: 'ri-user-search-line', route: '/patients', accent: 'secondary' },
   ],

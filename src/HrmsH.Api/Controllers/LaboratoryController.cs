@@ -47,7 +47,8 @@ public sealed class LaboratoryController : ControllerBase
         public string SampleType { get; set; } = string.Empty;
         public DateTime? CollectedAt { get; set; }
         public int CollectedById { get; set; }
-        public string SampleBarcode { get; set; } = string.Empty;
+        /// <summary>Empty = automatic barcode.</summary>
+        public string? SampleBarcode { get; set; }
     }
 
     public sealed class AddResultRequest
@@ -109,9 +110,44 @@ public sealed class LaboratoryController : ControllerBase
     public async Task<ActionResult<ApiResponse<LaboratorySampleDto>>> CreateSample([FromRoute] int orderId, [FromBody] CreateSampleRequest request, CancellationToken ct)
     {
         var sample = await _mediator.Send(new CollectLaboratorySampleCommand(
-            orderId, request.SampleType ?? string.Empty, request.CollectedAt, request.CollectedById, request.SampleBarcode ?? string.Empty), ct);
+            orderId, request.SampleType ?? string.Empty, request.CollectedAt, request.CollectedById, request.SampleBarcode), ct);
         return Ok(ApiResponse<LaboratorySampleDto>.Ok(sample));
     }
+
+    public sealed record CollectAllRequest(int CollectedById);
+
+    /// <summary>One tube per specimen type the order needs, with automatic barcodes (then print the labels).</summary>
+    [HttpPost("orders/{orderId:int}/samples/collect-all")]
+    [Authorize(Roles = "Laboratory,Laboratori,Nurse,SuperAdmin,HospitalAdmin")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<LaboratorySampleDto>>>> CollectAll([FromRoute] int orderId, [FromBody] CollectAllRequest request, CancellationToken ct) =>
+        Ok(ApiResponse<IReadOnlyList<LaboratorySampleDto>>.Ok(await _mediator.Send(new CollectAllSamplesCommand(orderId, request.CollectedById), ct)));
+
+    /// <summary>50 × 30 mm Code 128 labels for the order's tubes (or one tube).</summary>
+    [HttpGet("orders/{orderId:int}/labels")]
+    public async Task<IActionResult> Labels([FromRoute] int orderId, [FromQuery] int? sampleId, CancellationToken ct)
+    {
+        var pdf = await _mediator.Send(new GetSampleLabelsPdfQuery(orderId, sampleId), ct);
+        return File(pdf.Content, "application/pdf", pdf.FileName);
+    }
+
+    /// <summary>What a scanned tube barcode belongs to.</summary>
+    [HttpGet("samples/scan/{barcode}")]
+    public async Task<ActionResult<ApiResponse<ScannedSampleDto>>> Scan([FromRoute] string barcode, CancellationToken ct) =>
+        Ok(ApiResponse<ScannedSampleDto>.Ok(await _mediator.Send(new ScanSampleQuery(barcode), ct)));
+
+    /// <summary>Lab reception: mark the scanned tube as received.</summary>
+    [HttpPost("samples/scan/{barcode}/receive")]
+    [Authorize(Roles = "Laboratory,Laboratori,SuperAdmin,HospitalAdmin")]
+    public async Task<ActionResult<ApiResponse<ScannedSampleDto>>> Receive([FromRoute] string barcode, CancellationToken ct) =>
+        Ok(ApiResponse<ScannedSampleDto>.Ok(await _mediator.Send(new ReceiveSampleCommand(barcode), ct)));
+
+    public sealed record RejectRequest(string Reason);
+
+    /// <summary>Reject an unusable tube; the order goes to re-test.</summary>
+    [HttpPost("samples/scan/{barcode}/reject")]
+    [Authorize(Roles = "Laboratory,Laboratori,SuperAdmin,HospitalAdmin")]
+    public async Task<ActionResult<ApiResponse<ScannedSampleDto>>> Reject([FromRoute] string barcode, [FromBody] RejectRequest request, CancellationToken ct) =>
+        Ok(ApiResponse<ScannedSampleDto>.Ok(await _mediator.Send(new RejectSampleCommand(barcode, request.Reason ?? ""), ct)));
 
     [HttpPut("orders/{orderId:int}/start-processing")]
     [Authorize(Roles = "Laboratory,Laboratori,SuperAdmin,HospitalAdmin")]

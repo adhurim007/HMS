@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddSingleton<HrmsH.Application.Reports.Center.IReportExporter, HrmsH.Infrastructure.Documents.ReportExporter>();
         services.AddSingleton<HrmsH.Application.Clinical.Documents.IClinicalDocumentRenderer, HrmsH.Infrastructure.Documents.QuestPdfClinicalDocumentRenderer>();
         services.AddSingleton<HrmsH.Application.Clinical.Documents.IPublicLinks, HrmsH.Infrastructure.Documents.PublicLinks>();
+        services.AddSingleton<HrmsH.Application.Diagnostics.Laboratory.ISampleLabelRenderer, HrmsH.Infrastructure.Documents.QuestPdfSampleLabelRenderer>();
         services.AddSingleton<HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>();
         services.AddSingleton<HrmsH.Application.Billing.Documents.IBillingDocumentRenderer>(sp =>
             sp.GetRequiredService<HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer>());

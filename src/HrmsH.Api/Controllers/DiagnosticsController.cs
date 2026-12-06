@@ -27,6 +27,8 @@ public sealed class DiagnosticsController : ControllerBase
         public DiagnosticType Type { get; init; }
         public decimal Price { get; init; }
         public bool IsActive { get; init; }
+        /// <summary>Specimen / tube ("Gjak", "Urinë", "Serum"…); tests sharing it go in one tube. Null means "Gjak".</summary>
+        public string? SampleType { get; init; }
     }
 
     [HttpGet("tests")]
@@ -48,7 +50,8 @@ public sealed class DiagnosticsController : ControllerBase
                 Name = x.Name,
                 Type = x.Type,
                 Price = x.Price,
-                IsActive = x.IsActive
+                IsActive = x.IsActive,
+                SampleType = x.SampleType
             })
             .ToListAsync();
         return Ok(ApiResponse<IReadOnlyList<DiagnosticTestDto>>.Ok(list));
@@ -62,6 +65,7 @@ public sealed class DiagnosticsController : ControllerBase
         public DiagnosticType Type { get; set; }
         public decimal Price { get; set; }
         public bool IsActive { get; set; } = true;
+        public string? SampleType { get; set; }
     }
 
     [HttpPost("tests")]
@@ -85,6 +89,7 @@ public sealed class DiagnosticsController : ControllerBase
         entity.Type = request.Type;
         entity.Price = request.Price;
         entity.IsActive = request.IsActive;
+        entity.SampleType = string.IsNullOrWhiteSpace(request.SampleType) ? null : request.SampleType.Trim()[..Math.Min(request.SampleType.Trim().Length, 100)];
         await _db.SaveChangesAsync();
 
         return Ok(ApiResponse<DiagnosticTestDto>.Ok(new DiagnosticTestDto
@@ -94,7 +99,8 @@ public sealed class DiagnosticsController : ControllerBase
             Name = entity.Name,
             Type = entity.Type,
             Price = entity.Price,
-            IsActive = entity.IsActive
+            IsActive = entity.IsActive,
+            SampleType = entity.SampleType
         }));
     }
 }

@@ -40,6 +40,11 @@ export class PdfService {
     return this.open(`Laboratory/orders/${orderId}/report`);
   }
 
+  /** 50 × 30 mm barcode labels for the order's tubes (or one tube). */
+  sampleLabels(orderId: number, sampleId?: number): Observable<Blob> {
+    return this.open(`Laboratory/orders/${orderId}/labels${sampleId ? `?sampleId=${sampleId}` : ''}`);
+  }
+
   dischargeLetter(admissionId: number): Observable<Blob> {
     return this.open(`inpatient/admissions/${admissionId}/discharge-letter`);
   }

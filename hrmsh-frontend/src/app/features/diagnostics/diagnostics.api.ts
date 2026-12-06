@@ -8,6 +8,8 @@ export interface DiagnosticTestDto {
   type: DiagnosticType;
   price: number;
   isActive: boolean;
+  /** Specimen / tube; tests sharing it go in one tube. Empty means "Gjak". */
+  sampleType?: string | null;
 }
 
 export type LaboratoryOrderStatus =
@@ -38,6 +40,24 @@ export interface LaboratorySampleDto {
   collectedAt: string;
   collectedById: number;
   sampleBarcode: string;
+  receivedAt?: string | null;
+  receivedByName?: string | null;
+  rejectedAt?: string | null;
+  rejectionReason?: string | null;
+}
+
+/** What a scanned tube is: patient, order and the tests it is for. */
+export interface ScannedSampleDto {
+  sample: LaboratorySampleDto;
+  orderId: number;
+  orderStatus: string | number;
+  priority: string | number;
+  patientId: number;
+  patientName: string;
+  medicalRecordNumber: string;
+  dateOfBirth?: string | null;
+  tests: string[];
+  alreadyReceived: boolean;
 }
 
 export interface LaboratoryResultDto {

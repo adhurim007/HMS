@@ -8,6 +8,7 @@ public sealed class DiagnosticTestConfiguration : IEntityTypeConfiguration<Diagn
 {
     public void Configure(EntityTypeBuilder<DiagnosticTest> builder)
     {
+        builder.Property(x => x.SampleType).HasMaxLength(100);
         builder.ToTable("DiagnosticTests");
         builder.Property(x => x.Code).IsRequired().HasMaxLength(50);
         builder.Property(x => x.Name).IsRequired().HasMaxLength(200);

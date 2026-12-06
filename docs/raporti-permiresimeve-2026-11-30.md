@@ -972,3 +972,28 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
   - 155 teste, 5 të reja: kredit pa kthim, kthim si pagesë negative, kredit i plotë që anulon faturën, refuzimet, gjenerimi i PDF-së;
   - build-i i Angular kaloi.
 - **Faqja nuk u pa në browser.**
+
+## 29. Faza 22: barkodet e mostrave laboratorike (P1)
+
+- **Barkodi automatik:** çdo epruvetë merr vetë kodin `S` + 8 shifra, p.sh. `S00000042`. Barkodi manual mbetet i mundshëm; po ta lësh bosh, sistemi e cakton vetë.
+- **"Merr të gjitha epruvetat"** (hapi 3 i rrjedhës së laboratorit):
+  - krijon një epruvetë për çdo lloj mostre që u duhet analizave të porositura, p.sh. Gjak dhe Urinë;
+  - analizat me të njëjtën mostër ndajnë një epruvetë;
+  - epruvetat e refuzuara nuk llogariten, kështu që pas refuzimit mund të merret vetëm mostra që mungon;
+  - etiketat hapen menjëherë për shtypje.
+- **Lloji i mostrës** caktohet te katalogu i analizave (kolona e re "Mostra"; bosh do të thotë "Gjak").
+- **Etiketat:** PDF me një faqe 50 × 30 mm për çdo epruvetë, për printerët termikë të etiketave. Çdo etiketë ka emrin, MRN-në, ditëlindjen, barkodin Code 128, llojin e mostrës, kohën e marrjes, kodet e analizave dhe shenjën "URGJENT" për porositë me prioritet të lartë. Shtypen të gjitha bashkë ose secila veç, nga lista e epruvetave në hapin 3.
+- **Pranimi i mostrave** (faqe e re `/diagnostics/sample-reception`, me lidhje nga faqja e laboratorit dhe nga paneli i laboratorit):
+  - skaneri shkruan barkodin dhe shtyp Enter; epruveta pranohet menjëherë dhe fusha mbetet gati për tjetrën;
+  - shfaqen pacienti, porosia, mostra dhe analizat; ruhet kush e pranoi dhe kur;
+  - një skanim i dytë nuk dëmton asgjë: shfaqet "Pranuar më parë";
+  - **refuzimi** kërkon arsye (e hemolizuar, e koaguluar, sasi e pamjaftueshme…) dhe e kalon porosinë në "Ri-test", që të merret mostër e re;
+  - lista anësore tregon epruvetat e skanuara në këtë seancë.
+  - Faqja është për SuperAdmin, HospitalAdmin dhe Laboratorin. Menyja anësore menaxhohet nga Admin → Menytë, prandaj zëri i ri duhet shtuar atje nëse duhet në meny.
+- **Siguria:** barkodi i një spitali tjetër jep "nuk u gjet", sepse kontrollohet që porosia të jetë e dukshme për spitalin aktiv.
+- **API:** `POST api/Laboratory/orders/{id}/samples/collect-all`, `GET api/Laboratory/orders/{id}/labels?sampleId=`, `GET api/Laboratory/samples/scan/{barkodi}`, `POST .../receive`, `POST .../reject`.
+- **Migrimi i ri:** `LabBarcodes` (kolonat `ReceivedAt`, `ReceivedByName`, `RejectedAt` dhe `RejectionReason` te mostrat; `SampleType` te analizat). U zbatua në databazën lokale. Skripti `migrate-2026-12-05.sql` u rigjenerua.
+- **Verifikimi:**
+  - 162 teste, 7 të reja: modelet dhe checksum-i i Code 128, epruvetat sipas llojit me barkod automatik, barkodi automatik te marrja e vetme, pranimi dhe refuzimi, barkodi i panjohur ose i spitalit tjetër, gjenerimi i PDF-së së etiketave;
+  - build-i i Angular kaloi.
+- **Faqja dhe etiketat nuk u panë në browser dhe nuk u provuan me skaner ose printer të vërtetë.**

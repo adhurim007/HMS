@@ -5223,3 +5223,64 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206100802_LabBarcodes'
+)
+BEGIN
+    ALTER TABLE [LaboratorySamples] ADD [ReceivedAt] datetime2 NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206100802_LabBarcodes'
+)
+BEGIN
+    ALTER TABLE [LaboratorySamples] ADD [ReceivedByName] nvarchar(256) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206100802_LabBarcodes'
+)
+BEGIN
+    ALTER TABLE [LaboratorySamples] ADD [RejectedAt] datetime2 NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206100802_LabBarcodes'
+)
+BEGIN
+    ALTER TABLE [LaboratorySamples] ADD [RejectionReason] nvarchar(300) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206100802_LabBarcodes'
+)
+BEGIN
+    ALTER TABLE [DiagnosticTests] ADD [SampleType] nvarchar(100) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206100802_LabBarcodes'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206100802_LabBarcodes', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

@@ -36,6 +36,10 @@ public sealed class LaboratorySampleDto
     public DateTime CollectedAt { get; init; }
     public int CollectedById { get; init; }
     public string SampleBarcode { get; init; } = string.Empty;
+    public DateTime? ReceivedAt { get; init; }
+    public string? ReceivedByName { get; init; }
+    public DateTime? RejectedAt { get; init; }
+    public string? RejectionReason { get; init; }
 }
 
 public sealed class LaboratoryResultDto
@@ -160,7 +164,11 @@ internal static class Lab
         SampleType = s.SampleType,
         CollectedAt = s.CollectedAt,
         CollectedById = s.CollectedById,
-        SampleBarcode = s.SampleBarcode
+        SampleBarcode = s.SampleBarcode,
+        ReceivedAt = s.ReceivedAt,
+        ReceivedByName = s.ReceivedByName,
+        RejectedAt = s.RejectedAt,
+        RejectionReason = s.RejectionReason
     };
 }
 
@@ -387,7 +395,8 @@ public sealed class MarkLaboratoryOrderPaidCommandHandler : IRequestHandler<Mark
     }
 }
 
-public sealed record CollectLaboratorySampleCommand(int OrderId, string SampleType, DateTime? CollectedAt, int CollectedById, string SampleBarcode)
+/// <summary>Records a collected tube. An empty <see cref="SampleBarcode"/> gets an automatic one (S00000123) for the printed label.</summary>
+public sealed record CollectLaboratorySampleCommand(int OrderId, string SampleType, DateTime? CollectedAt, int CollectedById, string? SampleBarcode)
     : IRequest<LaboratorySampleDto>;
 
 public sealed class CollectLaboratorySampleCommandValidator : AbstractValidator<CollectLaboratorySampleCommand>
@@ -395,7 +404,7 @@ public sealed class CollectLaboratorySampleCommandValidator : AbstractValidator<
     public CollectLaboratorySampleCommandValidator()
     {
         RuleFor(x => x.SampleType).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.SampleBarcode).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.SampleBarcode).MaximumLength(100);
         RuleFor(x => x.CollectedById).GreaterThan(0).WithMessage("Select who collected the sample.");
     }
 }
@@ -416,8 +425,8 @@ public sealed class CollectLaboratorySampleCommandHandler : IRequestHandler<Coll
         if (collectedAt > _clock.UtcNow.AddMinutes(5)) throw new InvalidOperationException("Collection time cannot be in the future.");
         if (collectedAt < order.OrderedAt.AddMinutes(-5)) throw new InvalidOperationException("Collection time cannot be before the order was placed.");
 
-        var barcode = r.SampleBarcode.Trim();
-        if (await _db.LaboratorySamples.AnyAsync(s => s.SampleBarcode == barcode, ct))
+        var barcode = r.SampleBarcode?.Trim();
+        if (!string.IsNullOrEmpty(barcode) && await _db.LaboratorySamples.AnyAsync(s => s.SampleBarcode == barcode, ct))
             throw new InvalidOperationException($"Barcode {barcode} is already used by another sample.");
 
         var sample = new LaboratorySample
@@ -426,7 +435,7 @@ public sealed class CollectLaboratorySampleCommandHandler : IRequestHandler<Coll
             SampleType = r.SampleType.Trim(),
             CollectedAt = collectedAt,
             CollectedById = r.CollectedById,
-            SampleBarcode = barcode
+            SampleBarcode = string.IsNullOrEmpty(barcode) ? SampleBarcodes.Placeholder() : barcode
         };
         _db.LaboratorySamples.Add(sample);
 
@@ -434,6 +443,7 @@ public sealed class CollectLaboratorySampleCommandHandler : IRequestHandler<Coll
         if (order.Status is LaboratoryOrderStatus.Ordered or LaboratoryOrderStatus.Paid)
             order.Status = LaboratoryOrderStatus.SampleCollected;
         await _db.SaveChangesAsync(ct);
+        if (string.IsNullOrEmpty(barcode)) await SampleBarcodes.AssignAsync(_db, [sample], ct);
         return Lab.ToDto(sample);
     }
 }
