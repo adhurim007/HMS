@@ -384,5 +384,10 @@
   "This critical value was already confirmed.": "Kjo vlerë kritike është konfirmuar tashmë.",
   "Only the ordering doctor or the laboratory can confirm this critical value.": "Këtë vlerë kritike mund ta konfirmojë vetëm mjeku që e porositi analizën ose laboratori.",
   "Only the ordering doctor confirms in the system; record a phone call or a personal handover instead.": "Në sistem konfirmon vetëm mjeku që e porositi analizën; shënoni një telefonatë ose njoftim personal.",
-  "The low critical limit must be below the high one.": "Kufiri kritik i poshtëm duhet të jetë më i vogël se ai i sipërmi."
+  "The low critical limit must be below the high one.": "Kufiri kritik i poshtëm duhet të jetë më i vogël se ai i sipërmi.",
+  "These medicines interact with each other or with the patient's current therapy. Confirm with a reason to continue.": "Këto barna ndërveprojnë mes tyre ose me terapinë aktuale të pacientit. Konfirmoni me një arsye për të vazhduar.",
+  "{0} (current therapy)": "{0} (terapia aktuale)",
+  "contraindicated": "i kundërindikuar",
+  "major interaction": "ndërveprim i rëndësishëm",
+  "moderate interaction": "ndërveprim i moderuar"
 }

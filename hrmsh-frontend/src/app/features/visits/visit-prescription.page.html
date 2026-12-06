@@ -32,9 +32,9 @@
             {{ error }}
           </div>
 
-          <app-allergy-warnings [conflicts]="allergyConflicts" />
-          <div class="mb-3" *ngIf="allergyConflicts.length > 0">
-            <label class="form-label fw-semibold text-danger" for="rx-allergy-reason">Reason for prescribing despite the allergy *</label>
+          <app-allergy-warnings [conflicts]="allergyConflicts" [interactions]="interactions" />
+          <div class="mb-3" *ngIf="needsReason">
+            <label class="form-label fw-semibold text-danger" for="rx-allergy-reason">{{ 'safety.prescribeReason' | t }} *</label>
             <textarea id="rx-allergy-reason" rows="2" class="form-control border-danger" maxlength="500" [formControl]="allergyReason"
                       placeholder="e.g. allergy ruled out by skin test; benefit outweighs risk, patient informed"></textarea>
           </div>

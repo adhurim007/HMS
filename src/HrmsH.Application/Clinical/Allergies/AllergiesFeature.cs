@@ -17,14 +17,23 @@ public sealed record PatientAllergyDto(
 public sealed record AllergyConflictDto(
     int AllergyId, string Substance, AllergySeverity Severity, string? Reaction, int ProductId, string Medicine, AllergyMatchKind Kind, string Message);
 
-/// <summary>Thrown when a prescription conflicts with the patient's allergies and no override reason was given.</summary>
+/// <summary>
+/// Thrown when medicines conflict with the patient's allergies or interact dangerously and no reason was given
+/// (prescribing, dispensing or selling). Returned as 409 with the individual findings.
+/// </summary>
 public sealed class AllergyConflictException : InvalidOperationException
 {
-    public AllergyConflictException(IReadOnlyList<AllergyConflictDto> conflicts)
-        : base(Tr.T("This prescription conflicts with the patient's allergies. Confirm with a reason to continue."))
-        => Conflicts = conflicts;
+    public AllergyConflictException(IReadOnlyList<AllergyConflictDto> conflicts, IReadOnlyList<DrugInteractionDto>? interactions = null)
+        : base(conflicts.Count > 0
+            ? Tr.T("This prescription conflicts with the patient's allergies. Confirm with a reason to continue.")
+            : Tr.T("These medicines interact with each other or with the patient's current therapy. Confirm with a reason to continue."))
+    {
+        Conflicts = conflicts;
+        Interactions = interactions ?? [];
+    }
 
     public IReadOnlyList<AllergyConflictDto> Conflicts { get; }
+    public IReadOnlyList<DrugInteractionDto> Interactions { get; }
 }
 
 public static class AllergyCheck

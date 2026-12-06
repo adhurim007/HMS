@@ -73,6 +73,7 @@ export class VisitPrescriptionService {
     prescriptionId: number,
     payload: {
       items: { prescriptionItemId: number; quantity: number }[];
+      safetyOverrideReason?: string | null;
     },
   ): Observable<number | null> {
     return this.api

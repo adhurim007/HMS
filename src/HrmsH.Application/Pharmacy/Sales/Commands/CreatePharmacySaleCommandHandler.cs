@@ -16,11 +16,15 @@ public sealed class CreatePharmacySaleCommandHandler
 {
     private readonly IHrmsDbContext _db;
     private readonly IFacilityContextService _facilityContext;
+    private readonly ICurrentUserService _user;
+    private readonly IDateTime _clock;
 
-    public CreatePharmacySaleCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext)
+    public CreatePharmacySaleCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext, ICurrentUserService user, IDateTime clock)
     {
         _db = db;
         _facilityContext = facilityContext;
+        _user = user;
+        _clock = clock;
     }
 
     public async Task<InvoiceDto> Handle(
@@ -53,6 +57,16 @@ public sealed class CreatePharmacySaleCommandHandler
         {
             if (!products.ContainsKey(pid))
                 throw new NotFoundException($"Product not found: {pid}.");
+        }
+
+        // Selling to a patient: the same allergy and interaction check as dispensing a prescription.
+        HrmsH.Application.Clinical.Allergies.MedicationSafetyReport? safety = null;
+        if (!request.SafetyChecked)
+        {
+            safety = await HrmsH.Application.Clinical.Allergies.MedicationSafety.CheckAsync(
+                _db, _clock.UtcNow, request.PatientId, productIds, null, cancellationToken);
+            if (safety.NeedsReason && string.IsNullOrWhiteSpace(request.SafetyOverrideReason))
+                throw new HrmsH.Application.Clinical.Allergies.AllergyConflictException(safety.AllergyConflicts, safety.Interactions);
         }
 
         var invoice = new Invoice
@@ -151,6 +165,9 @@ public sealed class CreatePharmacySaleCommandHandler
         invoice.TotalAmount = totalAmount;
 
         _db.InvoiceItems.AddRange(invoiceItems);
+        if (safety is not null)
+            HrmsH.Application.Clinical.Allergies.MedicationSafety.RequireReasonOrRecord(
+                _db, _user, safety, request.SafetyOverrideReason, request.PatientId, "Invoice", invoice.Id);
         await _db.SaveChangesAsync(cancellationToken);
 
         return new InvoiceDto

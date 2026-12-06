@@ -39,6 +39,8 @@ public sealed class PrescriptionsController : ControllerBase
     public sealed class DispensePrescriptionRequest
     {
         public IReadOnlyList<DispenseItemRequest> Items { get; init; } = [];
+        /// <summary>Required when the medicines conflict with allergies or interact with the current therapy.</summary>
+        public string? SafetyOverrideReason { get; init; }
     }
 
     public sealed class DispenseItemRequest
@@ -92,7 +94,7 @@ public sealed class PrescriptionsController : ControllerBase
     public async Task<ActionResult<ApiResponse<object>>> Dispense([FromRoute] int id, [FromBody] DispensePrescriptionRequest request, CancellationToken ct)
     {
         var invoiceId = await _mediator.Send(new DispensePrescriptionCommand(
-            id, (request.Items ?? []).Select(i => new DispenseItemInput(i.PrescriptionItemId, i.Quantity)).ToList()), ct);
+            id, (request.Items ?? []).Select(i => new DispenseItemInput(i.PrescriptionItemId, i.Quantity)).ToList(), request.SafetyOverrideReason), ct);
         return Ok(ApiResponse<object>.Ok(new { invoiceId }));
     }
 }

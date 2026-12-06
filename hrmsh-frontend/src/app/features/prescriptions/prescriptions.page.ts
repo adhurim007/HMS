@@ -5,8 +5,10 @@ import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime } from 'rxjs';
 import { PdfService } from '../../core/services/pdf.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
-import { AllergiesService, AllergyConflict } from '../allergies/allergies.api';
+import { AllergiesService, AllergyConflict, DrugInteraction, safetyReportFrom } from '../allergies/allergies.api';
 import { AllergyWarningsComponent } from '../allergies/allergy-warnings.component';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import {
   PrescriptionDto,
   PrescriptionListItemDto,
@@ -15,7 +17,7 @@ import { VisitPrescriptionService } from '../visits/visit-prescription.service';
 
 @Component({
     selector: 'app-prescriptions-page',
-    imports: [CommonModule, FormsModule, AllergyWarningsComponent],
+    imports: [CommonModule, FormsModule, AllergyWarningsComponent, TranslatePipe],
     templateUrl: './prescriptions.page.html',
     styleUrl: './prescriptions.page.scss'
 })
@@ -51,7 +53,11 @@ export class PrescriptionsPage implements OnInit {
   dispenseQty: Record<number, number> = {};
   notice = '';
   allergyConflicts: AllergyConflict[] = [];
+  interactions: DrugInteraction[] = [];
+  /** The pharmacist's reason for dispensing despite an allergy conflict or a major interaction. */
+  safetyReason = '';
   private readonly allergies = inject(AllergiesService);
+  private readonly i18n = inject(I18nService);
 
   private readonly search$ = new Subject<void>();
   private readonly destroyRef = inject(DestroyRef);
@@ -133,8 +139,17 @@ export class PrescriptionsPage implements OnInit {
         this.printLoading = false;
         this.selectedDetails = dto;
         this.allergyConflicts = [];
+        this.interactions = [];
+        this.safetyReason = '';
         const ids = (dto?.items ?? []).map((i) => i.productId);
-        if (dto && ids.length) this.allergies.check(dto.patientId, ids).subscribe({ next: (c) => (this.allergyConflicts = c), error: () => {} });
+        if (dto && ids.length)
+          this.allergies.safetyCheck(dto.patientId, ids, dto.id).subscribe({
+            next: (r) => {
+              this.allergyConflicts = r.allergyConflicts;
+              this.interactions = r.interactions;
+            },
+            error: () => {},
+          });
         this.dispenseQty = Object.fromEntries((dto?.items ?? []).map((i) => [i.id, i.quantity]));
       },
       error: () => {
@@ -164,6 +179,11 @@ export class PrescriptionsPage implements OnInit {
     return !!this.selectedDetails && s !== 3 && s !== 4;
   }
 
+  /** The pharmacist confirms with a reason when there is an allergy conflict or a major interaction. */
+  get needsSafetyReason(): boolean {
+    return this.allergyConflicts.length > 0 || this.interactions.some((i) => i.needsReason);
+  }
+
   dispenseTotal(): number {
     return Object.values(this.dispenseQty).reduce((t, q) => t + (Number(q) || 0), 0);
   }
@@ -186,6 +206,10 @@ export class PrescriptionsPage implements OnInit {
       this.dispenseError = 'Enter a quantity for at least one medicine.';
       return;
     }
+    if (this.needsSafetyReason && !this.safetyReason.trim()) {
+      this.dispenseError = this.i18n.t('safety.dispenseReasonRequired');
+      return;
+    }
     if (!confirm(`Dispense ${items.reduce((t, i) => t + i.quantity, 0)} unit(s) and create the pharmacy invoice?`)) return;
     this.dispensing = true;
     this.dispenseError = '';
@@ -193,6 +217,7 @@ export class PrescriptionsPage implements OnInit {
     this.service
       .dispense(this.selected.id, {
         items,
+        safetyOverrideReason: this.needsSafetyReason ? this.safetyReason.trim() : null,
       })
       .subscribe({
         next: (invoiceId) => {
@@ -209,6 +234,11 @@ export class PrescriptionsPage implements OnInit {
           if (status === 403) {
             this.dispenseError =
               'You are not allowed to dispense prescriptions. Please contact the pharmacy.';
+          } else if (status === 409 && safetyReportFrom(err)) {
+            const report = safetyReportFrom(err)!;
+            this.allergyConflicts = report.allergyConflicts;
+            this.interactions = report.interactions;
+            this.dispenseError = backendMessage ?? '';
           } else if (status === 409 && backendMessage) {
             // Backend 409 is used for business conflicts like insufficient stock.
             this.dispenseError = backendMessage;

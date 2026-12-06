@@ -1123,3 +1123,44 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
     - porosia pa mjek me telefonatë të detyrueshme.
   - Build-i i Angular kaloi.
 - **Faqja nuk u pa në browser.**
+
+## 34. Faza 27: kontrolli i alergjive dhe ndërveprimeve gjatë dhënies (P2)
+
+- **Rregullat e ndërveprimeve** (`DrugInteractionRules`):
+  - një listë e shkurtër dhe e lexueshme me çiftet e grupeve të barnave që shkaktojnë më shpesh dëm, secila me rëndësinë dhe efektin në shqip. Shembuj:
+    - varfarina ose antikoagulantët e rinj me NSAID, makrolide, kinolone, azole ose metronidazol (gjakderdhje);
+    - ACE/ARB me spironolakton ose kalium (hiperkalemi);
+    - SSRI me tramadol ose MAOI (sindromë serotoninergjike);
+    - statinat me klaritromicinë (rabdomiolizë);
+    - opioidët me benzodiazepina (depresion i frymëmarrjes);
+    - metotreksati me NSAID ose kotrimoksazol;
+    - nitratet me sildenafil;
+    - alopurinoli me azatioprinë.
+  - Emrat krahasohen sipas emrit dhe emrit gjenerik, me shkrimin shqip dhe anglisht (varfarin = warfarin, diklofenak = diclofenac).
+  - Nuk është bazë e plotë të dhënash barnash: paralajmëron për kombinimet më të rrezikshme, ndërsa vendimi mbetet te mjeku ose farmacisti.
+- **Rëndësia:**
+  - **E moderuar:** vetëm shfaqet;
+  - **E rëndësishme** dhe **e kundërindikuar:** për të vazhduar duhet shkruar një arsye, njësoj si te alergjitë.
+- **Terapia aktuale e pacientit:**
+  - recetat e 30 ditëve të fundit që nuk janë anuluar, përveç recetës që po shkruhet ose po jepet;
+  - urdhrat aktivë të barnave te shtrimi, për sa kohë pacienti nuk është lëshuar.
+  - Kontrollohen edhe barnat brenda së njëjtës recetë ose shitje.
+- **Ku kontrollohet:**
+  - **Kur shkruhet receta:** mjeku sheh alergjitë dhe ndërveprimet ndërkohë që shkruan. Për një alergji ose një ndërveprim të rëndësishëm duhet arsye, e cila ruhet te receta.
+  - **Kur jepet receta në farmaci:** kontrolli bëhet sërish, sepse terapia mund të ketë ndryshuar. Farmacisti sheh edhe arsyen e mjekut dhe, nëse ka paralajmërim që kërkon arsye, duhet të shkruajë arsyen e vet.
+  - **Kur farmacia i shet barna drejtpërdrejt një pacienti:** i njëjti kontroll dhe e njëjta arsye. Dhënia e recetës nuk kontrollohet dy herë; ky shënim nuk mund të dërgohet nga browser-i.
+  - Çdo dhënie ose shitje pavarësisht paralajmërimit regjistrohet në ditarin e auditimit (`MedicationSafetyOverride`), me pacientin, arsyen dhe paralajmërimet.
+- **API:**
+  - `POST api/patients/{id}/allergies/safety-check` (`productIds`, `excludePrescriptionId`) kthen alergjitë dhe ndërveprimet;
+  - dhënia e recetës dhe shitja pranojnë `safetyOverrideReason`;
+  - përgjigjja 409 përmban tani `allergyConflicts` dhe `interactions`.
+- **Pa migrim:** arsyet ruhen te receta (fusha ekzistuese) dhe te ditari i auditimit.
+- **Mbetet:** urdhrat e barnave te shtrimi ende nuk kontrollohen kur mjeku i shkruan. Tani për tani ata merren parasysh vetëm si terapi aktuale.
+- **Verifikimi:**
+  - 183 teste, 4 të reja:
+    - rregullat në shqip dhe anglisht, renditja dhe kundërindikimi;
+    - mjeku dhe pastaj farmacisti që duhet të japin arsye, me regjistrimin në auditim;
+    - shitja direkte, dhe shënimi që nuk pranohet nga një kërkesë;
+    - urdhrat aktivë të shtrimit si terapi aktuale derisa ndalen.
+  - Build-i i Angular kaloi.
+- **Faqet nuk u panë në browser.**

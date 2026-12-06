@@ -49,4 +49,11 @@ public sealed class PatientAllergiesController : ControllerBase
     [HttpPost("check")]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<AllergyConflictDto>>>> Check(int patientId, [FromBody] CheckRequest r, CancellationToken ct) =>
         Ok(ApiResponse<IReadOnlyList<AllergyConflictDto>>.Ok(await _mediator.Send(new CheckAllergiesQuery(patientId, r.ProductIds ?? []), ct)));
+
+    public sealed record SafetyCheckRequest(IReadOnlyList<int> ProductIds, int? ExcludePrescriptionId);
+
+    /// <summary>Allergy conflicts and interactions (within the medicines and with the current therapy): prescribing, dispensing, selling.</summary>
+    [HttpPost("safety-check")]
+    public async Task<ActionResult<ApiResponse<MedicationSafetyReport>>> SafetyCheck(int patientId, [FromBody] SafetyCheckRequest r, CancellationToken ct) =>
+        Ok(ApiResponse<MedicationSafetyReport>.Ok(await _mediator.Send(new CheckMedicationSafetyQuery(patientId, r.ProductIds ?? [], r.ExcludePrescriptionId), ct)));
 }

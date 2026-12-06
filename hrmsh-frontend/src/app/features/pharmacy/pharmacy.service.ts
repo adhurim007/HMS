@@ -182,6 +182,7 @@ export class PharmacyService {
   createPharmacySale(payload: {
     patientId: number;
     items: { productId: number; quantity: number }[];
+    safetyOverrideReason?: string | null;
   }): Observable<InvoiceDto> {
     return this.api
       .post<{

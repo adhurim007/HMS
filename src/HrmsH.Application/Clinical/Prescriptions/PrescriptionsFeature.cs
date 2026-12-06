@@ -210,11 +210,13 @@ public sealed class UpsertPrescriptionCommandHandler : IRequestHandler<UpsertPre
                 : "This prescription is cancelled and can no longer be changed.");
         }
 
-        // Allergy safety check: a conflict needs a stated reason before the prescription is saved.
-        var conflicts = await HrmsH.Application.Clinical.Allergies.AllergyCheck.ForProductsAsync(_db, visit.PatientId, productIds, ct);
-        if (conflicts.Count > 0 && string.IsNullOrWhiteSpace(r.AllergyOverrideReason))
-            throw new HrmsH.Application.Clinical.Allergies.AllergyConflictException(conflicts);
-        entity.AllergyOverrideReason = conflicts.Count > 0 ? r.AllergyOverrideReason!.Trim() : null;
+        // Safety check: an allergy conflict or a major interaction (within the prescription or with the patient's
+        // current therapy) needs a stated reason before the prescription is saved.
+        var safety = await HrmsH.Application.Clinical.Allergies.MedicationSafety.CheckAsync(
+            _db, DateTime.UtcNow, visit.PatientId, productIds, entity.Id == 0 ? null : entity.Id, ct);
+        if (safety.NeedsReason && string.IsNullOrWhiteSpace(r.AllergyOverrideReason))
+            throw new HrmsH.Application.Clinical.Allergies.AllergyConflictException(safety.AllergyConflicts, safety.Interactions);
+        entity.AllergyOverrideReason = safety.NeedsReason ? r.AllergyOverrideReason!.Trim() : null;
 
         entity.Notes = Rx.Clean(r.Notes);
         _db.PrescriptionItems.RemoveRange(entity.Items);
@@ -243,7 +245,8 @@ public sealed class UpsertPrescriptionCommandHandler : IRequestHandler<UpsertPre
 
 public sealed record DispenseItemInput(int PrescriptionItemId, int Quantity);
 
-public sealed record DispensePrescriptionCommand(int PrescriptionId, IReadOnlyList<DispenseItemInput> Items) : IRequest<int>;
+/// <param name="SafetyOverrideReason">The pharmacist's reason for dispensing despite an allergy conflict or a major interaction.</param>
+public sealed record DispensePrescriptionCommand(int PrescriptionId, IReadOnlyList<DispenseItemInput> Items, string? SafetyOverrideReason = null) : IRequest<int>;
 
 /// <summary>
 /// Dispenses a prescription through a pharmacy sale (FEFO stock allocation, sale invoice and stock movements). As a command it runs inside one
@@ -255,11 +258,16 @@ public sealed class DispensePrescriptionCommandHandler : IRequestHandler<Dispens
     private readonly IHrmsDbContext _db;
     private readonly IMediator _mediator;
     private readonly IFacilityContextService _facility;
-    public DispensePrescriptionCommandHandler(IHrmsDbContext db, IMediator mediator, IFacilityContextService facility)
+    private readonly ICurrentUserService _user;
+    private readonly IDateTime _clock;
+    public DispensePrescriptionCommandHandler(IHrmsDbContext db, IMediator mediator, IFacilityContextService facility,
+        ICurrentUserService user, IDateTime clock)
     {
         _db = db;
         _mediator = mediator;
         _facility = facility;
+        _user = user;
+        _clock = clock;
     }
 
     public async Task<int> Handle(DispensePrescriptionCommand r, CancellationToken ct)
@@ -289,6 +297,12 @@ public sealed class DispensePrescriptionCommandHandler : IRequestHandler<Dispens
 
         var perProduct = lines.GroupBy(x => x.Item.ProductId).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
 
+        // The pharmacist checks again at the counter: the patient's therapy may have changed since the prescription was written.
+        var safety = await HrmsH.Application.Clinical.Allergies.MedicationSafety.CheckAsync(
+            _db, _clock.UtcNow, prescription.PatientId, perProduct.Keys.ToList(), prescription.Id, ct);
+        HrmsH.Application.Clinical.Allergies.MedicationSafety.RequireReasonOrRecord(
+            _db, _user, safety, r.SafetyOverrideReason, prescription.PatientId, "Prescription", prescription.Id);
+
         // Check stock for every medicine first, so "not enough X" is reported before anything is written.
         var allocator = new FefoStockAllocator(_db, _facility.ActiveFacilityId);
         foreach (var (productId, qty) in perProduct)
@@ -296,7 +310,7 @@ public sealed class DispensePrescriptionCommandHandler : IRequestHandler<Dispens
 
         // Medicines are always billed through a pharmacy sale: FEFO batches, stock movements and COGS in one place.
         var invoice = await _mediator.Send(new CreatePharmacySaleCommand(
-            prescription.PatientId, perProduct.Select(kv => new PharmacySaleItemInput(kv.Key, kv.Value)).ToList()), ct);
+            prescription.PatientId, perProduct.Select(kv => new PharmacySaleItemInput(kv.Key, kv.Value)).ToList()) { SafetyChecked = true }, ct);
 
         foreach (var (item, _) in lines) item.IsBilled = true;
         prescription.Status = PrescriptionStatus.Dispensed;

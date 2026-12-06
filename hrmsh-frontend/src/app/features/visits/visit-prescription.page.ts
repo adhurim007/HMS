@@ -2,8 +2,10 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { debounceTime } from 'rxjs';
-import { AllergiesService, AllergyConflict, allergyConflictsFrom } from '../allergies/allergies.api';
+import { AllergiesService, AllergyConflict, DrugInteraction, safetyReportFrom } from '../allergies/allergies.api';
 import { AllergyWarningsComponent } from '../allergies/allergy-warnings.component';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { CommonModule } from '@angular/common';
 import {
   FormArray,
@@ -27,7 +29,7 @@ import {
 
 @Component({
     selector: 'app-visit-prescription-page',
-    imports: [CommonModule, ReactiveFormsModule, RouterLink, AllergyWarningsComponent],
+    imports: [CommonModule, ReactiveFormsModule, RouterLink, AllergyWarningsComponent, TranslatePipe],
     templateUrl: './visit-prescription.page.html',
     styleUrl: './visit-prescription.page.scss'
 })
@@ -59,9 +61,14 @@ export class VisitPrescriptionPage implements OnInit {
 
   /** Allergy warnings for the medicines in the form (checked while typing, and again by the server on save). */
   allergyConflicts: AllergyConflict[] = [];
+  /** Interactions within the prescription and with what the patient already takes. */
+  interactions: DrugInteraction[] = [];
+  /** The prescription being edited, so it is not compared with itself. */
+  private prescriptionId: number | null = null;
   readonly allergyReason = new FormControl('', { nonNullable: true });
   private readonly allergies = inject(AllergiesService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly i18n = inject(I18nService);
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -124,6 +131,7 @@ export class VisitPrescriptionPage implements OnInit {
       next: (p) => {
         this.loading = false;
         this.itemsArray.clear();
+        this.prescriptionId = p?.id ?? null;
         if (p) {
           this.form.patchValue({
             notes: p.notes ?? '',
@@ -226,9 +234,21 @@ export class VisitPrescriptionPage implements OnInit {
     const ids = [...new Set(this.itemsArray.controls.map((c) => Number(c.value?.productId)).filter((x) => x > 0))];
     if (!patientId || ids.length === 0) {
       this.allergyConflicts = [];
+      this.interactions = [];
       return;
     }
-    this.allergies.check(patientId, ids).subscribe({ next: (c) => (this.allergyConflicts = c), error: () => {} });
+    this.allergies.safetyCheck(patientId, ids, this.prescriptionId).subscribe({
+      next: (r) => {
+        this.allergyConflicts = r.allergyConflicts;
+        this.interactions = r.interactions;
+      },
+      error: () => {},
+    });
+  }
+
+  /** An allergy conflict or a major interaction needs the doctor's reason. */
+  get needsReason(): boolean {
+    return this.allergyConflicts.length > 0 || this.interactions.some((i) => i.needsReason);
   }
 
   submit(): void {
@@ -251,8 +271,8 @@ export class VisitPrescriptionPage implements OnInit {
           instructions: i.instructions || null,
         })) ?? [];
 
-    if (this.allergyConflicts.length > 0 && !this.allergyReason.value.trim()) {
-      this.error = 'Write why you prescribe despite the allergy warning, or remove the medicine.';
+    if (this.needsReason && !this.allergyReason.value.trim()) {
+      this.error = this.i18n.t('safety.reasonRequired');
       return;
     }
 
@@ -264,7 +284,7 @@ export class VisitPrescriptionPage implements OnInit {
         visitId: this.visitId,
         notes: v.notes || null,
         items,
-        allergyOverrideReason: this.allergyConflicts.length > 0 ? this.allergyReason.value.trim() : null,
+        allergyOverrideReason: this.needsReason ? this.allergyReason.value.trim() : null,
       })
       .subscribe({
         next: () => {
@@ -273,10 +293,11 @@ export class VisitPrescriptionPage implements OnInit {
         },
         error: (err) => {
           this.saving = false;
-          const conflicts = allergyConflictsFrom(err);
-          if (conflicts) {
-            // The server found an allergy conflict the live check missed: show it and ask for a reason.
-            this.allergyConflicts = conflicts;
+          const report = safetyReportFrom(err);
+          if (report) {
+            // The server found something the live check missed: show it and ask for a reason.
+            this.allergyConflicts = report.allergyConflicts;
+            this.interactions = report.interactions;
             this.error = err?.error?.message ?? '';
             return;
           }

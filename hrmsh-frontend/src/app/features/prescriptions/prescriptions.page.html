@@ -207,7 +207,7 @@
           </div>
         </div>
         <div *ngIf="!printLoading && selected && selectedDetails">
-          <app-allergy-warnings [conflicts]="allergyConflicts" [overrideReason]="selectedDetails.allergyOverrideReason" />
+          <app-allergy-warnings [conflicts]="allergyConflicts" [interactions]="interactions" [overrideReason]="selectedDetails.allergyOverrideReason" />
           <div class="mb-3 text-center">
             <h4 class="mb-0">Prescription</h4>
             <small class="text-muted">
@@ -258,6 +258,11 @@
           <p class="text-muted small mb-0" *ngIf="!canDispense() && selected.status === 3">
             <i class="ri-lock-line me-1"></i>This prescription has been dispensed and billed; it can no longer be changed.
           </p>
+          <div class="mt-3" *ngIf="canDispense() && needsSafetyReason">
+            <label class="form-label fw-semibold text-danger" for="rx-safety-reason">{{ 'safety.dispenseReason' | t }} *</label>
+            <textarea id="rx-safety-reason" rows="2" class="form-control border-danger" maxlength="500" [(ngModel)]="safetyReason"
+                      [placeholder]="'safety.dispenseReasonPh' | t"></textarea>
+          </div>
           <div
             *ngIf="dispenseError"
             class="alert alert-danger mt-3"

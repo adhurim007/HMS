@@ -6,10 +6,14 @@ import { ProductListDto } from './pharmacy.api';
 import { PatientsService } from '../patients/patients.service';
 import { PatientDto } from '../patients/patients.api';
 import { InvoiceDto } from '../billing/billing.api';
+import { AllergiesService, AllergyConflict, DrugInteraction, safetyReportFrom } from '../allergies/allergies.api';
+import { AllergyWarningsComponent } from '../allergies/allergy-warnings.component';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 @Component({
     selector: 'app-pharmacy-sales-page',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, AllergyWarningsComponent, TranslatePipe],
     templateUrl: './sales.page.html',
     styleUrl: './sales.page.scss'
 })
@@ -33,10 +37,38 @@ export class PharmacySalesPage implements OnInit {
 
   createdInvoice: InvoiceDto | null = null;
 
+  /** Allergy conflicts and interactions of the cart with the patient's allergies and current therapy. */
+  allergyConflicts: AllergyConflict[] = [];
+  interactions: DrugInteraction[] = [];
+  safetyReason = '';
+
   constructor(
     private readonly pharmacy: PharmacyService,
     private readonly patients: PatientsService,
+    private readonly allergies: AllergiesService,
+    private readonly i18n: I18nService,
   ) {}
+
+  get needsSafetyReason(): boolean {
+    return this.allergyConflicts.length > 0 || this.interactions.some((i) => i.needsReason);
+  }
+
+  /** Re-checks the cart whenever the patient or the lines change. */
+  private checkSafety(): void {
+    const ids = [...new Set(this.lines.map((l) => l.productId))];
+    if (this.patientId == null || ids.length === 0) {
+      this.allergyConflicts = [];
+      this.interactions = [];
+      return;
+    }
+    this.allergies.safetyCheck(this.patientId, ids).subscribe({
+      next: (r) => {
+        this.allergyConflicts = r.allergyConflicts;
+        this.interactions = r.interactions;
+      },
+      error: () => {},
+    });
+  }
 
   ngOnInit(): void {
     this.loadProducts();
@@ -82,6 +114,7 @@ export class PharmacySalesPage implements OnInit {
         this.patient = p;
         this.patientId = p.id;
         this.patientLoading = false;
+        this.checkSafety();
       },
       error: (err) => {
         this.patient = null;
@@ -115,10 +148,12 @@ export class PharmacySalesPage implements OnInit {
 
     this.draftProductId = null;
     this.draftQuantity = 1;
+    this.checkSafety();
   }
 
   removeLine(idx: number): void {
     this.lines.splice(idx, 1);
+    this.checkSafety();
   }
 
   submit(): void {
@@ -133,12 +168,17 @@ export class PharmacySalesPage implements OnInit {
       this.error = 'Add at least one product line.';
       return;
     }
+    if (this.needsSafetyReason && !this.safetyReason.trim()) {
+      this.error = this.i18n.t('safety.saleReasonRequired');
+      return;
+    }
 
     this.submitting = true;
     this.pharmacy
       .createPharmacySale({
         patientId: this.patientId,
         items: this.lines,
+        safetyOverrideReason: this.needsSafetyReason ? this.safetyReason.trim() : null,
       })
       .subscribe({
         next: (inv) => {
@@ -148,9 +188,17 @@ export class PharmacySalesPage implements OnInit {
           this.lines = [];
           this.draftProductId = null;
           this.draftQuantity = 1;
+          this.allergyConflicts = [];
+          this.interactions = [];
+          this.safetyReason = '';
         },
         error: (err) => {
           this.submitting = false;
+          const report = safetyReportFrom(err);
+          if (report) {
+            this.allergyConflicts = report.allergyConflicts;
+            this.interactions = report.interactions;
+          }
           this.error = err?.error?.message || err?.message || 'Failed to sell.';
         },
       });

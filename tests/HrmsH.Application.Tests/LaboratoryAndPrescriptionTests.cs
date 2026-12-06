@@ -130,7 +130,7 @@ public sealed class PrescriptionTests
 
         public Task<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default) => request switch
         {
-            CreatePharmacySaleCommand c => (Task<TResponse>)(object)new CreatePharmacySaleCommandHandler(_t.Db, _t.Facility).Handle(c, cancellationToken),
+            CreatePharmacySaleCommand c => (Task<TResponse>)(object)new CreatePharmacySaleCommandHandler(_t.Db, _t.Facility, _t.User, _t.Clock).Handle(c, cancellationToken),
             _ => throw new NotSupportedException(request.GetType().Name)
         };
 
@@ -191,7 +191,7 @@ public sealed class PrescriptionTests
         var rx = await new UpsertPrescriptionCommandHandler(t.Db, t.User)
             .Handle(new UpsertPrescriptionCommand(visit.Id, null, [new(drug.Id, "500mg", "3x", "5 days", 15, null)]), default);
         var line = rx.Items.Single();
-        var dispense = new DispensePrescriptionCommandHandler(t.Db, new DispenseMediator(t), t.Facility);
+        var dispense = new DispensePrescriptionCommandHandler(t.Db, new DispenseMediator(t), t.Facility, t.User, t.Clock);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             dispense.Handle(new DispensePrescriptionCommand(rx.Id, [new(line.Id, 16)]), default));
@@ -222,7 +222,7 @@ public sealed class PrescriptionTests
             [new(a.Id, null, null, null, 10, null), new(b.Id, null, null, null, 5, null)]), default);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new DispensePrescriptionCommandHandler(t.Db, new DispenseMediator(t), t.Facility).Handle(new DispensePrescriptionCommand(rx.Id, []), default));
+            new DispensePrescriptionCommandHandler(t.Db, new DispenseMediator(t), t.Facility, t.User, t.Clock).Handle(new DispensePrescriptionCommand(rx.Id, []), default));
 
         Assert.Empty(await t.Db.Invoices.ToListAsync());
         Assert.Equal(50, (await t.Db.StockBatches.SingleAsync(x => x.ProductId == a.Id)).QuantityOnHand);

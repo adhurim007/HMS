@@ -48,7 +48,7 @@ public sealed class ExceptionHandlingMiddleware
         catch (HrmsH.Application.Clinical.Allergies.AllergyConflictException ex)
         {
             // 409 with the individual warnings, so the screen can list them and ask for a reason.
-            await WriteError(context, HttpStatusCode.Conflict, T(ex.Message), new { allergyConflicts = ex.Conflicts });
+            await WriteError(context, HttpStatusCode.Conflict, T(ex.Message), new { allergyConflicts = ex.Conflicts, interactions = ex.Interactions });
         }
         catch (InvalidOperationException ex)
         {

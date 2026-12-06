@@ -107,6 +107,15 @@
       </div>
     </div>
 
+    <div class="mt-3" *ngIf="lines.length > 0">
+      <app-allergy-warnings [conflicts]="allergyConflicts" [interactions]="interactions" />
+      <div *ngIf="needsSafetyReason">
+        <label class="form-label fw-semibold text-danger" for="sale-safety-reason">{{ 'safety.saleReason' | t }} *</label>
+        <textarea id="sale-safety-reason" rows="2" class="form-control border-danger" maxlength="500" [(ngModel)]="safetyReason"
+                  [placeholder]="'safety.dispenseReasonPh' | t"></textarea>
+      </div>
+    </div>
+
     <div *ngIf="error" class="alert alert-danger mt-3">
       {{ error }}
     </div>
