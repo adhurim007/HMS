@@ -161,6 +161,11 @@ export const routes: Routes = [
           import('./features/insurance/insurance.page').then((m) => m.InsurancePage),
       },
       {
+        path: 'inpatient/shift',
+        loadComponent: () =>
+          import('./features/inpatient/shift-board.page').then((m) => m.ShiftBoardPage),
+      },
+      {
         path: 'inpatient/admissions/:id',
         loadComponent: () =>
           import('./features/inpatient/admission.page').then((m) => m.AdmissionPage),

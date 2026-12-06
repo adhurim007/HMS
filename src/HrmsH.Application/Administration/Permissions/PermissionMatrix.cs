@@ -21,7 +21,7 @@ public static class PermissionMatrix
         ["Queue"] = "queue", ["Triage"] = "queue",
         ["Visits"] = "visits", ["ClinicalDocuments"] = "visits", ["Prescriptions"] = "visits", ["Icd10"] = "visits", ["ClinicalFavorites"] = "visits",
         ["Laboratory"] = "laboratory", ["Diagnostics"] = "laboratory",
-        ["Inpatient"] = "inpatient",
+        ["Inpatient"] = "inpatient", ["NursingShift"] = "inpatient",
         ["Invoices"] = "billing", ["Payments"] = "billing", ["CreditNotes"] = "billing", ["Installments"] = "billing",
         ["CashRegister"] = "billing", ["Services"] = "billing",
         ["Insurance"] = "insurance",

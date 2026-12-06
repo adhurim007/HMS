@@ -5597,3 +5597,97 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206142916_NursingTasksAndHandover'
+)
+BEGIN
+    CREATE TABLE [NursingHandovers] (
+        [Id] int NOT NULL IDENTITY,
+        [AdmissionId] int NOT NULL,
+        [ShiftDate] date NOT NULL,
+        [Shift] int NOT NULL,
+        [Situation] nvarchar(2000) NOT NULL,
+        [Background] nvarchar(4000) NULL,
+        [Assessment] nvarchar(4000) NULL,
+        [Recommendation] nvarchar(4000) NULL,
+        [WrittenAt] datetime2 NOT NULL,
+        [AuthorUserId] int NULL,
+        [AuthorName] nvarchar(256) NULL,
+        [AcknowledgedAt] datetime2 NULL,
+        [AcknowledgedByUserId] int NULL,
+        [AcknowledgedByName] nvarchar(256) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_NursingHandovers] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_NursingHandovers_Admissions_AdmissionId] FOREIGN KEY ([AdmissionId]) REFERENCES [Admissions] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206142916_NursingTasksAndHandover'
+)
+BEGIN
+    CREATE TABLE [NursingTasks] (
+        [Id] int NOT NULL IDENTITY,
+        [AdmissionId] int NOT NULL,
+        [Title] nvarchar(200) NOT NULL,
+        [Category] int NOT NULL,
+        [DueAt] datetime2 NOT NULL,
+        [RepeatEveryHours] int NULL,
+        [Details] nvarchar(1000) NULL,
+        [Status] int NOT NULL,
+        [CompletedAt] datetime2 NULL,
+        [CompletedByName] nvarchar(256) NULL,
+        [CompletionNote] nvarchar(500) NULL,
+        [CreatedByName] nvarchar(256) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_NursingTasks] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_NursingTasks_Admissions_AdmissionId] FOREIGN KEY ([AdmissionId]) REFERENCES [Admissions] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206142916_NursingTasksAndHandover'
+)
+BEGIN
+    CREATE INDEX [IX_NursingHandovers_AdmissionId_ShiftDate_Shift] ON [NursingHandovers] ([AdmissionId], [ShiftDate], [Shift]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206142916_NursingTasksAndHandover'
+)
+BEGIN
+    CREATE INDEX [IX_NursingTasks_AdmissionId_Status_DueAt] ON [NursingTasks] ([AdmissionId], [Status], [DueAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206142916_NursingTasksAndHandover'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206142916_NursingTasksAndHandover', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

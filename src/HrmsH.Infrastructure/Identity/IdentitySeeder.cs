@@ -181,6 +181,15 @@ public static class IdentitySeeder
             icon: "ri-file-list-3-line",
             displayOrder: 4,
             roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Doctor]);
+
+        // Nursing shift board: tasks per admitted patient and the SBAR handover.
+        await EnsureMenuAsync(context, roleManager,
+            name: "Nursing shift",
+            menuKey: "menu.nursingShift",
+            url: "/inpatient/shift",
+            icon: "ri-nurse-line",
+            displayOrder: 4,
+            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Nurse, SystemRoles.Doctor]);
     }
 
     /// <summary>

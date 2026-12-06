@@ -1223,3 +1223,26 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
 - **Verifikimi:**
   - 195 teste, 5 të reja (`ClinicalFavoritesTests`);
   - build-i i Angular kaloi; faqja nuk u pa në browser (API nuk ishte në punë).
+
+## 38. Faza 31: detyrat e turnit dhe dorëzimi i turnit (SBAR) (P2)
+
+- **Turnet** sipas orës së klinikës: mëngjes 07–15, pasdite 15–23, natë 23–07 (nata i përket ditës kur fillon).
+- **Faqja "Turni i infermierisë"** (`/inpatient/shift`, në meny për infermierët, mjekët dhe administratorët), për çdo pacient të shtruar në repart:
+  - shtrati, mosha, dita e shtrimit, diagnoza, NEWS2 i fundit dhe alergjitë;
+  - dozat e turnit nga kartela e barnave (MAR): të dhëna / të planifikuara, për t'u dhënë, me vonesë (mbi 1 orë), të padhëna (refuzuar, pezulluar, humbur);
+  - detyrat e turnit, me ato të vonuara të theksuara;
+  - dorëzimi nga turni i kaluar dhe dorëzimi i turnit aktual.
+  - Lart: përmbledhja (doza dhe detyra me vonesë, dorëzime pa konfirmuar), filtrimi sipas repartit dhe zgjedhja e një turni të kaluar.
+- **Detyrat** (`NursingTask`): vitalet, kujdesi, procedurat, vëzhgimi etj., me orë dhe përsëritje opsionale çdo 1–72 orë.
+  - Kur kryhet ose anashkalohet, krijohet e radhës sipas ritmit të orarit (pa krijuar një nga një ato që kanë kaluar).
+  - Anashkalimi kërkon arsye; një detyrë mund të tërhiqet.
+  - Barnat nuk janë detyra: ato vijnë nga MAR.
+- **Dorëzimi SBAR** (`NursingHandover`):
+  - drafti plotësohet nga kartela. S: pacienti, shtrati, dita, diagnoza. B: arsyeja e shtrimit, sëmundjet kronike, alergjitë, terapia aktive. A: vitalet e fundit me NEWS2, dozat e padhëna ose të paregjistruara në turn, shënimi i fundit. R: detyrat me vonesë dhe të turnit të ardhshëm, dozat e turnit të ardhshëm, dhe paralajmërim kur NEWS2 është i rritur;
+  - infermieri e kontrollon dhe e ruan, dhe mund ta korrigjojë derisa ta konfirmojë infermieri i radhës;
+  - autori nuk mund ta konfirmojë dorëzimin e vet.
+- **API:** `api/nursing` (moduli "inpatient" në matricën e lejeve).
+- **Migrimi:** `NursingTasksAndHandover` (në `migrate-2026-12-05.sql`).
+- **Verifikimi:**
+  - 199 teste, 4 të reja (`NursingShiftTests`);
+  - build-i i Angular kaloi; faqja nuk u pa në browser.

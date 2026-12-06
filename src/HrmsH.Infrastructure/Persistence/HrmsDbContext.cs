@@ -81,6 +81,8 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<HrmsH.Domain.Inpatient.MedicationOrder> MedicationOrders => Set<HrmsH.Domain.Inpatient.MedicationOrder>();
     public DbSet<HrmsH.Domain.Inpatient.MedicationAdministration> MedicationAdministrations => Set<HrmsH.Domain.Inpatient.MedicationAdministration>();
     public DbSet<HrmsH.Domain.Inpatient.NursingNote> NursingNotes => Set<HrmsH.Domain.Inpatient.NursingNote>();
+    public DbSet<HrmsH.Domain.Inpatient.NursingTask> NursingTasks => Set<HrmsH.Domain.Inpatient.NursingTask>();
+    public DbSet<HrmsH.Domain.Inpatient.NursingHandover> NursingHandovers => Set<HrmsH.Domain.Inpatient.NursingHandover>();
     public DbSet<HrmsH.Domain.Insurance.Insurer> Insurers => Set<HrmsH.Domain.Insurance.Insurer>();
     public DbSet<HrmsH.Domain.Insurance.InsurancePlan> InsurancePlans => Set<HrmsH.Domain.Insurance.InsurancePlan>();
     public DbSet<HrmsH.Domain.Insurance.PatientInsurance> PatientInsurances => Set<HrmsH.Domain.Insurance.PatientInsurance>();
@@ -121,7 +123,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             typeof(LaboratoryOrder), typeof(Prescription), typeof(HrmsH.Domain.Queue.QueueTicket),
             typeof(HrmsH.Domain.Inpatient.Admission), typeof(HrmsH.Domain.Clinical.VitalSigns),
             typeof(HrmsH.Domain.Inpatient.MedicationOrder), typeof(HrmsH.Domain.Inpatient.MedicationAdministration),
-            typeof(HrmsH.Domain.Inpatient.NursingNote),
+            typeof(HrmsH.Domain.Inpatient.NursingNote), typeof(HrmsH.Domain.Inpatient.NursingTask), typeof(HrmsH.Domain.Inpatient.NursingHandover),
             typeof(HrmsH.Domain.Insurance.Insurer), typeof(HrmsH.Domain.Insurance.PatientInsurance),
             typeof(HrmsH.Domain.Insurance.InsuranceClaim),
             typeof(Supplier), typeof(PurchaseOrder), typeof(HrmsH.Domain.Pharmacy.StockBatch),
@@ -388,6 +390,35 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             !n.IsDeleted && (HospitalScope == null ||
                 Set<HrmsH.Domain.Inpatient.Admission>().Any(a => a.Id == n.AdmissionId &&
                     Set<Patient>().Any(p => p.Id == a.PatientId && p.HospitalId == HospitalScope))));
+
+        builder.Entity<HrmsH.Domain.Inpatient.NursingTask>(t =>
+        {
+            t.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            t.Property(x => x.Details).HasMaxLength(1000);
+            t.Property(x => x.CompletedByName).HasMaxLength(256);
+            t.Property(x => x.CompletionNote).HasMaxLength(500);
+            t.Property(x => x.CreatedByName).HasMaxLength(256);
+            t.HasIndex(x => new { x.AdmissionId, x.Status, x.DueAt });
+            t.HasOne(x => x.Admission).WithMany().HasForeignKey(x => x.AdmissionId).OnDelete(DeleteBehavior.Restrict);
+            t.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null ||
+                Set<HrmsH.Domain.Inpatient.Admission>().Any(a => a.Id == x.AdmissionId &&
+                    Set<Patient>().Any(p => p.Id == a.PatientId && p.HospitalId == HospitalScope))));
+        });
+
+        builder.Entity<HrmsH.Domain.Inpatient.NursingHandover>(h =>
+        {
+            h.Property(x => x.Situation).HasMaxLength(2000).IsRequired();
+            h.Property(x => x.Background).HasMaxLength(4000);
+            h.Property(x => x.Assessment).HasMaxLength(4000);
+            h.Property(x => x.Recommendation).HasMaxLength(4000);
+            h.Property(x => x.AuthorName).HasMaxLength(256);
+            h.Property(x => x.AcknowledgedByName).HasMaxLength(256);
+            h.HasIndex(x => new { x.AdmissionId, x.ShiftDate, x.Shift });
+            h.HasOne(x => x.Admission).WithMany().HasForeignKey(x => x.AdmissionId).OnDelete(DeleteBehavior.Restrict);
+            h.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null ||
+                Set<HrmsH.Domain.Inpatient.Admission>().Any(a => a.Id == x.AdmissionId &&
+                    Set<Patient>().Any(p => p.Id == a.PatientId && p.HospitalId == HospitalScope))));
+        });
 
         // Insurers are shared (HospitalId null) or belong to one hospital; policies and claims follow the patient.
         builder.Entity<HrmsH.Domain.Insurance.Insurer>().HasQueryFilter(i =>
