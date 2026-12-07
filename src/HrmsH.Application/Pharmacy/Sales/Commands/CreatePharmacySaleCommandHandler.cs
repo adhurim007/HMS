@@ -1,4 +1,5 @@
 using HrmsH.Application.Common.Interfaces;
+using HrmsH.Application.Common.Localization;
 using HrmsH.Application.Abstractions;
 using HrmsH.Application.Billing.Invoices.Dtos;
 using HrmsH.Application.Common.Exceptions;
@@ -57,6 +58,18 @@ public sealed class CreatePharmacySaleCommandHandler
         {
             if (!products.ContainsKey(pid))
                 throw new NotFoundException($"Product not found: {pid}.");
+        }
+
+        // Over the counter only: a prescription that was already issued is still dispensed.
+        if (!request.SafetyChecked)
+        {
+            foreach (var product in products.Values)
+            {
+                if (!product.IsActive)
+                    throw new InvalidOperationException(Tr.F("'{0}' is no longer sold.", product.Name));
+                if (product.DefaultSalePrice is null)
+                    throw new InvalidOperationException(Tr.F("'{0}' has no sale price; set it under products before selling.", product.Name));
+            }
         }
 
         // Selling to a patient: the same allergy and interaction check as dispensing a prescription.

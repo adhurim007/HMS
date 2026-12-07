@@ -1013,5 +1013,7 @@
   "At the laboratory the patient pays with cash, card or POS; bank transfers are recorded in billing.": "Në laborator pacienti paguan me para të gatshme, kartelë ose POS; transferet bankare regjistrohen te faturimi.",
   "Installments are possible only on an issued invoice.": "Këstet bëhen vetëm për një faturë të lëshuar.",
   "A discount on this invoice is waiting for approval; decide it before making installments.": "Një zbritje për këtë faturë pret aprovim; vendosni për të para se të bëni këste.",
-  "A plan can have at most 60 installments.": "Një plan mund të ketë së shumti 60 këste."
+  "A plan can have at most 60 installments.": "Një plan mund të ketë së shumti 60 këste.",
+  "'{0}' is no longer sold.": "'{0}' nuk shitet më.",
+  "'{0}' has no sale price; set it under products before selling.": "'{0}' nuk ka çmim shitjeje; caktojeni te produktet para se ta shisni."
 }

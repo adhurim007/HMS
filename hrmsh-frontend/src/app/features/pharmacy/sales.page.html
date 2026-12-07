@@ -1,146 +1,198 @@
-<div class="row mb-3">
-  <div class="col-12 d-flex justify-content-between align-items-center">
-    <h4 class="mb-0">{{ 'ui.pharmacyManualSales' | t }}</h4>
+<hms-page-header [title]="'ui.pharmacyManualSales' | t">
+  <div class="hms-seg">
+    <button type="button" class="text-nowrap" [class.is-active]="tab() === 'sell'" (click)="show('sell')"><i class="ri-shopping-cart-2-line" aria-hidden="true"></i>{{ 'psale.tabSell' | t }}</button>
+    <button type="button" class="text-nowrap" [class.is-active]="tab() === 'list'" (click)="show('list')"><i class="ri-file-list-3-line" aria-hidden="true"></i>{{ 'psale.tabList' | t }}</button>
   </div>
-</div>
+</hms-page-header>
 
-<div class="card mb-3">
-  <div class="card-body">
-    <div class="row g-3 align-items-end">
-      <div class="col-md-4">
-        <label class="form-label">{{ 'ui.patientMrn' | t }}</label>
-        <input
-          type="text"
-          class="form-control"
-          [(ngModel)]="patientMrn"
-          [placeholder]="'ui.enterMrn' | t"
-        />
+@if (tab() === 'sell') {
+  @if (sold(); as inv) {
+    <div class="sale-done">
+      <div class="alert alert-success d-flex flex-wrap align-items-center gap-2">
+        <i class="ri-checkbox-circle-line fs-20" aria-hidden="true"></i>
+        <span class="flex-grow-1">{{ 'ui.invoiceCreated' | t }}: <strong>{{ inv.invoiceNumber }}</strong> · {{ patient()?.fullName }} · <strong class="hms-num">{{ inv.totalAmount | number: '1.2-2' }} €</strong></span>
+        <button type="button" class="btn btn-success" (click)="newSale()"><i class="ri-add-line me-1" aria-hidden="true"></i>{{ 'psale.newSale' | t }}</button>
       </div>
-      <div class="col-md-2">
-        <button
-          type="button"
-          class="btn btn-primary btn-sm w-100"
-          (click)="loadPatient()"
-          [disabled]="patientLoading"
-        >
-          {{ patientLoading ? ('ui.loading' | t) : ('ui.loadPatient' | t) }}
-        </button>
-      </div>
-      <div class="col-md-6">
-        <div *ngIf="patient" class="text-muted">
-          <div><strong>{{ patient.fullName }}</strong> (ID: {{ patient.id }})</div>
-          <div *ngIf="patient.dateOfBirth">{{ 'ui.dob' | t }}: {{ patient.dateOfBirth }}</div>
+      <app-invoice-payments [invoiceId]="inv.id" />
+    </div>
+  } @else {
+    <div class="sale">
+      <section class="card hms-list-card mb-0">
+        <div class="sale-find">
+          <div>
+            <label class="form-label" for="sale-search">{{ 'psale.findProduct' | t }}</label>
+            <input id="sale-search" type="search" class="form-control" autocomplete="off" [placeholder]="'psale.findProductPh' | t" [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+          </div>
+          <div>
+            <span class="form-label d-block">{{ 'barcode.scanToAdd' | t }}</span>
+            <hms-barcode-scan (scanned)="onScan($event)" />
+          </div>
         </div>
-        <div *ngIf="!patient && !patientLoading" class="text-muted">
-          {{ 'ui.enterPatientMrnToLoadPatientDetails' | t }}
+
+        <ul class="sale-products" [class.opacity-50]="productsLoading()">
+          @for (p of products(); track p.id) {
+            <li>
+              <button type="button" class="sale-product" [disabled]="!canAdd(p)" (click)="add(p)">
+                <span class="sale-product-name">{{ p.name }}<span class="hms-sub d-block">{{ p.code }}</span></span>
+                <span class="sale-product-stock">
+                  @if (p.stock <= 0) {
+                    <hms-status-badge tone="danger">{{ 'psale.outOfStock' | t }}</hms-status-badge>
+                  } @else {
+                    <span class="hms-sub">{{ 'psale.inStock' | t }} {{ p.stock }} {{ p.unit }}</span>
+                  }
+                </span>
+                <span class="sale-product-price hms-num">
+                  @if (p.price != null) { {{ p.price | number: '1.2-2' }} € } @else { <span class="hms-sub">{{ 'psale.noPrice' | t }}</span> }
+                </span>
+                <i class="ri-add-circle-line sale-product-add" aria-hidden="true"></i>
+              </button>
+            </li>
+          } @empty {
+            <li>
+              @if (productsLoading()) {
+                <p class="text-center text-muted py-5 mb-0">{{ 'ui.loading' | t }}</p>
+              } @else {
+                <hms-empty-state icon="ri-capsule-line" [title]="'psale.noProducts' | t" />
+              }
+            </li>
+          }
+        </ul>
+        @if (productsTotal() > products().length) {
+          <div class="hms-foot"><span class="hms-sub">{{ 'psale.moreProducts' | t: { shown: products().length, total: productsTotal() } }}</span></div>
+        }
+      </section>
+
+      <section class="card sale-cart mb-0">
+        <div class="card-body">
+          <div class="mb-3">
+            <span class="form-label d-block">{{ 'ui.patient' | t }}</span>
+            @if (patient(); as p) {
+              <div class="sale-patient">
+                <hms-avatar [name]="p.fullName" />
+                <span class="flex-grow-1"><strong>{{ p.fullName }}</strong><span class="hms-sub d-block">{{ p.medicalRecordNumber }}</span></span>
+                <button type="button" class="btn btn-light border btn-sm" (click)="changePatient()">{{ 'psale.change' | t }}</button>
+              </div>
+            } @else {
+              <app-patient-picker [placeholder]="'ui.searchByPatientNameOrPersonalNumber' | t" [text]="pickerText()" (textChange)="pickerText.set($event)" (picked)="onPatient($event)" (cleared)="onPatientCleared()" />
+            }
+          </div>
+
+          @for (l of cart(); track l.product.id) {
+            <div class="sale-line">
+              <div class="sale-line-head">
+                <span class="flex-grow-1 fw-semibold">{{ l.product.name }}<span class="hms-sub d-block fw-normal hms-num">{{ l.product.price | number: '1.2-2' }} €</span></span>
+                <button type="button" class="hms-act hms-act--danger" [title]="'ui.remove' | t" [attr.aria-label]="('ui.remove' | t) + ' ' + l.product.name" (click)="remove(l.product.id)"><i class="ri-delete-bin-line" aria-hidden="true"></i></button>
+              </div>
+              <div class="sale-line-foot">
+                <div class="input-group sale-qty">
+                  <button type="button" class="btn btn-light border" [attr.aria-label]="'psale.less' | t" [disabled]="l.quantity <= 1" (click)="setQuantity(l.product.id, l.quantity - 1)"><i class="ri-subtract-line" aria-hidden="true"></i></button>
+                  <input type="number" class="form-control text-center hms-num" min="1" step="1" [max]="l.product.stock" [class.is-invalid]="l.quantity > l.product.stock || l.quantity < 1"
+                         [attr.aria-label]="('ui.quantity' | t) + ' ' + l.product.name" [ngModel]="l.quantity" (ngModelChange)="setQuantity(l.product.id, $event)" />
+                  <button type="button" class="btn btn-light border" [attr.aria-label]="'psale.more' | t" [disabled]="l.quantity >= l.product.stock" (click)="setQuantity(l.product.id, l.quantity + 1)"><i class="ri-add-line" aria-hidden="true"></i></button>
+                </div>
+                <strong class="hms-num">{{ l.quantity * (l.product.price ?? 0) | number: '1.2-2' }} €</strong>
+              </div>
+              @if (l.quantity > l.product.stock) {
+                <div class="small text-danger">{{ 'psale.onlyInStock' | t: { n: l.product.stock } }}</div>
+              }
+            </div>
+          } @empty {
+            <p class="sale-empty">{{ 'psale.emptyCart' | t }}</p>
+          }
+
+          @if (cart().length) {
+            <app-allergy-warnings [conflicts]="conflicts()" [interactions]="interactions()" />
+            @if (needsReason()) {
+              <div class="mb-3">
+                <label class="form-label fw-semibold text-danger" for="sale-safety-reason">{{ 'safety.saleReason' | t }} *</label>
+                <textarea id="sale-safety-reason" rows="2" class="form-control border-danger" maxlength="500" [ngModel]="safetyReason()" (ngModelChange)="safetyReason.set($event)" [placeholder]="'safety.dispenseReasonPh' | t"></textarea>
+              </div>
+            }
+          }
+
+          <div class="sale-total">
+            <span>{{ 'ui.total' | t }}</span>
+            <strong class="hms-num">{{ total() | number: '1.2-2' }} €</strong>
+          </div>
+          @if (error()) {
+            <div class="alert alert-danger py-2" role="alert">{{ error() }}</div>
+          }
+          <button type="button" class="btn btn-primary w-100" [disabled]="submitting() || !!missing()" (click)="submit()">{{ (submitting() ? 'ui.processing' : 'psale.sell') | t }}</button>
+          @if (missing(); as m) {
+            <p class="hms-sub text-center mt-2 mb-0">{{ m | t }}</p>
+          }
         </div>
+      </section>
+    </div>
+  }
+} @else {
+  <div class="card hms-list-card">
+    <div class="hms-filters">
+      <div class="hms-search">
+        <label class="hms-sub mb-1" for="sales-search">{{ 'ui.search' | t }}</label>
+        <input id="sales-search" type="search" class="form-control" [placeholder]="'psale.listSearchPh' | t" [ngModel]="listSearch()" (ngModelChange)="onListSearch($event)" />
+      </div>
+      @if (filter() === 'range') {
+        <label>{{ 'ui.from' | t }}<input type="date" class="form-control" [ngModel]="from()" (ngModelChange)="from.set($event); reloadSales()" /></label>
+        <label>{{ 'ui.to' | t }}<input type="date" class="form-control" [ngModel]="to()" (ngModelChange)="to.set($event); reloadSales()" /></label>
+      }
+      <div class="hms-chips">
+        <button type="button" class="hms-chip" [class.is-active]="filter() === 'today'" (click)="setFilter('today')">{{ 'psale.today' | t }}</button>
+        <button type="button" class="hms-chip" [class.is-active]="filter() === 'unpaid'" (click)="setFilter('unpaid')">{{ 'psale.unpaid' | t }}</button>
+        <button type="button" class="hms-chip" [class.is-active]="filter() === 'range'" (click)="setFilter('range')">{{ 'psale.range' | t }}</button>
       </div>
     </div>
+
+    @if (salesError()) {
+      <div class="alert alert-danger m-3">{{ salesError() }}</div>
+    }
+    @if (sales(); as s) {
+      @if (!s.items.length) {
+        <hms-empty-state icon="ri-shopping-bag-3-line" [title]="(filter() === 'unpaid' ? 'psale.noneUnpaid' : 'psale.noneFound') | t" />
+      } @else {
+        <div class="table-responsive">
+          <table class="table align-middle table-hover" [class.opacity-50]="salesLoading()">
+            <thead><tr>
+              <th>{{ 'ui.patient' | t }}</th><th>{{ 'ui.invoice' | t }}</th><th>{{ 'psale.medicines' | t }}</th><th class="text-end">{{ 'ui.total' | t }}</th><th class="text-end">{{ 'ui.remaining' | t }}</th><th>{{ 'ui.status' | t }}</th><th><span class="visually-hidden">{{ 'ui.actions' | t }}</span></th>
+            </tr></thead>
+            <tbody>
+              @for (row of s.items; track row.id) {
+                <tr class="is-clickable" (click)="opened.set(row)">
+                  <td><div class="hms-person"><hms-avatar [name]="row.patientName" /><span class="hms-person-name">{{ row.patientName }}<span class="hms-sub d-block">{{ row.medicalRecordNumber }}</span></span></div></td>
+                  <td>{{ row.invoiceNumber }}<div class="hms-sub">{{ row.invoiceDate | date: 'dd.MM.yyyy HH:mm' }}</div></td>
+                  <td><span class="sale-summary" [title]="summary(row)">{{ summary(row) }}</span></td>
+                  <td class="text-end hms-num fw-semibold">{{ row.totalAmount | number: '1.2-2' }} €</td>
+                  <td class="text-end hms-num" [class.text-danger]="row.outstanding > 0">{{ row.outstanding | number: '1.2-2' }} €</td>
+                  <td><hms-status-badge [tone]="invTone(row.status)" dot>{{ invKey(row.status) | t }}</hms-status-badge></td>
+                  <td class="text-end"><button type="button" class="hms-act" [attr.aria-label]="('ui.view' | t) + ' ' + row.invoiceNumber" (click)="opened.set(row); $event.stopPropagation()"><i class="ri-arrow-right-s-line" aria-hidden="true"></i></button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="hms-foot">
+          <span class="hms-sub">{{ 'common.rangeOf' | t: { from: (page() - 1) * pageSize + 1, to: (page() - 1) * pageSize + s.items.length, total: s.totalCount } }}</span>
+          <span class="hms-num">{{ 'ui.total' | t }}: <strong>{{ s.soldTotal | number: '1.2-2' }} €</strong> · {{ 'ui.remaining' | t }}: <strong [class.text-danger]="s.outstandingTotal > 0">{{ s.outstandingTotal | number: '1.2-2' }} €</strong></span>
+          <div class="hms-pager-buttons">
+            <button type="button" class="hms-pager-btn" [disabled]="page() <= 1" (click)="turnPage(-1)" [attr.aria-label]="'common.previous' | t"><i class="ri-arrow-left-s-line" aria-hidden="true"></i></button>
+            <span class="hms-pager-btn d-grid" style="place-items: center">{{ page() }}</span>
+            <button type="button" class="hms-pager-btn" [disabled]="page() * pageSize >= s.totalCount" (click)="turnPage(1)" [attr.aria-label]="'common.next' | t"><i class="ri-arrow-right-s-line" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      }
+    } @else if (!salesError()) {
+      <p class="text-center text-muted py-5 mb-0">{{ 'ui.loading' | t }}</p>
+    }
   </div>
-</div>
 
-<div class="card mb-3">
-  <div class="card-header">
-    <h5 class="card-title mb-0">{{ 'ui.addProducts' | t }}</h5>
-  </div>
-  <div class="card-body">
-    <div class="mb-3" style="max-width: 28rem">
-      <label class="form-label">{{ 'barcode.scanToAdd' | t }}</label>
-      <hms-barcode-scan (scanned)="onScan($event)" />
-    </div>
-    <div class="row g-3 align-items-end">
-      <div class="col-md-6">
-        <label class="form-label">{{ 'ui.product' | t }}</label>
-        <select
-          class="form-select"
-          [(ngModel)]="draftProductId"
-          [attr.aria-label]="'ui.product' | t"
-        >
-          <option [ngValue]="null">{{ 'ui.selectProduct' | t }}</option>
-          <option *ngFor="let p of products" [ngValue]="p.id">
-            {{ p.code }} - {{ p.name }}
-          </option>
-        </select>
-      </div>
-      <div class="col-md-3">
-        <label class="form-label">{{ 'ui.quantity' | t }}</label>
-        <input
-          type="number"
-          class="form-control"
-          [(ngModel)]="draftQuantity"
-          min="1"
-        />
-      </div>
-      <div class="col-md-3 d-grid">
-        <button
-          type="button"
-          class="btn btn-primary btn-sm"
-          (click)="addLine()"
-        >
-          {{ 'ui.addLine' | t }}
-        </button>
-      </div>
-    </div>
-
-    <div class="mt-3" *ngIf="lines.length > 0">
-      <div class="table-responsive">
-        <table class="table table-sm align-middle table-hover mb-0">
-          <thead class="table-light">
-            <tr>
-              <th>{{ 'ui.product' | t }}</th>
-              <th class="text-end">{{ 'ui.qty' | t }}</th>
-              <th class="text-end">{{ 'ui.actions' | t }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let l of lines; let idx = index">
-              <td>{{ getProductName(l.productId) }}</td>
-              <td class="text-end">{{ l.quantity }}</td>
-              <td class="text-end">
-                <button
-                  type="button"
-                  class="btn btn-soft-danger btn-sm"
-                  (click)="removeLine(idx)"
-                >
-                  {{ 'ui.remove' | t }}
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="mt-3" *ngIf="lines.length > 0">
-      <app-allergy-warnings [conflicts]="allergyConflicts" [interactions]="interactions" />
-      <div *ngIf="needsSafetyReason">
-        <label class="form-label fw-semibold text-danger" for="sale-safety-reason">{{ 'safety.saleReason' | t }} *</label>
-        <textarea id="sale-safety-reason" rows="2" class="form-control border-danger" maxlength="500" [(ngModel)]="safetyReason"
-                  [placeholder]="'safety.dispenseReasonPh' | t"></textarea>
-      </div>
-    </div>
-
-    <div *ngIf="error" class="alert alert-danger mt-3">
-      {{ error }}
-    </div>
-
-    <div class="mt-3 d-flex justify-content-end">
-      <button
-        type="button"
-        class="btn btn-success btn-sm"
-        [disabled]="submitting || patientId == null || lines.length === 0"
-        (click)="submit()"
-      >
-        {{ submitting ? ('ui.processing' | t) : ('ui.sellCreateInvoice' | t) }}
-      </button>
-    </div>
-
-    <div *ngIf="createdInvoice" class="alert alert-success mt-3">
-      {{ 'ui.invoiceCreated' | t }}: <strong>{{ createdInvoice.invoiceNumber }}</strong> -
-      {{ 'ui.total' | t }}: {{ createdInvoice.totalAmount | number: '1.2-2' }} €
-    </div>
-  </div>
-</div>
-
-<app-invoice-payments *ngIf="createdInvoice" [invoiceId]="createdInvoice.id" />
-
+  <hms-drawer [open]="!!opened()" size="wide" [title]="(opened()?.invoiceNumber ?? '') + ' · ' + (opened()?.patientName ?? '')" (closed)="opened.set(null)">
+    @if (opened(); as row) {
+      <ul class="list-unstyled mb-3">
+        @for (l of row.lines; track $index) {
+          <li class="d-flex justify-content-between border-bottom py-2"><span>{{ l.name }}</span><span class="hms-num">× {{ l.quantity }}</span></li>
+        }
+      </ul>
+      <app-invoice-payments [invoiceId]="row.id" (changed)="loadSales()" />
+    }
+  </hms-drawer>
+}

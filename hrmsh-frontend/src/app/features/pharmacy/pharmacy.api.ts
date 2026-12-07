@@ -103,6 +103,28 @@ export interface PharmacyPurchaseInvoiceDto {
 // Keep consistent naming with existing billing invoices.
 export type InvoiceStatus = 'Draft' | 'Unpaid' | 'PartiallyPaid' | 'Paid' | 'Cancelled' | number;
 
+export interface PharmacySaleRow {
+  id: number;
+  invoiceNumber: string;
+  invoiceDate: string;
+  patientId: number;
+  patientName: string;
+  medicalRecordNumber: string;
+  lines: { name: string; quantity: number }[];
+  totalAmount: number;
+  paidAmount: number;
+  outstanding: number;
+  status: InvoiceStatus;
+}
+
+/** A page of the pharmacy's sales; the totals cover every sale that matches the filter. */
+export interface PharmacySales {
+  items: PharmacySaleRow[];
+  totalCount: number;
+  soldTotal: number;
+  outstandingTotal: number;
+}
+
 export interface PagedApiResponse<T> {
   success: boolean;
   items: T[];

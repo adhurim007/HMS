@@ -12,6 +12,7 @@ import {
   StockMovementDto,
   StockMovementType,
   PagedApiResponse,
+  PharmacySales,
 } from './pharmacy.api';
 import { InvoiceDto } from '../billing/billing.api';
 
@@ -194,6 +195,16 @@ export class PharmacyService {
       }>('PharmacySales/sell', payload)
       .pipe(map((x) => (x.data ?? x.Data)!));
   }
+
+  getPharmacySales(query: { from?: string | null; to?: string | null; unpaid?: boolean; search?: string; page: number; pageSize: number }): Observable<PharmacySales> {
+    const params: Record<string, string> = { page: String(query.page), pageSize: String(query.pageSize) };
+    if (query.from) params['from'] = query.from;
+    if (query.to) params['to'] = query.to;
+    if (query.unpaid) params['unpaid'] = 'true';
+    if (query.search) params['search'] = query.search;
+    return this.api.get<{ data: PharmacySales }>('PharmacySales', params).pipe(map((r) => r.data));
+  }
+
   /** Usable quantity of every product per facility of the hospital. */
   getStockByFacility(search?: string | null): Observable<FacilityStockDto> {
     const q: Record<string, string> = {};
