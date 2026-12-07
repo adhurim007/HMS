@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n/i18n.service';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
@@ -258,9 +259,9 @@ export class PortalService {
 }
 
 export const STATUS_LABEL: Record<string, { label: string; cls: string }> = {
-  Pending: { label: 'Awaiting confirmation', cls: 'bg-warning-subtle text-warning' },
-  Confirmed: { label: 'Confirmed', cls: 'bg-success-subtle text-success' },
-  Completed: { label: 'Completed', cls: 'bg-secondary-subtle text-secondary' },
-  Cancelled: { label: 'Cancelled', cls: 'bg-danger-subtle text-danger' },
-  NoShow: { label: 'Missed', cls: 'bg-danger-subtle text-danger' },
+  Pending: { label: tr('ui.awaitingConfirmation'), cls: 'bg-warning-subtle text-warning' },
+  Confirmed: { label: tr('ui.confirmed'), cls: 'bg-success-subtle text-success' },
+  Completed: { label: tr('ui.completed'), cls: 'bg-secondary-subtle text-secondary' },
+  Cancelled: { label: tr('ui.cancelled'), cls: 'bg-danger-subtle text-danger' },
+  NoShow: { label: tr('ui.missed'), cls: 'bg-danger-subtle text-danger' },
 };

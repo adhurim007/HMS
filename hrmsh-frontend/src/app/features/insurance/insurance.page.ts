@@ -7,6 +7,7 @@ import { Observable } from 'rxjs';
 import { CLAIM_STATUS_META, ClaimDto, ClaimStatus, InsurancePlanDto, InsuranceService, InsurerDto } from './insurance.api';
 import { AuthService } from '../../core/services/auth.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 type Dialog =
   | { kind: 'decide'; claim: ClaimDto }
@@ -21,7 +22,7 @@ type Dialog =
  */
 @Component({
     selector: 'app-insurance-page',
-    imports: [CommonModule, FormsModule, RouterLink],
+    imports: [CommonModule, FormsModule, RouterLink, TranslatePipe],
     templateUrl: './insurance.page.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [`.modal.d-block { background: transparent; } .claims td { vertical-align: middle; }`]

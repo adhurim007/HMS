@@ -2,9 +2,9 @@
   <div class="row mb-3">
     <div class="col-12 d-flex justify-content-between align-items-center">
       <div>
-        <h4 class="mb-0">Doctor daily revenue</h4>
+        <h4 class="mb-0">{{ 'ui.doctorDailyRevenue' | t }}</h4>
         <small class="text-muted" *ngIf="from && to && doctorId">
-          Period: {{ from }} – {{ to }}
+          {{ 'ui.period' | t }}: {{ from }} – {{ to }}
         </small>
       </div>
     </div>
@@ -16,14 +16,14 @@
         <div class="card-body">
           <div class="row g-2 align-items-end">
             <div class="col-md-4">
-              <label class="form-label">Doctor</label>
+              <label class="form-label">{{ 'ui.doctor' | t }}</label>
               <select
                 class="form-select"
                 [(ngModel)]="doctorId"
                 [disabled]="isDoctorView"
                 [ngModelOptions]="{ standalone: true }"
               >
-                <option [ngValue]="null" disabled>Select doctor...</option>
+                <option [ngValue]="null" disabled>{{ 'ui.selectDoctor' | t }}</option>
                 <option
                   *ngFor="let d of doctors"
                   [ngValue]="d.staffMemberId"
@@ -33,7 +33,7 @@
               </select>
             </div>
             <div class="col-md-3">
-              <label class="form-label">From</label>
+              <label class="form-label">{{ 'ui.from' | t }}</label>
               <input
                 type="date"
                 class="form-control"
@@ -42,7 +42,7 @@
               />
             </div>
             <div class="col-md-3">
-              <label class="form-label">To</label>
+              <label class="form-label">{{ 'ui.to' | t }}</label>
               <input
                 type="date"
                 class="form-control"
@@ -56,7 +56,7 @@
                 class="btn btn-primary w-100"
                 (click)="load()"
               >
-                Apply
+                {{ 'ui.apply' | t }}
               </button>
             </div>
           </div>
@@ -75,23 +75,23 @@
         <div class="card-body">
           <div *ngIf="loading" class="text-center py-4">
             <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Loading...</span>
+              <span class="visually-hidden">{{ 'ui.loading' | t }}</span>
             </div>
           </div>
 
           <div *ngIf="!loading && !rows.length" class="text-muted small">
-            No revenue found for this period.
+            {{ 'ui.noRevenueFoundForThisPeriod' | t }}
           </div>
 
           <div class="table-responsive" *ngIf="!loading && rows.length">
             <table class="table align-middle mb-0">
               <thead class="table-light">
                 <tr>
-                  <th>Date</th>
-                  <th class="text-end">Visits</th>
-                  <th class="text-end">Total</th>
-                  <th class="text-end">Doctor</th>
-                  <th class="text-end">Hospital</th>
+                  <th>{{ 'ui.date' | t }}</th>
+                  <th class="text-end">{{ 'ui.visits' | t }}</th>
+                  <th class="text-end">{{ 'ui.total' | t }}</th>
+                  <th class="text-end">{{ 'ui.doctor' | t }}</th>
+                  <th class="text-end">{{ 'ui.hospital2' | t }}</th>
                   <th></th>
                 </tr>
               </thead>

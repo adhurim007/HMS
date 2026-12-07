@@ -1,10 +1,12 @@
+import { storedLocale, tr } from '../../core/i18n/i18n.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, Input, OnChanges, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 interface TimelineEvent {
   type: 'visit' | 'appointment' | 'lab' | 'prescription' | 'invoice' | 'payment' | string;
@@ -30,50 +32,50 @@ interface PatientTimeline {
 }
 
 const TYPE_META: Record<string, { label: string; icon: string }> = {
-  visit: { label: 'Visits', icon: 'ri-stethoscope-line' },
-  appointment: { label: 'Appointments', icon: 'ri-calendar-event-line' },
-  lab: { label: 'Laboratory', icon: 'ri-test-tube-line' },
-  prescription: { label: 'Prescriptions', icon: 'ri-capsule-line' },
-  invoice: { label: 'Invoices', icon: 'ri-bill-line' },
-  payment: { label: 'Payments', icon: 'ri-money-euro-circle-line' },
+  visit: { label: tr('ui.visits'), icon: 'ri-stethoscope-line' },
+  appointment: { label: tr('ui.appointments'), icon: 'ri-calendar-event-line' },
+  lab: { label: tr('ui.laboratory'), icon: 'ri-test-tube-line' },
+  prescription: { label: tr('ui.prescriptions'), icon: 'ri-capsule-line' },
+  invoice: { label: tr('ui.invoices'), icon: 'ri-bill-line' },
+  payment: { label: tr('ui.payments'), icon: 'ri-money-euro-circle-line' },
 };
 
 /** Chronological patient history with type filters, grouped by month. */
 @Component({
     selector: 'app-patient-timeline',
-    imports: [CommonModule, RouterLink],
+    imports: [CommonModule, RouterLink, TranslatePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
     @if (loading()) {
-      <div class="text-muted py-4 text-center"><span class="spinner-border spinner-border-sm me-2"></span>Loading history…</div>
+      <div class="text-muted py-4 text-center"><span class="spinner-border spinner-border-sm me-2"></span>{{ 'ui.loadingHistory' | t }}</div>
     } @else if (error()) {
       <div class="alert alert-danger py-2">{{ error() }}</div>
     } @else {
     @if (data(); as d) {
       <!-- Alerts -->
       @if (d.allergies) {
-        <div class="alert alert-danger py-2 mb-2"><i class="ri-alert-line me-1"></i><strong>Allergies:</strong> {{ d.allergies }}</div>
+        <div class="alert alert-danger py-2 mb-2"><i class="ri-alert-line me-1"></i><strong>{{ 'ui.allergies' | t }}:</strong> {{ d.allergies }}</div>
       }
       <div class="d-flex flex-wrap gap-2 mb-3">
-        <span class="badge bg-light text-body fs-12">{{ d.visitCount }} visits</span>
+        <span class="badge bg-light text-body fs-12">{{ d.visitCount }} {{ 'ui.visitsLc' | t }}</span>
         @if (d.lastVisitAt) {
-          <span class="badge bg-light text-body fs-12">Last visit {{ d.lastVisitAt | date: 'dd.MM.yyyy' }}</span>
+          <span class="badge bg-light text-body fs-12">{{ 'ui.lastVisit' | t }} {{ d.lastVisitAt | date: 'dd.MM.yyyy' }}</span>
         }
         @if (d.abnormalLabResults > 0) {
-          <span class="badge bg-warning-subtle text-warning fs-12">{{ d.abnormalLabResults }} abnormal lab results</span>
+          <span class="badge bg-warning-subtle text-warning fs-12">{{ d.abnormalLabResults }} {{ 'ui.abnormalLabResultsLc' | t }}</span>
         }
         @if (d.outstandingBalance != null && d.outstandingBalance > 0) {
-          <span class="badge bg-danger-subtle text-danger fs-12">Balance due {{ d.outstandingBalance | number: '1.2-2' }} €</span>
+          <span class="badge bg-danger-subtle text-danger fs-12">{{ 'ui.balanceDue' | t }} {{ d.outstandingBalance | number: '1.2-2' }} €</span>
         }
         @if (d.chronicConditions) {
-          <span class="badge bg-info-subtle text-info fs-12">Chronic: {{ d.chronicConditions }}</span>
+          <span class="badge bg-info-subtle text-info fs-12">{{ 'ui.chronic' | t }}: {{ d.chronicConditions }}</span>
         }
       </div>
 
       <!-- Filters -->
       <div class="d-flex flex-wrap gap-1 mb-3">
         <button type="button" class="btn btn-sm" [class]="filter() === null ? 'btn-primary' : 'btn-light'" (click)="filter.set(null)">
-          All <span class="badge bg-white text-body ms-1">{{ d.events.length }}</span>
+          {{ 'ui.all' | t }} <span class="badge bg-white text-body ms-1">{{ d.events.length }}</span>
         </button>
         @for (t of types(); track t.type) {
           <button type="button" class="btn btn-sm" [class]="filter() === t.type ? 'btn-primary' : 'btn-light'" (click)="filter.set(t.type)">
@@ -104,7 +106,7 @@ const TYPE_META: Record<string, { label: string; icon: string }> = {
           }
         </ul>
       } @empty {
-        <p class="text-muted text-center py-4 mb-0">No history yet.</p>
+        <p class="text-muted text-center py-4 mb-0">{{ 'ui.noHistoryYet' | t }}</p>
       }
     }
     }
@@ -152,7 +154,7 @@ export class PatientTimelineComponent implements OnChanges {
       const d = new Date(e.at);
       const key = `${d.getFullYear()}-${d.getMonth()}`;
       if (!groups.has(key)) {
-        groups.set(key, { key, label: d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }), events: [] });
+        groups.set(key, { key, label: formatDate(d, 'LLLL y', storedLocale()), events: [] });
       }
       groups.get(key)!.events.push(e);
     }

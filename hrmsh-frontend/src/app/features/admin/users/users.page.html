@@ -1,16 +1,16 @@
 <div class="row">
   <div class="col-12">
     <div class="page-title-box d-sm-flex align-items-center justify-content-between">
-      <h4 class="mb-sm-0">Users</h4>
+      <h4 class="mb-sm-0">{{ 'ui.users' | t }}</h4>
       <div class="page-title-right d-flex align-items-center gap-3">
         <a *ngIf="canManagePermissions" routerLink="/admin/permissions" class="btn btn-sm btn-soft-primary">
           <i class="ri-shield-keyhole-line me-1"></i>{{ 'perm.title' | t }}
         </a>
         <ol class="breadcrumb m-0">
           <li class="breadcrumb-item">
-            <a routerLink="/dashboard" class="text-reset">Dashboard</a>
+            <a routerLink="/dashboard" class="text-reset">{{ 'ui.dashboard' | t }}</a>
           </li>
-          <li class="breadcrumb-item active">Users</li>
+          <li class="breadcrumb-item active">{{ 'ui.users' | t }}</li>
         </ol>
       </div>
     </div>
@@ -21,12 +21,12 @@
   <div class="col-lg-5">
     <div class="card">
       <div class="card-header">
-        <h5 class="card-title mb-0">Create New User</h5>
+        <h5 class="card-title mb-0">{{ 'ui.createNewUser' | t }}</h5>
       </div>
       <div class="card-body">
         <form [formGroup]="form" (ngSubmit)="submit()">
           <div class="mb-3">
-            <label for="email" class="form-label">Email</label>
+            <label for="email" class="form-label">{{ 'ui.email' | t }}</label>
             <input
               type="email"
               id="email"
@@ -38,57 +38,57 @@
             @if (form.get('email')?.invalid && form.get('email')?.touched) {
               <div class="invalid-feedback">
                 @if (form.get('email')?.errors?.['required']) {
-                  <span>Email is required</span>
+                  <span>{{ 'ui.emailIsRequired' | t }}</span>
                 }
                 @if (form.get('email')?.errors?.['email']) {
-                  <span>Email must be valid</span>
+                  <span>{{ 'ui.emailMustBeValid' | t }}</span>
                 }
               </div>
             }
           </div>
 
           <div class="mb-3">
-            <label for="password" class="form-label">Password</label>
+            <label for="password" class="form-label">{{ 'ui.password' | t }}</label>
             <input
               type="password"
               id="password"
               class="form-control"
-              placeholder="Enter password"
+              [placeholder]="'ui.enterPassword' | t"
               formControlName="password"
               [class.is-invalid]="form.get('password')?.invalid && form.get('password')?.touched"
             />
             @if (form.get('password')?.invalid && form.get('password')?.touched) {
-              <div class="invalid-feedback">Password is required</div>
+              <div class="invalid-feedback">{{ 'ui.passwordIsRequired' | t }}</div>
             }
           </div>
 
           <div class="mb-3">
-            <label for="role" class="form-label">Role</label>
+            <label for="role" class="form-label">{{ 'ui.role' | t }}</label>
             <select
               id="role"
               class="form-select"
               formControlName="role"
               [class.is-invalid]="form.get('role')?.invalid && form.get('role')?.touched"
             >
-              <option value="" disabled>Select role</option>
+              <option value="" disabled>{{ 'ui.selectRole' | t }}</option>
               <option *ngFor="let r of roles" [value]="r.name">
                 {{ r.name }}
               </option>
             </select>
             @if (form.get('role')?.invalid && form.get('role')?.touched) {
-              <div class="invalid-feedback">Role is required</div>
+              <div class="invalid-feedback">{{ 'ui.roleIsRequired' | t }}</div>
             }
           </div>
 
           <div class="mb-3" *ngIf="isSuperAdmin">
-            <label for="hospitalId" class="form-label">Hospital</label>
+            <label for="hospitalId" class="form-label">{{ 'ui.hospital2' | t }}</label>
             <select
               id="hospitalId"
               class="form-select"
               formControlName="hospitalId"
               (change)="onHospitalChanged()"
             >
-              <option [ngValue]="null">Select hospital</option>
+              <option [ngValue]="null">{{ 'ui.selectHospital' | t }}</option>
               <option *ngFor="let h of hospitals" [ngValue]="h.id">
                 {{ h.name }}
               </option>
@@ -96,9 +96,9 @@
           </div>
 
           <div class="mb-3">
-            <label for="facilityId" class="form-label">Facility (optional)</label>
+            <label for="facilityId" class="form-label">{{ 'ui.facilityOptional' | t }}</label>
             <select id="facilityId" class="form-select" formControlName="facilityId">
-              <option [ngValue]="null">All facilities</option>
+              <option [ngValue]="null">{{ 'ui.allFacilities2' | t }}</option>
               <option *ngFor="let f of facilityOptions" [ngValue]="f.id">
                 {{ f.name }}
               </option>
@@ -117,8 +117,8 @@
           }
 
           <button class="btn btn-primary" type="submit" [disabled]="saving">
-            <span *ngIf="!saving; else savingTpl">Create User</span>
-            <ng-template #savingTpl>Creating...</ng-template>
+            <span *ngIf="!saving; else savingTpl">{{ 'ui.createUser' | t }}</span>
+            <ng-template #savingTpl>{{ 'ui.creating' | t }}</ng-template>
           </button>
         </form>
       </div>
@@ -128,12 +128,12 @@
   <div class="col-lg-7">
     <div class="card">
       <div class="card-header d-flex align-items-center justify-content-between">
-        <h5 class="card-title mb-0">User accounts</h5>
+        <h5 class="card-title mb-0">{{ 'ui.userAccounts' | t }}</h5>
         <div class="d-flex gap-2">
           <input
             type="text"
             class="form-control form-control-sm w-auto"
-            placeholder="Search by email..."
+            [placeholder]="'ui.searchByEmail' | t"
             [(ngModel)]="userSearch"
             (ngModelChange)="onUserSearchChange()"
           />
@@ -145,23 +145,23 @@
             <thead class="table-light">
               <tr>
                 <th>Id</th>
-                <th>Email</th>
-                <th>Roles</th>
-                <th>Hospital</th>
-                <th>Facility</th>
-                <th class="text-end">Actions</th>
+                <th>{{ 'ui.email' | t }}</th>
+                <th>{{ 'ui.roles' | t }}</th>
+                <th>{{ 'ui.hospital2' | t }}</th>
+                <th>{{ 'ui.facility' | t }}</th>
+                <th class="text-end">{{ 'ui.actions' | t }}</th>
               </tr>
             </thead>
             <tbody>
               <tr *ngIf="loadingUsers">
                 <td colspan="6" class="text-center py-4">
                   <div class="spinner-border spinner-border-sm text-primary" role="status">
-                    <span class="visually-hidden">Loading...</span>
+                    <span class="visually-hidden">{{ 'ui.loading' | t }}</span>
                   </div>
                 </td>
               </tr>
               <tr *ngIf="!loadingUsers && users.length === 0">
-                <td colspan="6" class="text-center py-4 text-muted">No users found.</td>
+                <td colspan="6" class="text-center py-4 text-muted">{{ 'ui.noUsersFound' | t }}</td>
               </tr>
               <tr *ngFor="let u of users">
                 <td>{{ u.id }}</td>
@@ -174,7 +174,7 @@
                 <td>{{ u.facilityName || '-' }}</td>
                 <td class="text-end">
                   <button type="button" class="btn btn-soft-warning btn-sm" (click)="openResetModal(u)">
-                    Reset password
+                    {{ 'ui.resetPassword' | t }}
                   </button>
                 </td>
               </tr>
@@ -183,13 +183,13 @@
         </div>
         <div class="d-flex align-items-center justify-content-between mt-2">
           <span class="text-muted small">
-            {{ totalCount }} user(s)
+            {{ totalCount }} {{ 'ui.userSLc' | t }}
           </span>
           <div class="btn-group btn-group-sm" *ngIf="totalCount > 0">
             <button type="button" class="btn btn-soft-secondary" (click)="changeUserPage(-1)">
               <i class="ri-arrow-left-s-line"></i>
             </button>
-            <span class="btn btn-soft-secondary disabled">Page {{ userPageNumber }}</span>
+            <span class="btn btn-soft-secondary disabled">{{ 'ui.page' | t }} {{ userPageNumber }}</span>
             <button type="button" class="btn btn-soft-secondary" (click)="changeUserPage(1)">
               <i class="ri-arrow-right-s-line"></i>
             </button>
@@ -205,18 +205,18 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">Reset password</h5>
+        <h5 class="modal-title">{{ 'ui.resetPassword' | t }}</h5>
         <button type="button" class="btn-close" (click)="closeResetModal()"></button>
       </div>
       <div class="modal-body" *ngIf="resetUser">
-        <p class="text-muted mb-3">Set a new password for <strong>{{ resetUser.email }}</strong></p>
+        <p class="text-muted mb-3">{{ 'ui.setANewPasswordFor' | t }} <strong>{{ resetUser.email }}</strong></p>
         <div class="mb-3">
-          <label class="form-label">New password</label>
+          <label class="form-label">{{ 'ui.newPassword' | t }}</label>
           <input
             type="password"
             class="form-control"
             [(ngModel)]="resetPasswordValue"
-            placeholder="Enter new password"
+            [placeholder]="'ui.enterNewPassword' | t"
           />
         </div>
         <div class="alert alert-danger py-2 mb-0" *ngIf="resetPasswordError">
@@ -224,10 +224,10 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-soft-secondary" (click)="closeResetModal()">Cancel</button>
+        <button type="button" class="btn btn-soft-secondary" (click)="closeResetModal()">{{ 'ui.cancel' | t }}</button>
         <button type="button" class="btn btn-primary" (click)="submitResetPassword()" [disabled]="resetPasswordSaving || !(resetPasswordValue || '').trim()">
-          <span *ngIf="!resetPasswordSaving">Reset password</span>
-          <span *ngIf="resetPasswordSaving">Saving...</span>
+          <span *ngIf="!resetPasswordSaving">{{ 'ui.resetPassword' | t }}</span>
+          <span *ngIf="resetPasswordSaving">{{ 'ui.saving' | t }}</span>
         </button>
       </div>
     </div>

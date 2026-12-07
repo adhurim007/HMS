@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n/i18n.service';
 export enum QueueTicketStatus {
   Waiting = 0,
   Called = 1,
@@ -82,16 +83,16 @@ export interface ApiResponse<T> {
 }
 
 export const STATUS_META: Record<QueueTicketStatus, { label: string; css: string }> = {
-  [QueueTicketStatus.Waiting]: { label: 'Waiting', css: 'bg-warning-subtle text-warning' },
-  [QueueTicketStatus.Called]: { label: 'Called', css: 'bg-info text-white' },
-  [QueueTicketStatus.InService]: { label: 'In service', css: 'bg-primary text-white' },
-  [QueueTicketStatus.Completed]: { label: 'Completed', css: 'bg-success-subtle text-success' },
-  [QueueTicketStatus.NoShow]: { label: 'No-show', css: 'bg-dark-subtle text-body' },
-  [QueueTicketStatus.Cancelled]: { label: 'Cancelled', css: 'bg-danger-subtle text-danger' },
+  [QueueTicketStatus.Waiting]: { label: tr('ui.waiting'), css: 'bg-warning-subtle text-warning' },
+  [QueueTicketStatus.Called]: { label: tr('ui.called'), css: 'bg-info text-white' },
+  [QueueTicketStatus.InService]: { label: tr('ui.inService'), css: 'bg-primary text-white' },
+  [QueueTicketStatus.Completed]: { label: tr('ui.completed'), css: 'bg-success-subtle text-success' },
+  [QueueTicketStatus.NoShow]: { label: tr('ui.noShow'), css: 'bg-dark-subtle text-body' },
+  [QueueTicketStatus.Cancelled]: { label: tr('ui.cancelled'), css: 'bg-danger-subtle text-danger' },
 };
 
 export const PRIORITY_META: Record<QueuePriority, { label: string; css: string }> = {
-  [QueuePriority.Normal]: { label: 'Normal', css: 'bg-light text-body' },
-  [QueuePriority.Elderly]: { label: 'Elderly / disabled', css: 'bg-info-subtle text-info' },
-  [QueuePriority.Urgent]: { label: 'Urgent', css: 'bg-danger text-white' },
+  [QueuePriority.Normal]: { label: tr('ui.normal'), css: 'bg-light text-body' },
+  [QueuePriority.Elderly]: { label: tr('ui.elderlyDisabled'), css: 'bg-info-subtle text-info' },
+  [QueuePriority.Urgent]: { label: tr('ui.urgent'), css: 'bg-danger text-white' },
 };

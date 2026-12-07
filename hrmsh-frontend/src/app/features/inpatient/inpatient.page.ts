@@ -1,3 +1,5 @@
+import { PageHeaderComponent, StatCardComponent } from '../../shared/ui';
+import { tr } from '../../core/i18n/i18n.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -36,7 +38,7 @@ type Dialog =
  */
 @Component({
     selector: 'app-inpatient-page',
-    imports: [CommonModule, FormsModule, RouterLink, Icd10PickerComponent, TranslatePipe],
+    imports: [CommonModule, FormsModule, RouterLink, Icd10PickerComponent, TranslatePipe, PageHeaderComponent, StatCardComponent],
     templateUrl: './inpatient.page.html',
     styleUrl: './inpatient.page.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -52,10 +54,10 @@ export class InpatientPage implements OnInit {
   readonly Disposition = DischargeDisposition;
   readonly news2Meta = NEWS2_META;
   readonly dispositions = [
-    { value: DischargeDisposition.Home, label: 'Home' },
-    { value: DischargeDisposition.TransferredToOtherHospital, label: 'Transferred to another hospital' },
-    { value: DischargeDisposition.AgainstMedicalAdvice, label: 'Left against medical advice' },
-    { value: DischargeDisposition.Deceased, label: 'Deceased' },
+    { value: DischargeDisposition.Home, label: tr('ui.home') },
+    { value: DischargeDisposition.TransferredToOtherHospital, label: tr('ui.transferredToAnotherHospital') },
+    { value: DischargeDisposition.AgainstMedicalAdvice, label: tr('ui.leftAgainstMedicalAdvice') },
+    { value: DischargeDisposition.Deceased, label: tr('ui.deceased') },
   ];
 
   readonly board = signal<BedBoardDto | null>(null);
@@ -219,7 +221,7 @@ export class InpatientPage implements OnInit {
   discharge(): void {
     const d = this.dialog();
     if (d?.kind !== 'occupied' || !d.bed.occupant) return;
-    if (!confirm(`Discharge ${d.bed.occupant.patientName}?`)) return;
+    if (!confirm(tr('ui.dischargeName', { name: d.bed.occupant.patientName }))) return;
     this.run(
       this.service.discharge(d.bed.occupant.admissionId, this.dischargeDisposition, this.dischargeSummary || null, this.createStayInvoice, {
         dischargeDiagnosis: this.dischargeDiagnosis || null,

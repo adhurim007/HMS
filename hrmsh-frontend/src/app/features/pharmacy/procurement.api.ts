@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n/i18n.service';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -17,11 +18,11 @@ export enum PurchaseOrderAction {
 }
 
 export const PO_STATUS_META: Record<PurchaseOrderStatus, { label: string; css: string }> = {
-  [PurchaseOrderStatus.Draft]: { label: 'Draft', css: 'bg-light text-body' },
-  [PurchaseOrderStatus.Ordered]: { label: 'Ordered', css: 'bg-info-subtle text-info' },
-  [PurchaseOrderStatus.PartiallyReceived]: { label: 'Partially received', css: 'bg-warning-subtle text-warning' },
-  [PurchaseOrderStatus.Received]: { label: 'Received', css: 'bg-success-subtle text-success' },
-  [PurchaseOrderStatus.Cancelled]: { label: 'Cancelled', css: 'bg-danger-subtle text-danger' },
+  [PurchaseOrderStatus.Draft]: { label: tr('ui.draft'), css: 'bg-light text-body' },
+  [PurchaseOrderStatus.Ordered]: { label: tr('ui.ordered'), css: 'bg-info-subtle text-info' },
+  [PurchaseOrderStatus.PartiallyReceived]: { label: tr('ui.partiallyReceived'), css: 'bg-warning-subtle text-warning' },
+  [PurchaseOrderStatus.Received]: { label: tr('ui.received'), css: 'bg-success-subtle text-success' },
+  [PurchaseOrderStatus.Cancelled]: { label: tr('ui.cancelled'), css: 'bg-danger-subtle text-danger' },
 };
 
 export interface SupplierDto {

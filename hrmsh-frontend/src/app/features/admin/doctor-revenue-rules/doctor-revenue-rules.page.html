@@ -1,13 +1,13 @@
 <div class="container-fluid">
   <div class="row mb-3">
     <div class="col-12 d-flex justify-content-between align-items-center">
-      <h4 class="mb-0">Doctor revenue rules</h4>
+      <h4 class="mb-0">{{ 'ui.doctorRevenueRules' | t }}</h4>
       <button
         type="button"
         class="btn btn-primary btn-sm"
         (click)="startCreate()"
       >
-        New rule
+        {{ 'ui.newRule' | t }}
       </button>
     </div>
   </div>
@@ -26,31 +26,31 @@
         <div class="card-body">
           <div *ngIf="loading" class="text-center py-4">
             <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Loading...</span>
+              <span class="visually-hidden">{{ 'ui.loading' | t }}</span>
             </div>
           </div>
 
           <div *ngIf="!loading && !rules.length" class="text-muted small">
-            No rules defined yet.
+            {{ 'ui.noRulesDefinedYet' | t }}
           </div>
 
           <div class="table-responsive" *ngIf="!loading && rules.length">
             <table class="table table-sm align-middle mb-0">
               <thead class="table-light">
                 <tr>
-                  <th>Doctor</th>
-                  <th>Dept</th>
-                  <th>Visits/day</th>
-                  <th class="text-end">Doctor %</th>
-                  <th class="text-end">Hospital %</th>
-                  <th class="text-center">Active</th>
+                  <th>{{ 'ui.doctor' | t }}</th>
+                  <th>{{ 'ui.dept' | t }}</th>
+                  <th>{{ 'ui.visitsDay' | t }}</th>
+                  <th class="text-end">{{ 'ui.doctor2' | t }}</th>
+                  <th class="text-end">{{ 'ui.hospital' | t }}</th>
+                  <th class="text-center">{{ 'ui.active' | t }}</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody>
                 <tr *ngFor="let r of rules">
-                  <td>{{ r.doctorName || 'All doctors' }}</td>
-                  <td>{{ r.departmentName || 'All' }}</td>
+                  <td>{{ r.doctorName || ('ui.allDoctors' | t) }}</td>
+                  <td>{{ r.departmentName || ('ui.all' | t) }}</td>
                   <td>
                     {{ r.minVisitsPerDay }}
                     –
@@ -66,7 +66,7 @@
                         'bg-secondary-subtle text-secondary': !r.isActive
                       }"
                     >
-                      {{ r.isActive ? 'Yes' : 'No' }}
+                      {{ r.isActive ? ('ui.yes' | t) : ('ui.no' | t) }}
                     </span>
                   </td>
                   <td class="text-end">
@@ -75,7 +75,7 @@
                       class="btn btn-link btn-sm p-0"
                       (click)="startEdit(r)"
                     >
-                      Edit
+                      {{ 'ui.edit' | t }}
                     </button>
                   </td>
                 </tr>
@@ -90,17 +90,17 @@
       <div class="card">
         <div class="card-body">
           <h5 class="card-title mb-3">
-            {{ editing ? 'Edit rule' : 'New rule' }}
+            {{ editing ? ('ui.editRule' | t) : ('ui.newRule' | t) }}
           </h5>
 
           <div class="mb-3">
-            <label class="form-label">Doctor</label>
+            <label class="form-label">{{ 'ui.doctor' | t }}</label>
             <select
               class="form-select"
               [(ngModel)]="form.doctorId"
               [ngModelOptions]="{ standalone: true }"
             >
-              <option [ngValue]="null" disabled>Select doctor...</option>
+              <option [ngValue]="null" disabled>{{ 'ui.selectDoctor' | t }}</option>
               <option
                 *ngFor="let d of doctors"
                 [ngValue]="d.staffMemberId"
@@ -111,7 +111,7 @@
           </div>
 
           <div class="mb-3">
-            <label class="form-label">Min visits per day</label>
+            <label class="form-label">{{ 'ui.minVisitsPerDay' | t }}</label>
             <input
               type="number"
               class="form-control"
@@ -121,7 +121,7 @@
           </div>
 
           <div class="mb-3">
-            <label class="form-label">Max visits per day</label>
+            <label class="form-label">{{ 'ui.maxVisitsPerDay' | t }}</label>
             <input
               type="number"
               class="form-control"
@@ -129,13 +129,13 @@
               [ngModelOptions]="{ standalone: true }"
             />
             <div class="form-text">
-              Leave empty for no upper limit.
+              {{ 'ui.leaveEmptyForNoUpperLimit' | t }}
             </div>
           </div>
 
           <div class="row">
             <div class="col-md-6 mb-3">
-              <label class="form-label">Doctor share %</label>
+              <label class="form-label">{{ 'ui.doctorShare' | t }}</label>
               <input
                 type="number"
                 class="form-control"
@@ -145,7 +145,7 @@
               />
             </div>
             <div class="col-md-6 mb-3">
-              <label class="form-label">Hospital share %</label>
+              <label class="form-label">{{ 'ui.hospitalShare' | t }}</label>
               <input
                 type="number"
                 class="form-control"
@@ -165,7 +165,7 @@
               [ngModelOptions]="{ standalone: true }"
             />
             <label class="form-check-label" for="isActiveSwitch">
-              Active
+              {{ 'ui.active' | t }}
             </label>
           </div>
 
@@ -175,7 +175,7 @@
             (click)="submit()"
             [disabled]="saving"
           >
-            {{ saving ? 'Saving...' : 'Save rule' }}
+            {{ saving ? ('ui.saving' | t) : ('ui.saveRule' | t) }}
           </button>
         </div>
       </div>

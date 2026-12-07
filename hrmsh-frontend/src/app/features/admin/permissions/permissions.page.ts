@@ -46,12 +46,12 @@ interface Matrix {
   styles: [`
     .perm-table th, .perm-table td { text-align: center; vertical-align: middle; }
     .perm-table th:first-child, .perm-table td:first-child { text-align: left; }
-    .perm-module td { background: var(--bs-tertiary-bg); font-weight: 600; text-align: left !important; }
-    .perm-cell { width: 34px; height: 30px; border-radius: 6px; border: 1px solid var(--bs-border-color); background: var(--bs-body-bg);
+    .perm-module td { background: var(--vz-tertiary-bg); font-weight: 600; text-align: left !important; }
+    .perm-cell { width: 34px; height: 30px; border-radius: 6px; border: 1px solid var(--vz-border-color); background: var(--vz-body-bg);
       display: inline-flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; }
-    .perm-cell:hover:not(:disabled) { border-color: var(--bs-primary); }
-    .perm-cell.ov-allow { background: var(--bs-success-bg-subtle); border: 2px solid var(--bs-success); }
-    .perm-cell.ov-deny { background: var(--bs-danger-bg-subtle); border: 2px solid var(--bs-danger); }
+    .perm-cell:hover:not(:disabled) { border-color: var(--vz-primary); }
+    .perm-cell.ov-allow { background: var(--vz-success-bg-subtle); border: 2px solid var(--vz-success); }
+    .perm-cell.ov-deny { background: var(--vz-danger-bg-subtle); border: 2px solid var(--vz-danger); }
     .perm-cell:disabled { opacity: .6; cursor: not-allowed; }
     .legend .perm-cell { width: 26px; height: 22px; font-size: 13px; vertical-align: middle; margin-right: 4px; }
   `],

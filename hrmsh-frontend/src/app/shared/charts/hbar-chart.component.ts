@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input, computed, signal } from '@angular/core';
 import { ValueFormat, formatValue } from './chart-utils';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /**
  * Horizontal ranking bars (top-N lists). Every bar carries its value as a direct label,
@@ -7,7 +8,7 @@ import { ValueFormat, formatValue } from './chart-utils';
  */
 @Component({
   selector: 'hms-hbar-chart',
-  standalone: true,
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="list-unstyled mb-0" role="list" [attr.aria-label]="seriesName">
@@ -18,7 +19,7 @@ import { ValueFormat, formatValue } from './chart-utils';
           <span class="val">{{ r.text }}</span>
         </li>
       } @empty {
-        <li class="text-muted small py-3 text-center">No data for this period.</li>
+        <li class="text-muted small py-3 text-center">{{ 'ui.noDataForThisPeriod' | t }}</li>
       }
     </ul>
   `,

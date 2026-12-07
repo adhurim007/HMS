@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -5,6 +6,7 @@ import { ApiService } from '../../core/services/api.service';
 import { DoctorsService } from '../doctors/doctors.service';
 import { DoctorDto } from '../doctors/doctors.api';
 import { AuthService } from '../../core/services/auth.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 interface DoctorDailyRevenueRow {
   date: string;
@@ -16,7 +18,7 @@ interface DoctorDailyRevenueRow {
 
 @Component({
     selector: 'app-doctor-revenue-report',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, TranslatePipe],
     templateUrl: './doctor-revenue.page.html',
     styleUrl: './doctor-revenue.page.scss'
 })
@@ -108,7 +110,7 @@ export class DoctorRevenueReportPage implements OnInit {
 
   load(): void {
     if (!this.doctorId || !this.from || !this.to) {
-      this.error = 'Select doctor and period.';
+      this.error = tr('ui.selectDoctorAndPeriod');
       return;
     }
 

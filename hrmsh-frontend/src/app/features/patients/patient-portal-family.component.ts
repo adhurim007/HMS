@@ -32,7 +32,7 @@ interface FamilyLink {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, FormsModule, RouterLink, TranslatePipe],
   template: `
-<div class="border rounded p-2 mb-3">
+<div class="card"><div class="card-body">
   <div class="d-flex align-items-center mb-1">
     <h6 class="mb-0 flex-grow-1"><i class="ri-parent-line me-1" aria-hidden="true"></i>{{ 'portalFamily.title' | t }}</h6>
     @if (canManage() && !adding()) {
@@ -79,7 +79,7 @@ interface FamilyLink {
       </div>
     </div>
   }
-</div>
+</div></div>
   `,
 })
 export class PatientPortalFamilyComponent implements OnInit {

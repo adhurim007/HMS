@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 interface VisitsPerDoctorRowDto {
   doctorId: number;
@@ -11,7 +12,7 @@ interface VisitsPerDoctorRowDto {
 
 @Component({
     selector: 'app-visits-per-doctor-report',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, TranslatePipe],
     templateUrl: './visits-per-doctor.page.html',
     styleUrl: './visits-per-doctor.page.scss'
 })

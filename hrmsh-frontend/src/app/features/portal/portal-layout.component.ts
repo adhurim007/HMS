@@ -32,7 +32,7 @@ const NOTICE_ICON: Record<string, string> = {
     `,
   ],
   template: `
-    <nav class="portal-nav sticky-top" aria-label="Patient portal">
+    <nav class="portal-nav sticky-top" [attr.aria-label]="'ui.patientPortal' | t">
       <div class="container portal-main d-flex align-items-center py-2 gap-2 flex-wrap">
         <a routerLink="/portal" class="fw-bold fs-17 text-decoration-none brand me-3">
           <i class="ri-heart-pulse-line me-1" aria-hidden="true"></i>{{ 'portal.brand' | t }}

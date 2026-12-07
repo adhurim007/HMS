@@ -9,7 +9,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { apiErrorMessage } from '../../core/utils/api-error';
-import { FeedbackService } from '../../shared/ui';
+import { AvatarComponent, FeedbackService, StatusBadgeComponent } from '../../shared/ui';
 import { BillingService } from '../billing/billing.service';
 import { ServiceItemListDto } from '../billing/billing.api';
 import { PatientDocumentsComponent } from '../patients/patient-documents.component';
@@ -47,29 +47,27 @@ interface ServiceRow {
   imports: [
     CommonModule, FormsModule, ReactiveFormsModule, RouterLink, TranslatePipe, VisitSummaryFieldsComponent, VisitPediatricsFormComponent,
     VisitGynecologyFormComponent, VisitQuickFillComponent, VisitPrescriptionPage, VisitLabComponent, PatientVitalsComponent,
-    PatientDocumentsComponent, AppointmentBookingDrawerComponent,
+    PatientDocumentsComponent, AppointmentBookingDrawerComponent, AvatarComponent, StatusBadgeComponent,
   ],
-  styles: [`
-    .side h6 { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--bs-secondary-color); margin: 14px 0 4px; }
-    .side ul { list-style: none; margin: 0; padding: 0; font-size: 13px; }
-    .side li { padding: 3px 0; border-bottom: 1px dashed var(--bs-border-color); }
-    .side li:last-child { border-bottom: 0; }
-  `],
   template: `
 @if (loadError) { <div class="alert alert-danger">{{ loadError }}</div> }
 @if (visit; as v) {
-  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <div class="me-auto">
-      <h4 class="mb-0">
-        <a [routerLink]="['/patients', v.patientId, 'card']" class="text-body">{{ v.patientName }}</a>
-        <span class="badge ms-2 align-middle fs-12" [ngClass]="done ? 'bg-success-subtle text-success' : 'bg-info-subtle text-info'">{{ (done ? 'visit.status.completed' : 'visit.status.open') | t }}</span>
-      </h4>
-      <div class="text-muted small">
-        {{ v.visitDate | date: 'dd.MM.yyyy' }} @if (v.doctorName) { · {{ v.doctorName }} }
-        @if (summary?.medicalRecordNumber) { · {{ summary!.medicalRecordNumber }} }
-        @if (summary?.ageYears != null) { · {{ summary!.ageYears }} {{ 'summary.years' | t }} }
+  <header class="hms-banner">
+    <hms-avatar [name]="v.patientName" size="lg" />
+    <div class="hms-banner-main">
+      <h1 class="hms-banner-title">
+        <a [routerLink]="['/patients', v.patientId, 'card']">{{ v.patientName }}</a>
+        <hms-status-badge [tone]="done ? 'success' : 'info'" dot>{{ (done ? 'visit.status.completed' : 'visit.status.open') | t }}</hms-status-badge>
+      </h1>
+      <div class="hms-facts">
+        @if (summary?.ageYears != null) { <span><i class="ri-user-line"></i>{{ summary!.ageYears }} {{ 'summary.years' | t }}</span> }
+        @if (summary?.medicalRecordNumber) { <span><i class="ri-hashtag"></i>{{ summary!.medicalRecordNumber }}</span> }
+        <span><i class="ri-calendar-line"></i>{{ v.visitDate | date: 'dd.MM.yyyy' }}</span>
+        @if (v.doctorName) { <span><i class="ri-stethoscope-line"></i>{{ v.doctorName }}</span> }
+        @if (summary?.bloodGroup) { <span><i class="ri-drop-line"></i>{{ summary!.bloodGroup }}</span> }
       </div>
     </div>
+    <div class="hms-banner-actions">
     @if (editable) {
       <span class="small" role="status" [class.text-danger]="saveError" [class.text-muted]="!saveError">
         @if (saveError) { <i class="ri-error-warning-line me-1"></i>{{ saveError }} }
@@ -91,13 +89,19 @@ interface ServiceRow {
       }
     }
     <a class="btn btn-sm btn-light" [routerLink]="isDoctor ? '/my-day' : '/visits'">{{ (isDoctor ? 'visit.backMyDay' : 'visit.backList') | t }}</a>
-  </div>
+    </div>
+    @if (summary && (summary.allergies.length || summary.legacyAllergies)) {
+      <div class="hms-banner-alert"><i class="ri-alarm-warning-line"></i>{{ 'summary.allergies' | t }}:
+        @for (a of summary.allergies; track a.id) { <span class="badge bg-danger">{{ a.substance }}</span> }
+        {{ summary.legacyAllergies }}</div>
+    }
+  </header>
 
   <div class="row g-3">
     <div class="col-xl-8">
       <ul class="nav nav-tabs mb-3">
         @for (x of tabs; track x) {
-          <li class="nav-item"><button type="button" class="nav-link" [class.active]="tab === x" (click)="openTab(x)">{{ ('visit.tab.' + x) | t }}</button></li>
+          <li class="nav-item"><button type="button" class="nav-link" [class.active]="tab === x" (click)="openTab(x)"><i class="me-1" [class]="tabIcon[x]"></i>{{ ('visit.tab.' + x) | t }}</button></li>
         }
       </ul>
 
@@ -155,48 +159,46 @@ interface ServiceRow {
     </div>
 
     <div class="col-xl-4">
-      <div class="card side sticky-xl-top" style="top: 1rem"><div class="card-body pt-1">
+      <aside class="card sticky-xl-top" style="top: 84px; max-height: calc(100vh - 100px); overflow-y: auto">
         @if (summary; as s) {
-          <h6 class="text-danger"><i class="ri-alarm-warning-line me-1"></i>{{ 'summary.allergies' | t }}</h6>
-          @if (!s.allergies.length && !s.legacyAllergies) { <div class="small text-muted">{{ 'summary.noAllergies' | t }}</div> }
-          @for (a of s.allergies; track a.id) { <span class="badge bg-danger me-1 mb-1">{{ a.substance }}</span> }
-          @if (s.legacyAllergies) { <div class="small text-danger">{{ s.legacyAllergies }}</div> }
-          @if (s.chronicConditions) { <h6>{{ 'summary.chronic' | t }}</h6><div class="small">{{ s.chronicConditions }}</div> }
-
+          @if (!s.allergies.length && !s.legacyAllergies) { <div class="hms-side-block"><div class="hms-sub"><i class="ri-shield-check-line me-1"></i>{{ 'summary.noAllergies' | t }}</div></div> }
           @if (s.latestVitals; as x) {
-            <h6>{{ 'summary.vitals' | t }} · {{ x.recordedAt | date: 'dd.MM HH:mm' }}</h6>
-            <div class="d-flex flex-wrap gap-3 small">
-              @if (x.systolicBp) { <span>{{ 'summary.bp' | t }} <strong>{{ x.systolicBp }}/{{ x.diastolicBp }}</strong></span> }
-              @if (x.heartRate) { <span>{{ 'summary.hr' | t }} <strong>{{ x.heartRate }}</strong></span> }
-              @if (x.spO2) { <span>SpO₂ <strong>{{ x.spO2 }}%</strong></span> }
-              @if (x.temperature) { <span>{{ 'summary.temp' | t }} <strong>{{ x.temperature }}°</strong></span> }
-              @if (x.weightKg) { <span>{{ 'summary.weight' | t }} <strong>{{ x.weightKg }} kg</strong></span> }
+            <div class="hms-side-block">
+              <h2 class="hms-side-title"><i class="ri-heart-pulse-line"></i>{{ 'summary.vitals' | t }}<span class="hms-sub ms-auto">{{ x.recordedAt | date: 'dd.MM HH:mm' }}</span></h2>
+              <div class="hms-tiles">
+                @if (x.systolicBp) { <div class="hms-tile"><span>{{ 'summary.bp' | t }}</span><strong>{{ x.systolicBp }}/{{ x.diastolicBp }}</strong></div> }
+                @if (x.heartRate) { <div class="hms-tile"><span>{{ 'summary.hr' | t }}</span><strong>{{ x.heartRate }}</strong></div> }
+                @if (x.spO2) { <div class="hms-tile"><span>SpO₂</span><strong>{{ x.spO2 }}%</strong></div> }
+                @if (x.temperature) { <div class="hms-tile"><span>{{ 'summary.temp' | t }}</span><strong>{{ x.temperature }}°</strong></div> }
+                @if (x.weightKg) { <div class="hms-tile"><span>{{ 'summary.weight' | t }}</span><strong>{{ x.weightKg }} kg</strong></div> }
+              </div>
             </div>
           }
+          @if (s.chronicConditions) { <div class="hms-side-block"><h2 class="hms-side-title"><i class="ri-heart-2-line"></i>{{ 'summary.chronic' | t }}</h2><div class="small">{{ s.chronicConditions }}</div></div> }
           @if (s.medications.length) {
-            <h6>{{ 'summary.therapy' | t }}</h6>
-            <ul>@for (m of s.medications.slice(0, 6); track $index) { <li><strong>{{ m.medicine }}</strong> {{ m.dose }} {{ m.frequency }}</li> }</ul>
+            <div class="hms-side-block"><h2 class="hms-side-title"><i class="ri-capsule-line"></i>{{ 'summary.therapy' | t }}</h2>
+            <ul>@for (m of s.medications.slice(0, 6); track $index) { <li><strong>{{ m.medicine }}</strong><div class="hms-sub">{{ m.dose }} {{ m.frequency }}</div></li> }</ul></div>
           }
           @if (s.diagnoses.length) {
-            <h6>{{ 'summary.diagnoses' | t }}</h6>
-            <ul>@for (d of s.diagnoses.slice(0, 6); track $index) { <li>{{ d.code }} {{ d.text }}</li> }</ul>
-          }
-          @if (pastVisits.length) {
-            <h6>{{ 'summary.visits' | t }}</h6>
-            <ul>@for (p of pastVisits; track p.id) {
-              <li><a [routerLink]="['/visits', p.id]">{{ p.at | date: 'dd.MM.yyyy' }}</a> · {{ p.doctor }}<div class="text-muted">{{ p.diagnosisCode }} {{ p.diagnosis || p.chiefComplaint }}</div></li>
-            }</ul>
+            <div class="hms-side-block"><h2 class="hms-side-title"><i class="ri-file-list-3-line"></i>{{ 'summary.diagnoses' | t }}</h2>
+            <ul>@for (d of s.diagnoses.slice(0, 5); track $index) { <li>{{ d.text }} <span class="hms-sub">{{ d.code }}</span></li> }</ul></div>
           }
           @if (s.recentResults.length) {
-            <h6>{{ 'summary.results' | t }}</h6>
-            <ul>@for (r of s.recentResults.slice(0, 6); track $index) { <li [class.text-danger]="r.flag !== 'Normal' && r.flag !== 1">{{ r.test }}: <strong>{{ r.value }}</strong> {{ r.unit }}</li> }</ul>
+            <div class="hms-side-block"><h2 class="hms-side-title"><i class="ri-test-tube-line"></i>{{ 'summary.results' | t }}</h2>
+            <ul>@for (r of s.recentResults.slice(0, 6); track $index) { <li class="d-flex justify-content-between" [class.text-danger]="r.flag !== 'Normal' && r.flag !== 1"><span>{{ r.test }}</span><strong>{{ r.value }} {{ r.unit }}</strong></li> }</ul></div>
+          }
+          @if (pastVisits.length) {
+            <div class="hms-side-block"><h2 class="hms-side-title"><i class="ri-history-line"></i>{{ 'summary.visits' | t }}</h2>
+            <ul>@for (p of pastVisits; track p.id) {
+              <li><a [routerLink]="['/visits', p.id]">{{ p.at | date: 'dd.MM.yyyy' }}</a> · {{ p.doctor }}<div class="hms-sub">{{ p.diagnosis || p.chiefComplaint }}</div></li>
+            }</ul></div>
           }
           @if (s.upcomingAppointments.length) {
-            <h6>{{ 'summary.next' | t }}</h6>
-            <ul>@for (a of s.upcomingAppointments; track a.id) { <li>{{ a.start | date: 'dd.MM.yyyy HH:mm' }} · {{ a.doctor }}</li> }</ul>
+            <div class="hms-side-block"><h2 class="hms-side-title"><i class="ri-calendar-event-line"></i>{{ 'summary.next' | t }}</h2>
+            <ul>@for (a of s.upcomingAppointments; track a.id) { <li>{{ a.start | date: 'dd.MM.yyyy HH:mm' }}<div class="hms-sub">{{ a.doctor }}</div></li> }</ul></div>
           }
-        } @else if (summaryError) { <div class="small text-danger mt-2">{{ summaryError }}</div> }
-      </div></div>
+        } @else if (summaryError) { <div class="hms-side-block small text-danger">{{ summaryError }}</div> }
+      </aside>
     </div>
   </div>
 
@@ -205,6 +207,7 @@ interface ServiceRow {
 `,
 })
 export class VisitWorkspacePage implements OnInit {
+  readonly tabIcon: Record<string, string> = { notes: 'ri-stethoscope-line', prescription: 'ri-capsule-line', lab: 'ri-test-tube-line', vitals: 'ri-heart-pulse-line', documents: 'ri-file-text-line' };
   private readonly visits = inject(VisitsService);
   private readonly billing = inject(BillingService);
   private readonly api = inject(ApiService);

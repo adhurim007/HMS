@@ -3,13 +3,13 @@
     <div
       class="page-title-box d-sm-flex align-items-center justify-content-between"
     >
-      <h4 class="mb-sm-0">Service configuration</h4>
+      <h4 class="mb-sm-0">{{ 'ui.serviceConfiguration' | t }}</h4>
       <div class="page-title-right">
         <ol class="breadcrumb m-0">
           <li class="breadcrumb-item">
-            <a routerLink="/dashboard" class="text-reset">Dashboard</a>
+            <a routerLink="/dashboard" class="text-reset">{{ 'ui.dashboard' | t }}</a>
           </li>
-          <li class="breadcrumb-item active">Service configuration</li>
+          <li class="breadcrumb-item active">{{ 'ui.serviceConfiguration' | t }}</li>
         </ol>
       </div>
     </div>
@@ -26,7 +26,7 @@
           [class.active]="activeTab === 'department'"
           (click)="setTab('department')"
         >
-          By department
+          {{ 'ui.byDepartment' | t }}
         </button>
       </li>
       <li class="nav-item">
@@ -36,7 +36,7 @@
           [class.active]="activeTab === 'doctor'"
           (click)="setTab('doctor')"
         >
-          By doctor
+          {{ 'ui.byDoctor' | t }}
         </button>
       </li>
     </ul>
@@ -47,22 +47,22 @@
   <div class="col-lg-4">
     <div class="card">
       <div class="card-header">
-        <h5 class="card-title mb-0">Select department</h5>
+        <h5 class="card-title mb-0">{{ 'ui.selectDepartment' | t }}</h5>
       </div>
       <div class="card-body">
-        <label class="form-label">Department</label>
+        <label class="form-label">{{ 'ui.department' | t }}</label>
         <select
           class="form-select"
           [(ngModel)]="selectedDepartmentId"
           (change)="onDepartmentChange()"
         >
-          <option [ngValue]="null">Choose department...</option>
+          <option [ngValue]="null">{{ 'ui.chooseDepartment' | t }}</option>
           <option *ngFor="let d of departments" [ngValue]="d.id">
             {{ d.name }}
           </option>
         </select>
         <p class="text-muted mt-2 mb-0">
-          Assign services that are generally available for this department.
+          {{ 'ui.assignServicesThatAreGenerallyAvailableFor' | t }}
         </p>
       </div>
     </div>
@@ -71,25 +71,25 @@
   <div class="col-lg-8">
     <div class="card">
       <div class="card-header d-flex justify-content-between">
-        <h5 class="card-title mb-0">Services for department</h5>
+        <h5 class="card-title mb-0">{{ 'ui.servicesForDepartment' | t }}</h5>
         <button
           type="button"
           class="btn btn-primary btn-sm"
           (click)="saveDept()"
           [disabled]="!selectedDepartmentId || savingDept"
         >
-          <span *ngIf="!savingDept">Save</span>
-          <span *ngIf="savingDept">Saving...</span>
+          <span *ngIf="!savingDept">{{ 'ui.save' | t }}</span>
+          <span *ngIf="savingDept">{{ 'ui.saving' | t }}</span>
         </button>
       </div>
       <div class="card-body">
         <div *ngIf="!selectedDepartmentId" class="text-muted">
-          Choose a department to manage its services.
+          {{ 'ui.chooseADepartmentToManageItsServices' | t }}
         </div>
         <div *ngIf="selectedDepartmentId">
           <div *ngIf="loadingDept" class="text-center py-3">
             <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Loading...</span>
+              <span class="visually-hidden">{{ 'ui.loading' | t }}</span>
             </div>
           </div>
           <div class="table-responsive" *ngIf="!loadingDept">
@@ -97,9 +97,9 @@
               <thead class="table-light">
                 <tr>
                   <th style="width: 40px"></th>
-                  <th>Code</th>
-                  <th>Name</th>
-                  <th class="text-end">Price</th>
+                  <th>{{ 'ui.code' | t }}</th>
+                  <th>{{ 'ui.name' | t }}</th>
+                  <th class="text-end">{{ 'ui.price' | t }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -131,23 +131,22 @@
   <div class="col-lg-4">
     <div class="card">
       <div class="card-header">
-        <h5 class="card-title mb-0">Select doctor</h5>
+        <h5 class="card-title mb-0">{{ 'ui.selectDoctor2' | t }}</h5>
       </div>
       <div class="card-body">
-        <label class="form-label">Doctor</label>
+        <label class="form-label">{{ 'ui.doctor' | t }}</label>
         <select
           class="form-select"
           [(ngModel)]="selectedDoctorId"
           (change)="onDoctorChange()"
         >
-          <option [ngValue]="null">Choose doctor...</option>
+          <option [ngValue]="null">{{ 'ui.chooseDoctor' | t }}</option>
           <option *ngFor="let d of doctors" [ngValue]="d.staffMemberId">
             {{ d.fullName }}
           </option>
         </select>
         <p class="text-muted mt-2 mb-0">
-          Assign extra services specific to this doctor (in addition to
-          department services).
+          {{ 'ui.assignExtraServicesSpecificToThisDoctor' | t }}
         </p>
       </div>
     </div>
@@ -156,25 +155,25 @@
   <div class="col-lg-8">
     <div class="card">
       <div class="card-header d-flex justify-content-between">
-        <h5 class="card-title mb-0">Services for doctor</h5>
+        <h5 class="card-title mb-0">{{ 'ui.servicesForDoctor' | t }}</h5>
         <button
           type="button"
           class="btn btn-primary btn-sm"
           (click)="saveDoctor()"
           [disabled]="!selectedDoctorId || savingDoctor"
         >
-          <span *ngIf="!savingDoctor">Save</span>
-          <span *ngIf="savingDoctor">Saving...</span>
+          <span *ngIf="!savingDoctor">{{ 'ui.save' | t }}</span>
+          <span *ngIf="savingDoctor">{{ 'ui.saving' | t }}</span>
         </button>
       </div>
       <div class="card-body">
         <div *ngIf="!selectedDoctorId" class="text-muted">
-          Choose a doctor to manage their services.
+          {{ 'ui.chooseADoctorToManageTheirServices' | t }}
         </div>
         <div *ngIf="selectedDoctorId">
           <div *ngIf="loadingDoctor" class="text-center py-3">
             <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Loading...</span>
+              <span class="visually-hidden">{{ 'ui.loading' | t }}</span>
             </div>
           </div>
           <div class="table-responsive" *ngIf="!loadingDoctor">
@@ -182,9 +181,9 @@
               <thead class="table-light">
                 <tr>
                   <th style="width: 40px"></th>
-                  <th>Code</th>
-                  <th>Name</th>
-                  <th class="text-end">Price</th>
+                  <th>{{ 'ui.code' | t }}</th>
+                  <th>{{ 'ui.name' | t }}</th>
+                  <th class="text-end">{{ 'ui.price' | t }}</th>
                 </tr>
               </thead>
               <tbody>

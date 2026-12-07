@@ -1,13 +1,13 @@
 <div class="d-flex align-items-center justify-content-between mb-3">
   <div>
-    <h4 class="mb-0">Reports</h4>
-    <p class="text-muted mb-0 small">Choose a report, set the period and export it to Excel or PDF.</p>
+    <h4 class="mb-0">{{ 'ui.reports' | t }}</h4>
+    <p class="text-muted mb-0 small">{{ 'ui.chooseAReportSetThePeriodAnd' | t }}</p>
   </div>
 </div>
 
 <div class="alert alert-danger alert-dismissible" role="alert" *ngIf="error()">
   <i class="ri-error-warning-line me-1"></i>{{ error() }}
-  <button type="button" class="btn-close" aria-label="Close" (click)="error.set(null)"></button>
+  <button type="button" class="btn-close" [attr.aria-label]="'ui.close' | t" (click)="error.set(null)"></button>
 </div>
 
 <div class="row g-3">
@@ -15,7 +15,7 @@
   <div class="col-xl-3 col-lg-4">
     <div class="card h-100 mb-0">
       <div class="card-body p-2">
-        <div *ngIf="catalog().length === 0 && !error()" class="text-muted small p-3">No reports are available for your role.</div>
+        <div *ngIf="catalog().length === 0 && !error()" class="text-muted small p-3">{{ 'ui.noReportsAreAvailableForYourRole' | t }}</div>
         <ng-container *ngFor="let cat of categories()">
           <div class="text-uppercase text-muted fw-semibold small px-2 pt-2 pb-1">{{ cat.name }}</div>
           <div class="list-group list-group-flush mb-2">
@@ -46,41 +46,41 @@
         <div class="row g-2 align-items-end">
           <ng-container *ngIf="period() === 'Range'">
             <div class="col-md-auto">
-              <label class="form-label small mb-1">Period</label>
-              <div class="btn-group btn-group-sm d-flex flex-wrap" role="group" aria-label="Period presets">
-                <button type="button" class="btn" [ngClass]="preset === 'thisMonth' ? 'btn-primary' : 'btn-soft-primary'" (click)="onPreset('thisMonth')">This month</button>
-                <button type="button" class="btn" [ngClass]="preset === 'lastMonth' ? 'btn-primary' : 'btn-soft-primary'" (click)="onPreset('lastMonth')">Last month</button>
-                <button type="button" class="btn" [ngClass]="preset === 'last30' ? 'btn-primary' : 'btn-soft-primary'" (click)="onPreset('last30')">Last 30 days</button>
-                <button type="button" class="btn" [ngClass]="preset === 'thisYear' ? 'btn-primary' : 'btn-soft-primary'" (click)="onPreset('thisYear')">This year</button>
+              <label class="form-label small mb-1">{{ 'ui.period' | t }}</label>
+              <div class="btn-group btn-group-sm d-flex flex-wrap" role="group" [attr.aria-label]="'ui.periodPresets' | t">
+                <button type="button" class="btn" [ngClass]="preset === 'thisMonth' ? 'btn-primary' : 'btn-soft-primary'" (click)="onPreset('thisMonth')">{{ 'ui.thisMonth' | t }}</button>
+                <button type="button" class="btn" [ngClass]="preset === 'lastMonth' ? 'btn-primary' : 'btn-soft-primary'" (click)="onPreset('lastMonth')">{{ 'ui.lastMonth' | t }}</button>
+                <button type="button" class="btn" [ngClass]="preset === 'last30' ? 'btn-primary' : 'btn-soft-primary'" (click)="onPreset('last30')">{{ 'ui.last30Days' | t }}</button>
+                <button type="button" class="btn" [ngClass]="preset === 'thisYear' ? 'btn-primary' : 'btn-soft-primary'" (click)="onPreset('thisYear')">{{ 'ui.thisYear' | t }}</button>
               </div>
             </div>
             <div class="col-md-2 col-6">
-              <label class="form-label small mb-1" for="rc-from">From</label>
+              <label class="form-label small mb-1" for="rc-from">{{ 'ui.from' | t }}</label>
               <input id="rc-from" type="date" class="form-control form-control-sm" [(ngModel)]="from" (ngModelChange)="preset = 'custom'" [max]="to" />
             </div>
           </ng-container>
           <div class="col-md-2 col-6" *ngIf="period() !== 'None'">
-            <label class="form-label small mb-1" for="rc-to">{{ period() === 'AsOf' ? 'As of' : 'To' }}</label>
+            <label class="form-label small mb-1" for="rc-to">{{ period() === 'AsOf' ? ('ui.asOf' | t) : ('ui.to' | t) }}</label>
             <input id="rc-to" type="date" class="form-control form-control-sm" [(ngModel)]="to" (ngModelChange)="preset = 'custom'" [min]="period() === 'Range' ? from : ''" />
           </div>
           <div class="col-md-2 col-6" *ngIf="def.groupBy.length > 0">
-            <label class="form-label small mb-1" for="rc-group">Group</label>
+            <label class="form-label small mb-1" for="rc-group">{{ 'ui.group' | t }}</label>
             <select id="rc-group" class="form-select form-select-sm" [(ngModel)]="groupBy" (ngModelChange)="run()">
               <option *ngFor="let g of def.groupBy" [ngValue]="g.key">{{ g.label }}</option>
             </select>
           </div>
           <div class="col-md-auto col-6">
             <button type="button" class="btn btn-primary btn-sm" (click)="run()" [disabled]="loading()">
-              <i class="ri-refresh-line me-1"></i>{{ loading() ? 'Loading…' : 'Run' }}
+              <i class="ri-refresh-line me-1"></i>{{ loading() ? ('ui.loading2' | t) : ('ui.run' | t) }}
             </button>
           </div>
           <div class="col-md text-md-end">
-            <div class="btn-group btn-group-sm" role="group" aria-label="Export">
+            <div class="btn-group btn-group-sm" role="group" [attr.aria-label]="'ui.export' | t">
               <button type="button" class="btn btn-soft-success" (click)="export('xlsx')" [disabled]="!report() || exporting() !== null">
-                <i class="ri-file-excel-2-line me-1"></i>{{ exporting() === 'xlsx' ? 'Preparing…' : 'Excel' }}
+                <i class="ri-file-excel-2-line me-1"></i>{{ exporting() === 'xlsx' ? ('ui.preparing' | t) : 'Excel' }}
               </button>
               <button type="button" class="btn btn-soft-danger" (click)="export('pdf')" [disabled]="!report() || exporting() !== null">
-                <i class="ri-file-pdf-2-line me-1"></i>{{ exporting() === 'pdf' ? 'Preparing…' : 'PDF' }}
+                <i class="ri-file-pdf-2-line me-1"></i>{{ exporting() === 'pdf' ? ('ui.preparing' | t) : 'PDF' }}
               </button>
             </div>
           </div>
@@ -89,7 +89,7 @@
     </div>
 
     <div *ngIf="loading() && !report()" class="text-center py-5">
-      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading…</span></div>
+      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">{{ 'ui.loading2' | t }}</span></div>
     </div>
 
     <ng-container *ngIf="report() as r">
@@ -136,7 +136,7 @@
               </thead>
               <tbody>
                 <tr *ngIf="r.rows.length === 0">
-                  <td [attr.colspan]="r.columns.length" class="text-center text-muted py-4">{{ r.emptyMessage || 'No data for the selected period.' }}</td>
+                  <td [attr.colspan]="r.columns.length" class="text-center text-muted py-4">{{ r.emptyMessage || ('ui.noDataForTheSelectedPeriod' | t) }}</td>
                 </tr>
                 <tr *ngFor="let row of rows()">
                   <td *ngFor="let col of r.columns" [class.num]="isNumeric(col)">{{ format(col, row[col.key]) }}</td>
@@ -152,7 +152,7 @@
         </div>
       </div>
       <p class="text-muted small mt-2 mb-0" *ngIf="r.note"><i class="ri-information-line me-1"></i>{{ r.note }}</p>
-      <p class="text-muted small mt-1 mb-0">Generated {{ r.generatedAt | date: 'dd.MM.yyyy HH:mm' }}<span *ngIf="r.generatedBy"> by {{ r.generatedBy }}</span></p>
+      <p class="text-muted small mt-1 mb-0">{{ 'ui.generated' | t }} {{ r.generatedAt | date: 'dd.MM.yyyy HH:mm' }}<span *ngIf="r.generatedBy"> {{ 'ui.byLc' | t }} {{ r.generatedBy }}</span></p>
     </ng-container>
   </div>
 </div>

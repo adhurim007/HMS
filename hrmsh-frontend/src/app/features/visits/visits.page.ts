@@ -9,7 +9,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { PatientPickerComponent } from '../../shared/patient-picker.component';
-import { DrawerComponent, FeedbackService } from '../../shared/ui';
+import { AvatarComponent, DrawerComponent, EmptyStateComponent, FeedbackService, PageHeaderComponent, StatusBadgeComponent } from '../../shared/ui';
 import { DoctorsService } from '../doctors/doctors.service';
 import { DoctorDto } from '../doctors/doctors.api';
 import { PatientDto } from '../patients/patients.api';
@@ -20,7 +20,7 @@ import { VisitsService } from './visits.service';
 /** All visits with search and filters; a visit opens on its own screen (/visits/:id). */
 @Component({
   selector: 'app-visits-page',
-  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, PatientPickerComponent, DrawerComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, PatientPickerComponent, DrawerComponent, PageHeaderComponent, AvatarComponent, EmptyStateComponent, StatusBadgeComponent],
   templateUrl: './visits.page.html',
   styleUrl: './visits.page.scss',
 })
@@ -36,6 +36,11 @@ export class VisitsPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly Status = VisitStatus;
+  readonly statusChips: { key: string; value: VisitStatus | null }[] = [
+    { key: 'common.all', value: null },
+    { key: 'visit.status.open', value: VisitStatus.Open },
+    { key: 'visit.status.completed', value: VisitStatus.Completed },
+  ];
   visits: VisitListDto[] = [];
   totalCount = 0;
   page = 1;
@@ -157,6 +162,10 @@ export class VisitsPage implements OnInit {
         this.feedback.error(apiErrorMessage(e));
       },
     });
+  }
+
+  open(v: VisitListDto): void {
+    this.router.navigate(['/visits', v.id]);
   }
 
   async remove(v: VisitListDto): Promise<void> {

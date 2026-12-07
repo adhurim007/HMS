@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n/i18n.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -48,10 +49,10 @@ export class AdmissionPage implements OnInit {
   readonly routes = Object.values(MedicationRoute).filter((v): v is MedicationRoute => typeof v === 'number');
   readonly Status = AdministrationStatus;
   readonly categories = [
-    { value: NursingNoteCategory.Observation, label: 'Observation', css: 'bg-info-subtle text-info' },
-    { value: NursingNoteCategory.Care, label: 'Care', css: 'bg-success-subtle text-success' },
-    { value: NursingNoteCategory.Handover, label: 'Handover', css: 'bg-primary-subtle text-primary' },
-    { value: NursingNoteCategory.Incident, label: 'Incident', css: 'bg-danger-subtle text-danger' },
+    { value: NursingNoteCategory.Observation, label: tr('ui.observation'), css: 'bg-info-subtle text-info' },
+    { value: NursingNoteCategory.Care, label: tr('ui.care'), css: 'bg-success-subtle text-success' },
+    { value: NursingNoteCategory.Handover, label: tr('ui.handover'), css: 'bg-primary-subtle text-primary' },
+    { value: NursingNoteCategory.Incident, label: tr('ui.incident'), css: 'bg-danger-subtle text-danger' },
   ];
 
   readonly isDoctor = ['SuperAdmin', 'HospitalAdmin', 'Doctor'].some((r) => this.auth.hasRole(r));

@@ -1,3 +1,5 @@
+import { AvatarComponent, EmptyStateComponent, PageHeaderComponent, StatusBadgeComponent } from '../../shared/ui';
+import { tr } from '../../core/i18n/i18n.service';
 import { PdfService } from '../../core/services/pdf.service';
 import { InvoiceCreditNotesComponent } from './credit-notes/invoice-credit-notes.component';
 import { InvoiceDiscountsComponent } from './finance/invoice-discounts.component';
@@ -15,7 +17,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BillingService } from './billing.service';
-import {
+import { invoiceStatusKey, invoiceTone,
   InvoiceListDto,
   InvoiceDto,
   ServiceItemListDto,
@@ -28,7 +30,7 @@ import { PatientDto } from '../patients/patients.api';
 
 @Component({
     selector: 'app-billing-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, InvoiceInsuranceComponent, InvoiceCreditNotesComponent, InvoiceDiscountsComponent, TranslatePipe],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, InvoiceInsuranceComponent, InvoiceCreditNotesComponent, InvoiceDiscountsComponent, TranslatePipe, AvatarComponent, EmptyStateComponent, PageHeaderComponent, StatusBadgeComponent],
     templateUrl: './billing.page.html',
     styleUrl: './billing.page.scss'
 })
@@ -83,12 +85,12 @@ export class BillingPage implements OnInit {
 
   // Services
   readonly statuses = [
-    { value: '', label: 'All' },
-    { value: 'Draft', label: 'Draft' },
-    { value: 'Unpaid', label: 'Unpaid' },
-    { value: 'PartiallyPaid', label: 'Partially paid' },
-    { value: 'Paid', label: 'Paid' },
-    { value: 'Cancelled', label: 'Cancelled' },
+    { value: '', label: tr('ui.all') },
+    { value: 'Draft', label: tr('ui.draft') },
+    { value: 'Unpaid', label: tr('ui.unpaid') },
+    { value: 'PartiallyPaid', label: tr('ui.partiallyPaid') },
+    { value: 'Paid', label: tr('ui.paid') },
+    { value: 'Cancelled', label: tr('ui.cancelled') },
   ];
 
   paymentError: string | null = null;
@@ -604,13 +606,11 @@ export class BillingPage implements OnInit {
       });
   }
 
-  getStatusLabel(s: unknown): string {
-    if (s === 1 || s === 'Draft') return 'Draft';
-    if (s === 2 || s === 'Unpaid') return 'Unpaid';
-    if (s === 3 || s === 'PartiallyPaid') return 'Partially paid';
-    if (s === 4 || s === 'Paid') return 'Paid';
-    if (s === 5 || s === 'Cancelled') return 'Cancelled';
-    return String(s ?? '');
+  readonly invTone = invoiceTone;
+  readonly invKey = invoiceStatusKey;
+
+  get formTotal(): number {
+    return this.itemsArray.controls.reduce((sum, c) => sum + (Number(c.value.unitPrice) || 0) * (Number(c.value.quantity) || 0), 0);
   }
 
   getPatientName(id: number): string {

@@ -46,7 +46,7 @@ import { apiErrorMessage } from '../core/utils/api-error';
       <div class="text-muted small mb-1">{{ 'picker.notFound' | t }}</div>
       <div class="row g-2">
         <div class="col-md-6">
-          <label class="form-label form-label-sm" [for]="uid + '-mrn'">MRN</label>
+          <label class="form-label form-label-sm" [for]="uid + '-mrn'">{{ 'ui.mrn' | t }}</label>
           <input [id]="uid + '-mrn'" type="text" class="form-control form-control-sm" [(ngModel)]="newMrn" [ngModelOptions]="{ standalone: true }" />
         </div>
         <div class="col-md-6">

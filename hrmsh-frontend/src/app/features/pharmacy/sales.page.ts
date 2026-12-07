@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -108,7 +109,7 @@ export class PharmacySalesPage implements OnInit {
 
     const mrn = this.patientMrn?.trim();
     if (!mrn) {
-      this.error = 'Enter patient MRN.';
+      this.error = tr('ui.enterPatientMrn');
       return;
     }
 
@@ -133,15 +134,15 @@ export class PharmacySalesPage implements OnInit {
   addLine(): void {
     this.error = '';
     if (this.patientId == null) {
-      this.error = 'Load a patient first.';
+      this.error = tr('ui.loadAPatientFirst');
       return;
     }
     if (this.draftProductId == null) {
-      this.error = 'Select a product.';
+      this.error = tr('ui.selectAProduct');
       return;
     }
     if (this.draftQuantity <= 0) {
-      this.error = 'Quantity must be greater than 0.';
+      this.error = tr('ui.quantityMustBeGreaterThan0');
       return;
     }
 
@@ -191,11 +192,11 @@ export class PharmacySalesPage implements OnInit {
     this.createdInvoice = null;
 
     if (this.patientId == null) {
-      this.error = 'Load a patient first.';
+      this.error = tr('ui.loadAPatientFirst');
       return;
     }
     if (this.lines.length === 0) {
-      this.error = 'Add at least one product line.';
+      this.error = tr('ui.addAtLeastOneProductLine');
       return;
     }
     if (this.needsSafetyReason && !this.safetyReason.trim()) {

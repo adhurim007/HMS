@@ -2,9 +2,9 @@
   <div class="row mb-3 d-print-none">
     <div class="col-12 d-flex justify-content-between align-items-center">
       <div>
-        <h4 class="mb-0">Patient visit report</h4>
+        <h4 class="mb-0">{{ 'ui.patientVisitReport' | t }}</h4>
         <small class="text-muted" *ngIf="patient">
-          {{ patient.fullName }} · MRN: {{ patient.medicalRecordNumber }}
+          {{ patient.fullName }} · {{ 'ui.mrn' | t }}: {{ patient.medicalRecordNumber }}
         </small>
       </div>
       <div>
@@ -15,7 +15,7 @@
           [disabled]="!visits.length"
         >
           <i class="ri-printer-line me-1"></i>
-          Print / PDF
+          {{ 'ui.printPdf' | t }}
         </button>
       </div>
     </div>
@@ -27,7 +27,7 @@
         <div class="card-body">
           <div class="row g-2 align-items-end">
             <div class="col-md-3">
-              <label class="form-label">From</label>
+              <label class="form-label">{{ 'ui.from' | t }}</label>
               <input
                 type="date"
                 class="form-control"
@@ -35,7 +35,7 @@
               />
             </div>
             <div class="col-md-3">
-              <label class="form-label">To</label>
+              <label class="form-label">{{ 'ui.to' | t }}</label>
               <input
                 type="date"
                 class="form-control"
@@ -48,7 +48,7 @@
                 class="btn btn-primary mt-3"
                 (click)="loadVisits()"
               >
-                Apply
+                {{ 'ui.apply' | t }}
               </button>
             </div>
           </div>
@@ -62,13 +62,13 @@
       <div class="card">
         <div class="card-body">
           <div *ngIf="!patient" class="text-muted small">
-            No patient selected.
+            {{ 'ui.noPatientSelected' | t }}
           </div>
 
           <div *ngIf="patient" class="mb-3 d-none d-print-block">
             <h5 class="mb-1">{{ patient.fullName }}</h5>
             <div class="small">
-              MRN: {{ patient.medicalRecordNumber }} |
+              {{ 'ui.mrn' | t }}: {{ patient.medicalRecordNumber }} |
               Date of birth:
               {{ patient.dateOfBirth | date: 'mediumDate' }}
             </div>
@@ -76,7 +76,7 @@
 
           <div *ngIf="loading" class="text-center py-4">
             <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Loading...</span>
+              <span class="visually-hidden">{{ 'ui.loading' | t }}</span>
             </div>
           </div>
 
@@ -84,17 +84,17 @@
             *ngIf="!loading && visits.length === 0 && patient"
             class="text-muted small"
           >
-            No visits for this patient in the selected period.
+            {{ 'ui.noVisitsForThisPatientInThe' | t }}
           </div>
 
           <div class="table-responsive" *ngIf="!loading && visits.length">
             <table class="table table-sm align-middle mb-0 report-table">
               <thead class="table-light">
                 <tr>
-                  <th>Date</th>
-                  <th>Doctor</th>
-                  <th>Chief complaint</th>
-                  <th>Diagnosis</th>
+                  <th>{{ 'ui.date' | t }}</th>
+                  <th>{{ 'ui.doctor' | t }}</th>
+                  <th>{{ 'ui.chiefComplaint' | t }}</th>
+                  <th>{{ 'ui.diagnosis' | t }}</th>
                 </tr>
               </thead>
               <tbody>

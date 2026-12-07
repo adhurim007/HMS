@@ -120,8 +120,8 @@
           <div class="mt-4 text-center">
             <p class="mb-2">
               <i class="ri-user-heart-line me-1 text-success"></i>
-              Patient with an activation code?
-              <a routerLink="/portal/activate" class="fw-semibold text-success text-decoration-underline">Create your portal account</a>
+              {{ 'ui.patientWithAnActivationCode' | t }}
+              <a routerLink="/portal/activate" class="fw-semibold text-success text-decoration-underline">{{ 'ui.createYourPortalAccount' | t }}</a>
             </p>
             <p class="mb-0">
               {{ 'auth.login.noAccount' | t }}

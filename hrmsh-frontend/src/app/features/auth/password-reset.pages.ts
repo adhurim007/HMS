@@ -9,7 +9,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const SHELL_STYLES = `
-  .wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bs-tertiary-bg, #f3f6f9); padding: 1rem; }
+  .wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--vz-tertiary-bg, #f3f6f9); padding: 1rem; }
   .card { width: 100%; max-width: 26rem; }
 `;
 

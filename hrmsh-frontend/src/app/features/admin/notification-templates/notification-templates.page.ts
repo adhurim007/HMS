@@ -36,8 +36,8 @@ const TOKEN = /\{\{\s*([A-Za-z]+)\s*\}\}/g;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, TranslatePipe, PageHeaderComponent],
   styles: [`
-    .token { font-family: var(--bs-font-monospace); font-size: .75rem; }
-    .preview { white-space: pre-wrap; font-size: .85rem; background: var(--bs-tertiary-bg, #f8fafc); border-radius: .5rem; padding: .5rem .75rem; }
+    .token { font-family: var(--vz-font-monospace); font-size: .75rem; }
+    .preview { white-space: pre-wrap; font-size: .85rem; background: var(--vz-tertiary-bg, #f8fafc); border-radius: .5rem; padding: .5rem .75rem; }
   `],
   template: `
 <div class="container-fluid py-3">

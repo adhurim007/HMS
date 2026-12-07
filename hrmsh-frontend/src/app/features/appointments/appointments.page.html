@@ -1,96 +1,95 @@
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-  <h4 class="mb-0 me-auto">{{ 'cal.appointments' | t }}</h4>
-  <div class="btn-group btn-group-sm">
-    <button type="button" class="btn" [class.btn-primary]="view === 'list'" [class.btn-soft-primary]="view !== 'list'" (click)="setView('list')">{{ 'appt.list' | t }}</button>
-    <a class="btn btn-soft-primary" routerLink="/appointments/calendar">{{ 'cal.dayWeek' | t }}</a>
-    <button type="button" class="btn" [class.btn-primary]="view === 'month'" [class.btn-soft-primary]="view !== 'month'" (click)="setView('month')">{{ 'appt.month' | t }}</button>
+<hms-page-header [title]="'cal.appointments' | t" [count]="view === 'list' ? totalCount : null">
+  <div class="hms-seg">
+    <button type="button" [class.is-active]="view === 'list'" (click)="setView('list')"><i class="ri-list-check"></i>{{ 'appt.list' | t }}</button>
+    <a routerLink="/appointments/calendar"><i class="ri-calendar-view"></i>{{ 'cal.dayWeek' | t }}</a>
+    <button type="button" [class.is-active]="view === 'month'" (click)="setView('month')"><i class="ri-calendar-line"></i>{{ 'appt.month' | t }}</button>
   </div>
-  <button type="button" class="btn btn-soft-secondary btn-sm" (click)="drawers.openWaitlist()"><i class="ri-time-line me-1"></i>{{ 'wait.title' | t }}</button>
-  <button type="button" class="btn btn-primary btn-sm" (click)="newAppointment()"><i class="ri-add-line me-1"></i>{{ 'appt.newTitle' | t }}</button>
-</div>
-
-<div class="card mb-3"><div class="card-body">
-  <div class="row g-2 align-items-end">
-    <div class="col-md-3">
-      <label class="form-label" for="a-search">{{ 'common.search' | t }}</label>
-      <input id="a-search" type="search" class="form-control" [(ngModel)]="search" (ngModelChange)="search$.next()" [placeholder]="'appt.patientSearch' | t" />
-    </div>
-    @if (!isDoctorOnly) {
-      <div class="col-md-2">
-        <label class="form-label" for="a-doctor">{{ 'appt.doctor' | t }}</label>
-        <select id="a-doctor" class="form-select" [(ngModel)]="doctorId" (ngModelChange)="reload()">
-          <option [ngValue]="null">{{ 'common.all' | t }}</option>
-          @for (d of doctors; track d.staffMemberId) { <option [ngValue]="d.staffMemberId">{{ d.fullName }}</option> }
-        </select>
-      </div>
-    }
-    <div class="col-md-2">
-      <label class="form-label" for="a-status">{{ 'appt.status' | t }}</label>
-      <select id="a-status" class="form-select" [(ngModel)]="status" (ngModelChange)="reload()">
-        <option [ngValue]="null">{{ 'common.all' | t }}</option>
-        @for (s of statuses; track s) { <option [ngValue]="s">{{ ('cal.status.' + s) | t }}</option> }
-      </select>
-    </div>
-    @if (view === 'list') {
-      <div class="col-md-2">
-        <label class="form-label" for="a-from">{{ 'visits.from' | t }}</label>
-        <input id="a-from" type="date" class="form-control" [(ngModel)]="from" (ngModelChange)="reload()" />
-      </div>
-      <div class="col-md-2">
-        <label class="form-label" for="a-to">{{ 'visits.to' | t }}</label>
-        <input id="a-to" type="date" class="form-control" [(ngModel)]="to" (ngModelChange)="reload()" />
-      </div>
-    }
-    <div class="col-md-1"><button type="button" class="btn btn-soft-secondary btn-sm" (click)="clearFilters()">{{ 'visits.clear' | t }}</button></div>
-  </div>
-  @if (patient) {
-    <div class="mt-2"><span class="badge bg-primary-subtle text-primary fs-12">{{ patient.name }}
-      <button type="button" class="btn btn-link btn-sm p-0 ms-1" (click)="patient = null; reload()" [attr.aria-label]="'visits.clear' | t"><i class="ri-close-line"></i></button></span></div>
-  }
-</div></div>
+  <button type="button" class="btn btn-light border" (click)="drawers.openWaitlist()"><i class="ri-time-line me-1"></i>{{ 'wait.title' | t }}</button>
+  <button type="button" class="btn btn-primary" (click)="newAppointment()"><i class="ri-add-line me-1"></i>{{ 'appt.newTitle' | t }}</button>
+</hms-page-header>
 
 @if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
 
-<div class="card"><div class="card-body">
+<div class="card hms-list-card">
+  <div class="hms-filters">
+    <label class="hms-search">{{ 'common.search' | t }}
+      <i class="ri-search-line" aria-hidden="true"></i>
+      <input type="search" class="form-control" [(ngModel)]="search" (ngModelChange)="search$.next()" [placeholder]="'appt.patientSearch' | t" />
+    </label>
+    @if (!isDoctorOnly) {
+      <label>{{ 'appt.doctor' | t }}
+        <select class="form-select" [(ngModel)]="doctorId" (ngModelChange)="reload()">
+          <option [ngValue]="null">{{ 'common.all' | t }}</option>
+          @for (d of doctors; track d.staffMemberId) { <option [ngValue]="d.staffMemberId">{{ d.fullName }}</option> }
+        </select>
+      </label>
+    }
+    <label>{{ 'appt.status' | t }}
+      <select class="form-select" [(ngModel)]="status" (ngModelChange)="reload()">
+        <option [ngValue]="null">{{ 'common.all' | t }}</option>
+        @for (s of statuses; track s) { <option [ngValue]="s">{{ ('cal.status.' + s) | t }}</option> }
+      </select>
+    </label>
+    @if (view === 'list') {
+      <label>{{ 'visits.from' | t }}<input type="date" class="form-control" [(ngModel)]="from" (ngModelChange)="reload()" /></label>
+      <label>{{ 'visits.to' | t }}<input type="date" class="form-control" [(ngModel)]="to" (ngModelChange)="reload()" /></label>
+      <div class="hms-chips">
+        @for (q of quick; track q) { <button type="button" class="hms-chip" [class.is-active]="isQuick(q)" (click)="setQuick(q)">{{ ('appt.quick.' + q) | t }}</button> }
+        @if (patient) { <button type="button" class="hms-chip is-active" (click)="patient = null; reload()"><i class="ri-user-line"></i>{{ patient.name }}<i class="ri-close-line"></i></button> }
+        <button type="button" class="btn btn-link btn-sm ms-auto" (click)="clearFilters()">{{ 'visits.clear' | t }}</button>
+      </div>
+    }
+  </div>
+
   @if (view === 'month') {
-    <app-appointments-calendar [month]="month" [loading]="loading" [appointments]="items"
-      (previous)="shiftMonth(-1)" (next)="shiftMonth(1)" (today)="shiftMonth(0)" (dayClick)="newAppointment($event)" (open)="drawers.show($event.id)" />
+    <div class="card-body">
+      <app-appointments-calendar [month]="month" [loading]="loading" [appointments]="items"
+        (previous)="shiftMonth(-1)" (next)="shiftMonth(1)" (today)="shiftMonth(0)" (dayClick)="newAppointment($event)" (open)="drawers.show($event.id)" />
+    </div>
+  } @else if (!items.length && !loading) {
+    <hms-empty-state icon="ri-calendar-line" [title]="'appt.none' | t"><button type="button" class="btn btn-primary" (click)="newAppointment()">{{ 'appt.newTitle' | t }}</button></hms-empty-state>
   } @else {
     <div class="table-responsive">
-      <table class="table align-middle table-hover mb-0" [class.opacity-50]="loading">
-        <thead class="table-light"><tr>
-          <th role="button" (click)="sort('scheduledstart')">{{ 'appt.when' | t }} <i class="ri-arrow-up-down-line"></i></th>
-          <th>{{ 'appt.patient' | t }}</th><th>{{ 'appt.doctor' | t }}</th><th>{{ 'appt.reason' | t }}</th><th>{{ 'appt.status' | t }}</th><th class="text-end">{{ 'common.actions' | t }}</th>
+      <table class="table align-middle table-hover" [class.opacity-50]="loading">
+        <thead><tr>
+          <th role="button" style="width: 110px" (click)="sort('scheduledstart')">{{ 'appt.when' | t }} <i class="ri-arrow-up-down-line"></i></th>
+          <th>{{ 'appt.patient' | t }}</th><th>{{ 'appt.doctor' | t }}</th><th>{{ 'appt.reason' | t }}</th><th>{{ 'appt.status' | t }}</th><th><span class="visually-hidden">{{ 'common.actions' | t }}</span></th>
         </tr></thead>
         <tbody>
-          @for (a of items; track a.id) {
-            <tr>
-              <td class="text-nowrap">{{ a.scheduledStart | date: 'dd.MM.yyyy' }} <strong>{{ a.scheduledStart | date: 'HH:mm' }}</strong></td>
-              <td>
-                <button type="button" class="btn btn-link p-0 fw-medium text-start" (click)="drawers.show(a.id)">{{ a.patientName }}</button>
-                @if (a.noShowCount) { <span class="badge bg-danger-subtle text-danger ms-1" [title]="'appt.noShows' | t: { count: a.noShowCount }"><i class="ri-user-unfollow-line"></i> {{ a.noShowCount }}</span> }
-                <div class="small text-muted">{{ a.medicalRecordNumber }}{{ a.patientPhone ? ' · ' + a.patientPhone : '' }}</div>
-              </td>
-              <td>{{ a.doctorName || '–' }}<div class="small text-muted">{{ a.departmentName }}</div></td>
+          @for (a of items; track a.id; let i = $index) {
+            @if (i === 0 || day(a) !== day(items[i - 1])) {
+              <tr class="hms-group-row"><td colspan="6">{{ (day(a) === today ? ('appt.quick.today' | t) + ' · ' : '') + (a.scheduledStart | date: 'EEEE, d MMMM y') }}</td></tr>
+            }
+            <tr class="is-clickable" (click)="drawers.show(a.id)">
+              <td><span class="hms-time">{{ a.scheduledStart | date: 'HH:mm' }}</span>@if (a.scheduledEnd) { <div class="hms-sub">{{ a.scheduledEnd | date: 'HH:mm' }}</div> }</td>
+              <td><div class="hms-person"><hms-avatar [name]="a.patientName" /><div>
+                <button type="button" class="btn btn-link p-0 border-0 hms-person-name text-start">{{ a.patientName }}</button>
+                <div class="hms-sub">{{ a.medicalRecordNumber }}{{ a.patientPhone ? ' · ' + a.patientPhone : '' }}</div>
+                @if (a.noShowCount) { <div class="hms-sub text-danger"><i class="ri-user-unfollow-line me-1"></i>{{ 'appt.noShows' | t: { count: a.noShowCount } }}</div> }
+              </div></div></td>
+              <td>{{ a.doctorName || '–' }}<div class="hms-sub">{{ a.departmentName }}</div></td>
               <td>{{ a.reason || a.serviceName || '–' }}</td>
-              <td><span class="badge" [ngClass]="css(a)">{{ ('cal.status.' + name(a)) | t }}</span>
-                @if (a.ticketCode) { <span class="badge bg-info-subtle text-info ms-1">{{ a.ticketCode }}</span> }
-                @if (a.statusReason) { <div class="small text-muted">{{ a.statusReason }}</div> }</td>
-              <td class="text-end"><button type="button" class="btn btn-sm btn-soft-primary" (click)="drawers.show(a.id)">{{ 'visits.open' | t }}</button></td>
+              <td><hms-status-badge [tone]="tone(a)" dot>{{ ('cal.status.' + name(a)) | t }}</hms-status-badge>
+                @if (a.ticketCode) { <hms-status-badge tone="info">{{ a.ticketCode }}</hms-status-badge> }
+                @if (a.statusReason) { <div class="hms-sub">{{ a.statusReason }}</div> }</td>
+              <td class="text-end text-nowrap" (click)="$event.stopPropagation()">
+                @if (canArrive(a)) { <button type="button" class="btn btn-sm btn-soft-success" (click)="drawers.checkIn(a)"><i class="ri-user-follow-line me-1"></i>{{ 'appt.arrived' | t }}</button> }
+                <button type="button" class="hms-act" (click)="drawers.show(a.id)" [attr.aria-label]="'visits.open' | t"><i class="ri-arrow-right-s-line"></i></button>
+              </td>
             </tr>
-          } @empty { <tr><td colspan="6" class="text-center py-4 text-muted">{{ (loading ? 'common.loading' : 'appt.none') | t }}</td></tr> }
+          } @empty { <tr><td colspan="6" class="text-center py-5 text-muted">{{ 'common.loading' | t }}</td></tr> }
         </tbody>
       </table>
     </div>
-    <div class="d-flex justify-content-between align-items-center mt-3">
-      <span class="text-muted">{{ 'common.rangeOf' | t: { from: items.length ? (page - 1) * pageSize + 1 : 0, to: (page - 1) * pageSize + items.length, total: totalCount } }}</span>
-      <div class="btn-group btn-group-sm">
-        <button type="button" class="btn btn-soft-secondary" [disabled]="page <= 1" (click)="go(-1)" [attr.aria-label]="'common.previous' | t"><i class="ri-arrow-left-s-line"></i></button>
-        <button type="button" class="btn btn-soft-secondary disabled">{{ page }} / {{ lastPage }}</button>
-        <button type="button" class="btn btn-soft-secondary" [disabled]="page >= lastPage" (click)="go(1)" [attr.aria-label]="'common.next' | t"><i class="ri-arrow-right-s-line"></i></button>
+    <div class="hms-foot">
+      <span class="hms-sub">{{ 'common.rangeOf' | t: { from: items.length ? (page - 1) * pageSize + 1 : 0, to: (page - 1) * pageSize + items.length, total: totalCount } }}</span>
+      <div class="hms-pager-buttons">
+        <button type="button" class="hms-pager-btn" [disabled]="page <= 1" (click)="go(-1)" [attr.aria-label]="'common.previous' | t"><i class="ri-arrow-left-s-line"></i></button>
+        <span class="hms-pager-btn d-grid" style="place-items: center">{{ page }} / {{ lastPage }}</span>
+        <button type="button" class="hms-pager-btn" [disabled]="page >= lastPage" (click)="go(1)" [attr.aria-label]="'common.next' | t"><i class="ri-arrow-right-s-line"></i></button>
       </div>
     </div>
   }
-</div></div>
+</div>
 
 <app-appointment-drawers #drawers (changed)="load()" />

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
 import { DoctorsService } from '../../doctors/doctors.service';
 import { DoctorDto } from '../../doctors/doctors.api';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 interface DoctorRevenueRuleDto {
   id: number;
@@ -22,7 +23,7 @@ interface DoctorRevenueRuleDto {
 
 @Component({
     selector: 'app-doctor-revenue-rules',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, TranslatePipe],
     templateUrl: './doctor-revenue-rules.page.html',
     styleUrl: './doctor-revenue-rules.page.scss'
 })

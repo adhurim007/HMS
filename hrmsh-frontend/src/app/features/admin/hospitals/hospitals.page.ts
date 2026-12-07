@@ -1,3 +1,4 @@
+import { tr } from '../../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
@@ -146,7 +147,7 @@ export class HospitalsPage implements OnInit {
   }
 
   delete(hospital: HospitalDto): void {
-    if (!confirm(`Delete hospital ${hospital.name}?`)) return;
+    if (!confirm(tr('ui.deleteHospitalName', { name: hospital.name }))) return;
     this.hospitalsService.deleteHospital(hospital.id).subscribe({
       next: () => this.load(),
     });

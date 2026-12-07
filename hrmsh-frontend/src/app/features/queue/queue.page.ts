@@ -1,3 +1,5 @@
+import { PageHeaderComponent, StatCardComponent } from '../../shared/ui';
+import { tr } from '../../core/i18n/i18n.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -34,7 +36,7 @@ const DEPT_KEY = 'queue.department';
  */
 @Component({
     selector: 'app-queue-page',
-    imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, TriageDrawerComponent, TranslatePipe],
+    imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, TriageDrawerComponent, TranslatePipe, PageHeaderComponent, StatCardComponent],
     templateUrl: './queue.page.html',
     styleUrl: './queue.page.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -146,7 +148,7 @@ export class QueuePage implements OnInit {
   checkIn(): void {
     const patient = this.selectedPatient();
     if (!patient) {
-      this.error.set('Select a patient first.');
+      this.error.set(tr('ui.selectAPatientFirst'));
       return;
     }
     const v = this.checkInForm.getRawValue();
@@ -177,7 +179,7 @@ export class QueuePage implements OnInit {
     this.saveCallSettings();
     this.run(this.queue.callNext(this.departmentFilter, null, this.room || null), (t) => {
       this.lastCalled.set(t);
-      if (!t) this.error.set('Nobody is waiting.');
+      if (!t) this.error.set(tr('ui.nobodyIsWaiting'));
     });
   }
 

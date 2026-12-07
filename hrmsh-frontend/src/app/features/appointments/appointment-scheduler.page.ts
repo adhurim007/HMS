@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AppointmentsService } from './appointments.service';
 import { AppointmentCalendarDto, CalendarAppointmentDto, CalendarDoctorDto, localInput, parseLocal, statusName } from './appointments.api';
 import { AppointmentDrawersComponent } from './appointment-drawers.component';
 import { localDateKey } from './appointments-calendar.component';
-import { EmptyStateComponent, FeedbackService } from '../../shared/ui';
+import { EmptyStateComponent, FeedbackService, PageHeaderComponent } from '../../shared/ui';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { I18nService } from '../../core/i18n/i18n.service';
+import { I18nService, storedLocale } from '../../core/i18n/i18n.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
 
 type Mode = 'day' | 'week';
@@ -50,88 +50,80 @@ const parse = parseLocal;
  */
 @Component({
   selector: 'app-appointment-scheduler-page',
-  imports: [CommonModule, FormsModule, RouterLink, EmptyStateComponent, TranslatePipe, AppointmentDrawersComponent],
+  imports: [CommonModule, FormsModule, RouterLink, EmptyStateComponent, PageHeaderComponent, TranslatePipe, AppointmentDrawersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    .cal-wrap { overflow: auto; max-height: calc(100vh - 260px); border: 1px solid var(--bs-border-color); border-radius: .375rem; background: var(--bs-body-bg); }
-    .cal-head { position: sticky; top: 0; z-index: 3; display: flex; background: var(--bs-tertiary-bg); border-bottom: 1px solid var(--bs-border-color); }
+    .cal-wrap { overflow: auto; max-height: calc(100vh - 290px); background: var(--hms-surface); }
+    .cal-head { position: sticky; top: 0; z-index: 3; display: flex; background: var(--hms-surface); border-bottom: 1px solid var(--vz-border-color); }
     .cal-body { display: flex; position: relative; }
-    .cal-gutter { position: sticky; left: 0; z-index: 2; width: 56px; flex: 0 0 56px; background: var(--bs-tertiary-bg); border-right: 1px solid var(--bs-border-color); }
+    .cal-gutter { position: sticky; left: 0; z-index: 2; width: 56px; flex: 0 0 56px; background: var(--hms-surface); border-right: 1px solid var(--vz-border-color); }
     .cal-head .cal-gutter { z-index: 4; }
-    .cal-hour { position: absolute; left: 0; right: 0; font-size: 11px; color: var(--bs-secondary-color); text-align: right; padding-right: 6px; transform: translateY(-50%); }
-    .cal-colhead { flex: 1 0 150px; min-width: 150px; padding: 6px 8px; border-right: 1px solid var(--bs-border-color); font-size: 13px; }
-    .cal-colhead.today { background: var(--bs-primary-bg-subtle); }
-    .cal-col { flex: 1 0 150px; min-width: 150px; position: relative; border-right: 1px solid var(--bs-border-color);
-      background-color: var(--bs-secondary-bg);
-      background-image: repeating-linear-gradient(to bottom, var(--bs-border-color) 0, var(--bs-border-color) 1px, transparent 1px, transparent 84px); }
-    .cal-col.drop-target { outline: 2px dashed var(--bs-primary); outline-offset: -2px; }
-    .cal-work { position: absolute; left: 0; right: 0; background-color: var(--bs-body-bg);
-      background-image: repeating-linear-gradient(to bottom, var(--bs-border-color-translucent) 0, var(--bs-border-color-translucent) 1px, transparent 1px, transparent 21px); }
+    .cal-hour { position: absolute; left: 0; right: 0; font-size: 11px; color: var(--vz-secondary-color); text-align: right; padding-right: 6px; transform: translateY(-50%); }
+    .cal-colhead { flex: 1 0 150px; min-width: 150px; padding: 6px 8px; border-right: 1px solid var(--vz-border-color); font-size: 13px; }
+    .cal-colhead.today { background: var(--vz-primary-bg-subtle); }
+    .cal-col { flex: 1 0 150px; min-width: 150px; position: relative; border-right: 1px solid var(--vz-border-color);
+      background-color: var(--hms-neutral-bg);
+      background-image: repeating-linear-gradient(to bottom, var(--vz-border-color) 0, var(--vz-border-color) 1px, transparent 1px, transparent 84px); }
+    .cal-col.drop-target { outline: 2px dashed var(--vz-primary); outline-offset: -2px; }
+    .cal-work { position: absolute; left: 0; right: 0; background-color: var(--hms-surface);
+      background-image: repeating-linear-gradient(to bottom, var(--vz-border-color-translucent) 0, var(--vz-border-color-translucent) 1px, transparent 1px, transparent 21px); }
     .cal-free { position: absolute; left: 3px; right: 3px; border: 1px dashed transparent; border-radius: 4px; background: transparent; font-size: 11px;
       color: transparent; text-align: left; padding: 1px 6px; z-index: 1; }
-    .cal-free:hover, .cal-free:focus-visible { border-color: var(--bs-success); color: var(--bs-success); background: var(--bs-success-bg-subtle); }
-    .cal-appt { position: absolute; left: 3px; right: 3px; border-radius: 4px; padding: 2px 6px; font-size: 12px; line-height: 1.25; overflow: hidden;
+    .cal-free:hover, .cal-free:focus-visible { border-color: var(--vz-success); color: var(--vz-success); background: var(--vz-success-bg-subtle); }
+    .cal-appt { position: absolute; left: 3px; right: 3px; border-radius: 8px; padding: 3px 8px; font-size: 12px; color: var(--hms-text); line-height: 1.25; overflow: hidden;
       border-left: 4px solid; z-index: 2; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
     .cal-appt.movable { cursor: grab; }
     .cal-appt.dragging { opacity: .45; }
-    .st-Pending { background: var(--bs-warning-bg-subtle); border-color: var(--bs-warning); }
-    .st-Confirmed { background: var(--bs-primary-bg-subtle); border-color: var(--bs-primary); }
-    .st-Completed { background: var(--bs-success-bg-subtle); border-color: var(--bs-success); }
-    .st-NoShow { background: var(--bs-secondary-bg); border-color: var(--bs-secondary); text-decoration: line-through; opacity: .75; }
-    .cal-ghost { position: absolute; left: 3px; right: 3px; border: 2px dashed var(--bs-primary); border-radius: 4px; background: rgba(var(--bs-primary-rgb), .08);
-      font-size: 11px; color: var(--bs-primary); padding: 1px 6px; z-index: 3; pointer-events: none; }
-    .cal-now { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--bs-danger); z-index: 3; pointer-events: none; }
+    .st-Pending { background: var(--hms-warning-bg); border-color: var(--vz-warning); }
+    .st-Confirmed { background: var(--hms-primary-soft); border-color: var(--vz-primary); }
+    .st-Completed { background: var(--hms-success-bg); border-color: var(--vz-success); }
+    .st-NoShow { background: var(--hms-neutral-bg); border-color: var(--vz-secondary); text-decoration: line-through; opacity: .75; }
+    .cal-ghost { position: absolute; left: 3px; right: 3px; border: 2px dashed var(--vz-primary); border-radius: 4px; background: rgba(var(--vz-primary-rgb), .08);
+      font-size: 11px; color: var(--vz-primary); padding: 1px 6px; z-index: 3; pointer-events: none; }
+    .cal-now { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--vz-danger); z-index: 3; pointer-events: none; }
     .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border-left: 3px solid; margin-right: 4px; vertical-align: middle; }
   `],
   template: `
-    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
-      <h4 class="mb-sm-0">{{ 'cal.title' | t }}</h4>
-      <ol class="breadcrumb m-0">
-        <li class="breadcrumb-item"><a routerLink="/appointments" class="text-reset">{{ 'cal.appointments' | t }}</a></li>
-        <li class="breadcrumb-item active">{{ 'cal.title' | t }}</li>
-      </ol>
-    </div>
+    <hms-page-header [title]="'cal.title' | t">
+      <div class="hms-seg">
+        <a routerLink="/appointments"><i class="ri-list-check"></i>{{ 'appt.list' | t }}</a>
+        <button type="button" [class.is-active]="mode() === 'day'" (click)="setMode('day')">{{ 'cal.day' | t }}</button>
+        <button type="button" [class.is-active]="mode() === 'week'" (click)="setMode('week')">{{ 'cal.week' | t }}</button>
+      </div>
+      <button type="button" class="btn btn-light border" (click)="drawers().openWaitlist()"><i class="ri-time-line me-1"></i>{{ 'wait.title' | t }}</button>
+      <button type="button" class="btn btn-primary" (click)="drawers().book({ doctorId: mode() === 'week' ? weekDoctorId() : null, start: dateKey() })"><i class="ri-add-line me-1"></i>{{ 'appt.newTitle' | t }}</button>
+    </hms-page-header>
 
-    <div class="card mb-3">
-      <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
-        <div class="btn-group btn-group-sm">
-          <button type="button" class="btn" [class.btn-primary]="mode() === 'day'" [class.btn-soft-primary]="mode() !== 'day'" (click)="setMode('day')">{{ 'cal.day' | t }}</button>
-          <button type="button" class="btn" [class.btn-primary]="mode() === 'week'" [class.btn-soft-primary]="mode() !== 'week'" (click)="setMode('week')">{{ 'cal.week' | t }}</button>
+    <div class="card hms-list-card">
+      <div class="hms-filters align-items-center">
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="hms-pager-btn" (click)="shift(-1)" [attr.aria-label]="'cal.previous' | t"><i class="ri-arrow-left-s-line"></i></button>
+          <button type="button" class="hms-pager-btn px-3" (click)="goToday()">{{ 'cal.today' | t }}</button>
+          <button type="button" class="hms-pager-btn" (click)="shift(1)" [attr.aria-label]="'cal.next' | t"><i class="ri-arrow-right-s-line"></i></button>
         </div>
-        <div class="btn-group btn-group-sm">
-          <button type="button" class="btn btn-light" (click)="shift(-1)" [attr.aria-label]="'cal.previous' | t"><i class="ri-arrow-left-s-line"></i></button>
-          <button type="button" class="btn btn-light" (click)="goToday()">{{ 'cal.today' | t }}</button>
-          <button type="button" class="btn btn-light" (click)="shift(1)" [attr.aria-label]="'cal.next' | t"><i class="ri-arrow-right-s-line"></i></button>
-        </div>
-        <input type="date" class="form-control form-control-sm" style="max-width: 160px" [ngModel]="dateKey()" (ngModelChange)="pickDate($event)" />
-        <strong class="ms-1">{{ rangeLabel() }}</strong>
-        <span class="flex-grow-1"></span>
+        <strong class="fs-16">{{ rangeLabel() }}</strong>
+        <input type="date" class="form-control form-control-sm ms-auto" style="max-width: 160px" [ngModel]="dateKey()" (ngModelChange)="pickDate($event)" [attr.aria-label]="'appt.date' | t" />
         @if (mode() === 'week' && allDoctors().length > 1) {
-          <select class="form-select form-select-sm" style="max-width: 240px" [ngModel]="weekDoctorId()" (ngModelChange)="pickWeekDoctor($event)">
+          <select class="form-select form-select-sm" style="max-width: 240px" [ngModel]="weekDoctorId()" (ngModelChange)="pickWeekDoctor($event)" [attr.aria-label]="'appt.doctor' | t">
             @for (d of allDoctors(); track d.id) { <option [ngValue]="d.id">{{ d.fullName }}</option> }
           </select>
         }
-        <button type="button" class="btn btn-sm btn-soft-secondary" (click)="drawers().openWaitlist()"><i class="ri-time-line me-1"></i>{{ 'wait.title' | t }}</button>
-        <button type="button" class="btn btn-sm btn-primary" (click)="drawers().book({ doctorId: mode() === 'week' ? weekDoctorId() : null, start: dateKey() })"><i class="ri-add-line me-1"></i>{{ 'appt.newTitle' | t }}</button>
-        <button type="button" class="btn btn-sm btn-light" (click)="load()" [disabled]="loading()" [attr.aria-label]="'cal.refresh' | t"><i class="ri-refresh-line"></i></button>
-      </div>
-      @if (mode() === 'day' && allDoctors().length > 1) {
-        <div class="card-body pt-0 pb-2 d-flex flex-wrap gap-1 align-items-center">
-          <span class="small text-muted me-1">{{ 'cal.doctors' | t }}:</span>
-          @for (d of allDoctors(); track d.id) {
-            <button type="button" class="btn btn-sm py-0" [class.btn-primary]="!hidden().has(d.id)" [class.btn-outline-secondary]="hidden().has(d.id)" (click)="toggleDoctor(d.id)">{{ d.fullName }}</button>
-          }
+        <button type="button" class="hms-act" (click)="load()" [disabled]="loading()" [attr.aria-label]="'cal.refresh' | t"><i class="ri-refresh-line"></i></button>
+        @if (mode() === 'day' && allDoctors().length > 1) {
+          <div class="hms-chips">
+            @for (d of allDoctors(); track d.id) {
+              <button type="button" class="hms-chip" [class.is-active]="!hidden().has(d.id)" [attr.aria-pressed]="!hidden().has(d.id)" (click)="toggleDoctor(d.id)">{{ d.fullName }}</button>
+            }
+          </div>
+        }
+        <div class="hms-chips gap-3 hms-sub">
+          <span><span class="legend-dot st-Pending"></span>{{ 'cal.status.Pending' | t }}</span>
+          <span><span class="legend-dot st-Confirmed"></span>{{ 'cal.status.Confirmed' | t }}</span>
+          <span><span class="legend-dot st-Completed"></span>{{ 'cal.status.Completed' | t }}</span>
+          <span><span class="legend-dot st-NoShow"></span>{{ 'cal.status.NoShow' | t }}</span>
+          <span class="ms-auto"><i class="ri-drag-move-line me-1"></i>{{ 'cal.hint' | t }}</span>
         </div>
-      }
-    </div>
-
-    <div class="d-flex flex-wrap gap-3 small text-muted mb-2">
-      <span><span class="legend-dot st-Pending"></span>{{ 'cal.status.Pending' | t }}</span>
-      <span><span class="legend-dot st-Confirmed"></span>{{ 'cal.status.Confirmed' | t }}</span>
-      <span><span class="legend-dot st-Completed"></span>{{ 'cal.status.Completed' | t }}</span>
-      <span><span class="legend-dot st-NoShow"></span>{{ 'cal.status.NoShow' | t }}</span>
-      <span class="ms-auto"><i class="ri-drag-move-line me-1"></i>{{ 'cal.hint' | t }}</span>
-    </div>
+      </div>
 
     @if (error()) {
       <div class="alert alert-danger py-2">{{ error() }}</div>
@@ -188,6 +180,8 @@ const parse = parseLocal;
       </div>
     }
 
+    </div>
+
     <app-appointment-drawers (changed)="load()" />
   `,
 })
@@ -218,7 +212,7 @@ export class AppointmentSchedulerPage implements OnInit {
   readonly rangeEnd = computed(() => addDays(this.rangeStart(), this.mode() === 'week' ? 6 : 0));
 
   readonly rangeLabel = computed(() => {
-    const fmt = (d: Date, withYear: boolean) => d.toLocaleDateString(this.locale(), { weekday: this.mode() === 'day' ? 'long' : undefined, day: 'numeric', month: 'long', year: withYear ? 'numeric' : undefined });
+    const fmt = (d: Date, withYear: boolean) => this.fmt(d, (this.mode() === 'day' ? 'EEEE, ' : '') + 'd MMMM' + (withYear ? ' y' : ''));
     return this.mode() === 'day' ? fmt(this.date(), true) : `${fmt(this.rangeStart(), false)} – ${fmt(this.rangeEnd(), true)}`;
   });
 
@@ -265,7 +259,7 @@ export class AppointmentSchedulerPage implements OnInit {
       const hasAppts = d.appointments.some((a) => a.doctorId === doc.id && a.start.substring(0, 10) === localDateKey(day));
       // Weekend days without hours or appointments are left out to give the working days more room.
       if (!hasHours && !hasAppts && (day.getDay() === 0 || day.getDay() === 6)) continue;
-      days.push(this.column(d, doc, day, day.toLocaleDateString(this.locale(), { weekday: 'long' }), day.toLocaleDateString(this.locale(), { day: 'numeric', month: 'short' }), today, now));
+      days.push(this.column(d, doc, day, this.fmt(day, 'EEEE'), this.fmt(day, 'd MMM'), today, now));
     }
     return days;
   });
@@ -401,7 +395,7 @@ export class AppointmentSchedulerPage implements OnInit {
     const otherDoctor = c.doctor.id !== appt.doctorId;
     if (!otherDoctor && newStart.getTime() === oldStart.getTime()) return;
 
-    const when = `${newStart.toLocaleDateString(this.locale(), { weekday: 'short', day: 'numeric', month: 'short' })} ${this.time(newStart)}`;
+    const when = `${this.fmt(newStart, 'EEE, d MMM')} ${this.time(newStart)}`;
     const ok = await this.feedback.confirm({
       title: this.i18n.t('cal.moveTitle'),
       message: this.i18n.t(otherDoctor ? 'cal.moveToDoctor' : 'cal.moveMessage', { patient: appt.patientName, when, doctor: c.doctor.fullName }),
@@ -482,8 +476,10 @@ export class AppointmentSchedulerPage implements OnInit {
     return h ? `${this.time(parse(h.start))}–${this.time(parse(h.end))}` : this.i18n.t('cal.notWorking');
   }
 
-  private locale(): string {
-    return this.i18n.lang === 'sq' ? 'sq' : 'en-GB';
+  /** Angular's own locale data: browsers often have no Albanian month and day names. */
+  private fmt(d: Date, format: string): string {
+    const s = formatDate(d, format, storedLocale());
+    return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
   private syncUrl(): void {

@@ -1,3 +1,4 @@
+import type { Tone } from '../../shared/ui';
 export type InvoiceStatus = 'Draft' | 'Unpaid' | 'PartiallyPaid' | 'Paid' | 'Cancelled' | number;
 
 export interface UnbilledVisitServiceDto {
@@ -159,4 +160,16 @@ export interface PagedApiResponse<T> {
   success: boolean;
   items: T[];
   totalCount: number;
+}
+
+const INVOICE_STATUS = ['', 'Draft', 'Unpaid', 'PartiallyPaid', 'Paid', 'Cancelled'];
+
+/** Translation key of an invoice status, whether the API sent its name or its number. */
+export function invoiceStatusKey(status: unknown): string {
+  return 'inv.status.' + (typeof status === 'number' ? INVOICE_STATUS[status] : String(status ?? ''));
+}
+
+export function invoiceTone(status: unknown): Tone {
+  const name = invoiceStatusKey(status).split('.')[2];
+  return (({ Unpaid: 'danger', PartiallyPaid: 'warning', Paid: 'success' }) as Record<string, Tone>)[name] ?? 'neutral';
 }

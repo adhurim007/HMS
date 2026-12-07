@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PortalDoctor, PortalService, PortalSlot } from './portal.api';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 function iso(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -12,26 +13,26 @@ function iso(d: Date): string {
 /** Three steps: doctor → day and time (one week at a time) → confirm. */
 @Component({
     selector: 'app-portal-book',
-    imports: [CommonModule, FormsModule, RouterLink],
+    imports: [CommonModule, FormsModule, RouterLink, TranslatePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [`.doc { cursor: pointer; } .doc.active { border-color: var(--vz-primary) !important; box-shadow: 0 0 0 1px var(--vz-primary); } .slot { min-width: 70px; }`],
     template: `
     <div class="d-flex align-items-center mb-3">
-      <a routerLink="/portal/appointments" class="btn btn-sm btn-soft-secondary me-2" aria-label="Back"><i class="ri-arrow-left-line"></i></a>
-      <h4 class="mb-0">Book an appointment</h4>
+      <a routerLink="/portal/appointments" class="btn btn-sm btn-soft-secondary me-2" [attr.aria-label]="'ui.back' | t"><i class="ri-arrow-left-line"></i></a>
+      <h4 class="mb-0">{{ 'ui.bookAnAppointment' | t }}</h4>
     </div>
     <div class="alert alert-danger" role="alert" *ngIf="error()">{{ error() }}</div>
 
     <!-- 1. doctor -->
-    <h6 class="text-uppercase text-muted small">1 · Doctor</h6>
-    <input type="search" class="form-control mb-2" placeholder="Search by name, specialty or department" [(ngModel)]="filter" aria-label="Search doctors" />
+    <h6 class="text-uppercase text-muted small">{{ 'ui.1Doctor' | t }}</h6>
+    <input type="search" class="form-control mb-2" [placeholder]="'ui.searchByNameSpecialtyOrDepartment' | t" [(ngModel)]="filter" [attr.aria-label]="'ui.searchDoctors' | t" />
     <div class="row g-2 mb-4">
-      <div class="col-12 text-muted" *ngIf="loadingDoctors()">Loading doctors…</div>
-      <div class="col-12 text-muted" *ngIf="!loadingDoctors() && doctors().length === 0">Online booking is not available yet. Please call the reception desk.</div>
+      <div class="col-12 text-muted" *ngIf="loadingDoctors()">{{ 'ui.loadingDoctors' | t }}</div>
+      <div class="col-12 text-muted" *ngIf="!loadingDoctors() && doctors().length === 0">{{ 'ui.onlineBookingIsNotAvailableYetPlease' | t }}</div>
       <div class="col-md-6 col-lg-4" *ngFor="let d of filtered()">
         <button type="button" class="doc w-100 text-start border rounded p-3 bg-transparent" [class.active]="doctor()?.id === d.id" (click)="pickDoctor(d)" [attr.aria-pressed]="doctor()?.id === d.id">
           <div class="fw-semibold"><i class="ri-stethoscope-line me-1 text-primary"></i>{{ d.fullName }}</div>
-          <div class="small text-muted">{{ d.specialty || d.department || 'General practice' }}</div>
+          <div class="small text-muted">{{ d.specialty || d.department || ('ui.generalPractice' | t) }}</div>
         </button>
       </div>
     </div>
@@ -39,15 +40,15 @@ function iso(d: Date): string {
     <!-- 2. time -->
     <ng-container *ngIf="doctor() as d">
       <div class="d-flex align-items-center mb-2">
-        <h6 class="text-uppercase text-muted small mb-0 flex-grow-1">2 · Day and time</h6>
+        <h6 class="text-uppercase text-muted small mb-0 flex-grow-1">{{ 'ui.2DayAndTime' | t }}</h6>
         <div class="btn-group btn-group-sm">
-          <button type="button" class="btn btn-soft-secondary" (click)="shift(-7)" [disabled]="weekStart() <= today" aria-label="Previous week"><i class="ri-arrow-left-s-line"></i></button>
+          <button type="button" class="btn btn-soft-secondary" (click)="shift(-7)" [disabled]="weekStart() <= today" [attr.aria-label]="'ui.previousWeek' | t"><i class="ri-arrow-left-s-line"></i></button>
           <button type="button" class="btn btn-soft-secondary disabled">{{ weekStart() | date: 'dd.MM' }} – {{ weekEnd() | date: 'dd.MM' }}</button>
-          <button type="button" class="btn btn-soft-secondary" (click)="shift(7)" aria-label="Next week"><i class="ri-arrow-right-s-line"></i></button>
+          <button type="button" class="btn btn-soft-secondary" (click)="shift(7)" [attr.aria-label]="'ui.nextWeek' | t"><i class="ri-arrow-right-s-line"></i></button>
         </div>
       </div>
-      <div *ngIf="loadingSlots()" class="text-muted mb-3">Looking for free times…</div>
-      <div *ngIf="!loadingSlots() && days().length === 0" class="text-muted mb-3">No free times this week. Try the next week.</div>
+      <div *ngIf="loadingSlots()" class="text-muted mb-3">{{ 'ui.lookingForFreeTimes' | t }}</div>
+      <div *ngIf="!loadingSlots() && days().length === 0" class="text-muted mb-3">{{ 'ui.noFreeTimesThisWeekTryThe' | t }}</div>
       <div class="mb-3" *ngFor="let day of days()">
         <div class="fw-semibold mb-1">{{ day.date | date: 'EEEE, dd.MM.yyyy' }}</div>
         <div class="d-flex flex-wrap gap-1">
@@ -62,14 +63,14 @@ function iso(d: Date): string {
     <!-- 3. confirm -->
     <div class="card border-primary" *ngIf="doctor() && slot()">
       <div class="card-body">
-        <h6 class="text-uppercase text-muted small">3 · Confirm</h6>
+        <h6 class="text-uppercase text-muted small">{{ 'ui.3Confirm' | t }}</h6>
         <p class="mb-2"><strong>{{ doctor()!.fullName }}</strong> · {{ slot()!.start | date: 'EEEE, dd.MM.yyyy, HH:mm' }}</p>
-        <label class="form-label small" for="reason">Reason for the visit (optional)</label>
-        <textarea id="reason" class="form-control mb-3" rows="2" maxlength="500" [(ngModel)]="reason" placeholder="e.g. check-up, cough for a week"></textarea>
+        <label class="form-label small" for="reason">{{ 'ui.reasonForTheVisitOptional' | t }}</label>
+        <textarea id="reason" class="form-control mb-3" rows="2" maxlength="500" [(ngModel)]="reason" [placeholder]="'ui.eGCheckUpCoughForALc' | t"></textarea>
         <button type="button" class="btn btn-primary" (click)="book()" [disabled]="busy()">
-          <i class="ri-check-line me-1"></i>{{ busy() ? 'Booking…' : 'Book this time' }}
+          <i class="ri-check-line me-1"></i>{{ busy() ? ('ui.booking' | t) : ('ui.bookThisTime' | t) }}
         </button>
-        <p class="small text-muted mt-2 mb-0">The appointment is confirmed by the reception desk. You can cancel online until 24 hours before.</p>
+        <p class="small text-muted mt-2 mb-0">{{ 'ui.theAppointmentIsConfirmedByTheReception' | t }}</p>
       </div>
     </div>
   `

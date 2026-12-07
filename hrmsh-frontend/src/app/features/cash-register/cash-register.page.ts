@@ -1,3 +1,5 @@
+import { PageHeaderComponent, StatCardComponent } from '../../shared/ui';
+import { tr } from '../../core/i18n/i18n.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -6,6 +8,7 @@ import { CashRegisterService } from './cash-register.service';
 import { CashRegisterSessionDto, CashRegisterSessionStatus } from './cash-register.api';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { PdfService } from '../../core/services/pdf.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /**
  * Cashier shift ("Arka"): open a shift with a cash float, see payments taken during the shift
@@ -14,7 +17,7 @@ import { PdfService } from '../../core/services/pdf.service';
  */
 @Component({
     selector: 'app-cash-register-page',
-    imports: [CommonModule, ReactiveFormsModule],
+    imports: [CommonModule, ReactiveFormsModule, TranslatePipe, PageHeaderComponent, StatCardComponent],
     templateUrl: './cash-register.page.html',
     styleUrl: './cash-register.page.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -68,6 +71,14 @@ export class CashRegisterPage implements OnInit {
     const session = this.current();
     return session ? this.countedCash() - session.expectedCash : 0;
   });
+
+  /** Payment methods are stored in English; unknown ones are shown as written. */
+  methodLabel(method?: string | null): string {
+    const m = method || 'Cash';
+    const key = 'pay.' + m;
+    const label = tr(key);
+    return label === key ? m : label;
+  }
 
   ngOnInit(): void {
     this.closeForm.controls.countedCash.valueChanges
@@ -131,7 +142,7 @@ export class CashRegisterPage implements OnInit {
       this.current.set(s);
       this.lastClosed.set(null);
       this.openForm.reset({ openingBalance: 0, notes: '' });
-      this.success.set('Shift opened. Payments you record will now be linked to this shift.');
+      this.success.set(tr('ui.shiftOpenedPaymentsYouRecordWillNow'));
       this.loadHistory(1);
     });
   }
@@ -155,7 +166,7 @@ export class CashRegisterPage implements OnInit {
       this.current.set(null);
       this.lastClosed.set(closed);
       this.showCloseForm.set(false);
-      this.success.set('Shift closed.');
+      this.success.set(tr('ui.shiftClosed'));
       this.loadHistory(1);
     });
   }

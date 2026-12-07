@@ -1,53 +1,22 @@
-<div class="row">
-  <div class="col-12">
-    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
-      <h4 class="mb-sm-0">Waiting room queue</h4>
-      <div class="page-title-right d-flex gap-2">
-        <button type="button" class="btn btn-sm btn-soft-primary" (click)="openDisplay()">
-          <i class="ri-tv-2-line align-middle"></i> Open TV display
-        </button>
-        <button type="button" class="btn btn-sm btn-soft-secondary" (click)="refresh()">
-          <i class="ri-refresh-line align-middle"></i>
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
+<hms-page-header [title]="'ui.waitingRoomQueue' | t">
+  <button type="button" class="btn btn-light border" (click)="openDisplay()"><i class="ri-tv-2-line me-1"></i>{{ 'ui.openTvDisplay' | t }}</button>
+  <button type="button" class="btn btn-light border" (click)="refresh()" [attr.aria-label]="'ui.refresh' | t"><i class="ri-refresh-line"></i></button>
+</hms-page-header>
 
 @if (error()) {
   <div class="alert alert-danger alert-dismissible py-2" role="alert">
     {{ error() }}
-    <button type="button" class="btn-close" aria-label="Close" (click)="error.set(null)"></button>
+    <button type="button" class="btn-close" [attr.aria-label]="'ui.close' | t" (click)="error.set(null)"></button>
   </div>
 }
 
 <!-- Stats -->
 @if (board(); as b) {
-  <div class="row">
-    <div class="col-6 col-md-3">
-      <div class="card card-animate"><div class="card-body py-3">
-        <p class="text-muted text-uppercase small mb-1">Waiting</p>
-        <h3 class="mb-0 text-warning">{{ b.waiting }}</h3>
-      </div></div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="card card-animate"><div class="card-body py-3">
-        <p class="text-muted text-uppercase small mb-1">Called / in service</p>
-        <h3 class="mb-0 text-primary">{{ b.inProgress }}</h3>
-      </div></div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="card card-animate"><div class="card-body py-3">
-        <p class="text-muted text-uppercase small mb-1">Served today</p>
-        <h3 class="mb-0 text-success">{{ b.completed }} <small class="text-muted fs-13">· {{ b.noShow }} no-show</small></h3>
-      </div></div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="card card-animate"><div class="card-body py-3">
-        <p class="text-muted text-uppercase small mb-1">Average wait</p>
-        <h3 class="mb-0">{{ b.averageWaitMinutes != null ? b.averageWaitMinutes + ' min' : '—' }}</h3>
-      </div></div>
-    </div>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><hms-stat-card icon="ri-time-line" [label]="'ui.waiting' | t" [value]="b.waiting" /></div>
+    <div class="col-6 col-md-3"><hms-stat-card icon="ri-megaphone-line" [label]="'ui.calledInService' | t" [value]="b.inProgress" /></div>
+    <div class="col-6 col-md-3"><hms-stat-card icon="ri-check-double-line" [label]="'ui.servedToday' | t" [value]="b.completed" [note]="b.noShow + ' ' + ('ui.noShowLc' | t)" /></div>
+    <div class="col-6 col-md-3"><hms-stat-card icon="ri-hourglass-line" [label]="'ui.averageWait' | t" [value]="b.averageWaitMinutes != null ? b.averageWaitMinutes + ' min' : '—'" /></div>
   </div>
 }
 
@@ -55,38 +24,38 @@
   <!-- Check-in -->
   <div class="col-xl-4">
     <div class="card">
-      <div class="card-header"><h5 class="card-title mb-0"><i class="ri-user-follow-line me-1"></i> Check in</h5></div>
+      <div class="card-header"><h5 class="card-title mb-0"><i class="ri-user-follow-line me-1"></i> {{ 'ui.checkIn' | t }}</h5></div>
       <div class="card-body">
         <div class="mb-3 position-relative">
-          <label class="form-label" for="qPatient">Patient</label>
+          <label class="form-label" for="qPatient">{{ 'ui.patient' | t }}</label>
           <input id="qPatient" type="text" class="form-control" autocomplete="off"
-                 placeholder="Name, MRN or phone…"
+                 [placeholder]="'ui.nameMrnOrPhone' | t"
                  [value]="patientSearch()" (input)="onPatientSearch($any($event.target).value)" />
           @if (patientResults().length) {
             <div class="list-group position-absolute w-100 shadow picker">
               @for (p of patientResults(); track p.id) {
                 <button type="button" class="list-group-item list-group-item-action" (click)="pickPatient(p)">
                   <span class="fw-medium">{{ p.fullName }}</span>
-                  <small class="text-muted ms-1">MRN {{ p.medicalRecordNumber }}{{ p.phone ? ' · ' + p.phone : '' }}</small>
+                  <small class="text-muted ms-1">{{ 'ui.mrn' | t }} {{ p.medicalRecordNumber }}{{ p.phone ? ' · ' + p.phone : '' }}</small>
                 </button>
               }
             </div>
           }
-          <small class="text-muted">New patient? <a routerLink="/patients">Register first</a>.</small>
+          <small class="text-muted">{{ 'ui.newPatient' | t }} <a routerLink="/patients">{{ 'ui.registerFirst' | t }}</a>.</small>
         </div>
 
         <form [formGroup]="checkInForm" (ngSubmit)="checkIn()">
           <div class="mb-3">
-            <label class="form-label" for="qDept">Department</label>
+            <label class="form-label" for="qDept">{{ 'ui.department' | t }}</label>
             <select id="qDept" class="form-select" formControlName="departmentId">
-              <option [ngValue]="null">General</option>
+              <option [ngValue]="null">{{ 'ui.general' | t }}</option>
               @for (d of departments(); track d.id) {
                 <option [ngValue]="d.id">{{ d.name }}</option>
               }
             </select>
           </div>
           <div class="mb-3">
-            <span class="form-label d-block">Priority</span>
+            <span class="form-label d-block">{{ 'ui.priority' | t }}</span>
             <div class="btn-group w-100" role="group">
               @for (p of priorities; track p) {
                 <input type="radio" class="btn-check" [id]="'prio' + p" [value]="p" formControlName="priority" />
@@ -95,20 +64,20 @@
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label" for="qNotes">Notes</label>
+            <label class="form-label" for="qNotes">{{ 'ui.notes' | t }}</label>
             <input id="qNotes" type="text" class="form-control" formControlName="notes" maxlength="500" />
           </div>
           <button type="submit" class="btn btn-success w-100" [disabled]="busy() || !selectedPatient()">
-            <i class="ri-ticket-2-line"></i> Issue ticket
+            <i class="ri-ticket-2-line"></i> {{ 'ui.issueTicket' | t }}
           </button>
         </form>
 
         @if (lastIssued(); as t) {
           <div class="issued mt-3 text-center p-3 rounded">
-            <div class="text-muted small">Ticket issued for {{ t.patientName }}</div>
+            <div class="text-muted small">{{ 'ui.ticketIssuedFor' | t }} {{ t.patientName }}</div>
             <div class="display-5 fw-bold text-primary">{{ t.code }}</div>
             <button type="button" class="btn btn-sm btn-soft-primary" (click)="printTicket(t)">
-              <i class="ri-printer-line"></i> Print ticket
+              <i class="ri-printer-line"></i> {{ 'ui.printTicket' | t }}
             </button>
           </div>
         }
@@ -117,30 +86,30 @@
 
     <!-- Call next -->
     <div class="card">
-      <div class="card-header"><h5 class="card-title mb-0"><i class="ri-megaphone-line me-1"></i> Call patients</h5></div>
+      <div class="card-header"><h5 class="card-title mb-0"><i class="ri-megaphone-line me-1"></i> {{ 'ui.callPatients' | t }}</h5></div>
       <div class="card-body">
         <div class="row g-2 mb-3">
           <div class="col-7">
-            <label class="form-label small" for="qFilter">Department</label>
+            <label class="form-label small" for="qFilter">{{ 'ui.department' | t }}</label>
             <select id="qFilter" class="form-select form-select-sm" [(ngModel)]="departmentFilter" (change)="saveCallSettings()">
-              <option [ngValue]="null">All</option>
+              <option [ngValue]="null">{{ 'ui.all' | t }}</option>
               @for (d of departments(); track d.id) {
                 <option [ngValue]="d.id">{{ d.name }}</option>
               }
             </select>
           </div>
           <div class="col-5">
-            <label class="form-label small" for="qRoom">My room</label>
-            <input id="qRoom" type="text" class="form-control form-control-sm" placeholder="e.g. 3" [(ngModel)]="room" (blur)="saveCallSettings()" maxlength="50" />
+            <label class="form-label small" for="qRoom">{{ 'ui.myRoom' | t }}</label>
+            <input id="qRoom" type="text" class="form-control form-control-sm" placeholder="3" [(ngModel)]="room" (blur)="saveCallSettings()" maxlength="50" />
           </div>
         </div>
         <button type="button" class="btn btn-primary btn-lg w-100" (click)="callNext()" [disabled]="busy()">
-          <i class="ri-notification-4-line"></i> Call next patient
+          <i class="ri-notification-4-line"></i> {{ 'ui.callNextPatient' | t }}
         </button>
         @if (lastCalled(); as c) {
           <div class="alert alert-info mt-3 mb-0 py-2 d-flex justify-content-between align-items-center">
             <span><strong class="fs-5">{{ c.code }}</strong> · {{ c.patientName }}</span>
-            <span>{{ c.room ? 'Room ' + c.room : '' }}</span>
+            <span>{{ c.room ? ('ui.room' | t) + ' ' + c.room : '' }}</span>
           </div>
         }
       </div>
@@ -151,20 +120,20 @@
   <div class="col-xl-8">
     <div class="card">
       <div class="card-header d-flex align-items-center">
-        <h5 class="card-title mb-0 flex-grow-1">Today's queue</h5>
-        <small class="text-muted">Refreshes every 10 s</small>
+        <h5 class="card-title mb-0 flex-grow-1">{{ 'ui.todaySQueue' | t }}</h5>
+        <small class="text-muted">{{ 'ui.refreshesEvery10S' | t }}</small>
       </div>
       <div class="card-body p-0">
         <div class="table-responsive">
           <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
               <tr>
-                <th>No.</th>
-                <th>Patient</th>
-                <th>Department</th>
-                <th>Status</th>
-                <th>Wait</th>
-                <th class="text-end">Actions</th>
+                <th>{{ 'ui.no2' | t }}</th>
+                <th>{{ 'ui.patient' | t }}</th>
+                <th>{{ 'ui.department' | t }}</th>
+                <th>{{ 'ui.status' | t }}</th>
+                <th>{{ 'ui.wait' | t }}</th>
+                <th class="text-end">{{ 'ui.actions' | t }}</th>
               </tr>
             </thead>
             <tbody>
@@ -182,12 +151,12 @@
                   </td>
                   <td>
                     <a [routerLink]="['/patients', t.patientId, 'card']" class="fw-medium">{{ t.patientName }}</a>
-                    <div class="text-muted small">MRN {{ t.medicalRecordNumber }}{{ t.notes ? ' · ' + t.notes : '' }}</div>
+                    <div class="text-muted small">{{ 'ui.mrn' | t }} {{ t.medicalRecordNumber }}{{ t.notes ? ' · ' + t.notes : '' }}</div>
                   </td>
-                  <td>{{ t.departmentName || 'General' }}<div class="small text-muted">{{ t.doctorName }}</div></td>
+                  <td>{{ t.departmentName || ('ui.general' | t) }}<div class="small text-muted">{{ t.doctorName }}</div></td>
                   <td>
                     <span class="badge" [class]="statusMeta[t.status].css">{{ statusMeta[t.status].label }}</span>
-                    @if (t.room) { <div class="small text-muted">Room {{ t.room }}</div> }
+                    @if (t.room) { <div class="small text-muted">{{ 'ui.room2' | t }} {{ t.room }}</div> }
                   </td>
                   <td [class.text-danger]="t.isOverdue || (!t.triageLevel && t.waitMinutes >= 30)" [class.fw-semibold]="t.isOverdue || t.waitMinutes >= 30">
                     {{ t.waitMinutes }} min
@@ -201,24 +170,24 @@
                             <i class="ri-heart-pulse-line me-1"></i>{{ (t.triageLevel ? 'triage.again' : 'triage.button') | t }}
                           </button>
                         }
-                        <button type="button" class="btn btn-sm btn-soft-info" title="Call" (click)="act(t, Action.Recall)"><i class="ri-notification-4-line"></i></button>
-                        <button type="button" class="btn btn-sm btn-soft-danger ms-1" title="Cancel" (click)="act(t, Action.Cancel)"><i class="ri-close-line"></i></button>
+                        <button type="button" class="btn btn-sm btn-soft-info" [title]="'ui.call' | t" (click)="act(t, Action.Recall)"><i class="ri-notification-4-line"></i></button>
+                        <button type="button" class="btn btn-sm btn-soft-danger ms-1" [title]="'ui.cancel' | t" (click)="act(t, Action.Cancel)"><i class="ri-close-line"></i></button>
                       }
                       @case (Status.Called) {
-                        <button type="button" class="btn btn-sm btn-primary" (click)="act(t, Action.StartService)">Start</button>
-                        <button type="button" class="btn btn-sm btn-soft-info ms-1" title="Call again" (click)="act(t, Action.Recall)"><i class="ri-repeat-line"></i></button>
-                        <button type="button" class="btn btn-sm btn-soft-dark ms-1" title="No-show" (click)="act(t, Action.NoShow)"><i class="ri-user-unfollow-line"></i></button>
-                        <button type="button" class="btn btn-sm btn-soft-secondary ms-1" title="Back to queue" (click)="act(t, Action.ReturnToQueue)"><i class="ri-arrow-go-back-line"></i></button>
+                        <button type="button" class="btn btn-sm btn-primary" (click)="act(t, Action.StartService)">{{ 'ui.start' | t }}</button>
+                        <button type="button" class="btn btn-sm btn-soft-info ms-1" [title]="'ui.callAgain' | t" (click)="act(t, Action.Recall)"><i class="ri-repeat-line"></i></button>
+                        <button type="button" class="btn btn-sm btn-soft-dark ms-1" [title]="'ui.noShow' | t" (click)="act(t, Action.NoShow)"><i class="ri-user-unfollow-line"></i></button>
+                        <button type="button" class="btn btn-sm btn-soft-secondary ms-1" [title]="'ui.backToQueue' | t" (click)="act(t, Action.ReturnToQueue)"><i class="ri-arrow-go-back-line"></i></button>
                       }
                       @case (Status.InService) {
-                        <button type="button" class="btn btn-sm btn-success" (click)="act(t, Action.Complete)">Complete</button>
+                        <button type="button" class="btn btn-sm btn-success" (click)="act(t, Action.Complete)">{{ 'ui.complete' | t }}</button>
                       }
                     }
                   </td>
                 </tr>
               } @empty {
                 <tr><td colspan="6" class="text-center text-muted py-5">
-                  <i class="ri-cup-line fs-2 d-block mb-1"></i>Nobody in the queue right now.
+                  <i class="ri-cup-line fs-2 d-block mb-1"></i>{{ 'ui.nobodyInTheQueueRightNow' | t }}
                 </td></tr>
               }
             </tbody>
@@ -228,7 +197,7 @@
       @if (finishedTickets().length) {
         <div class="card-footer">
           <button type="button" class="btn btn-link btn-sm p-0" (click)="showFinished.set(!showFinished())">
-            {{ showFinished() ? 'Hide' : 'Show' }} finished ({{ finishedTickets().length }})
+            {{ showFinished() ? ('ui.hide' | t) : ('ui.show' | t) }} {{ 'ui.finishedLc' | t }}{{ finishedTickets().length }})
           </button>
           @if (showFinished()) {
             <table class="table table-sm mt-2 mb-0">
@@ -241,7 +210,7 @@
                     <td class="text-muted small">{{ t.completedAt | date: 'HH:mm' }}</td>
                     <td class="text-end">
                       @if (t.status === Status.NoShow) {
-                        <button type="button" class="btn btn-sm btn-link p-0" (click)="act(t, Action.ReturnToQueue)">Back to queue</button>
+                        <button type="button" class="btn btn-sm btn-link p-0" (click)="act(t, Action.ReturnToQueue)">{{ 'ui.backToQueue' | t }}</button>
                       }
                     </td>
                   </tr>

@@ -1,3 +1,4 @@
+import { tr } from '../../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
@@ -10,21 +11,22 @@ import { FacilityDto } from '../facilities/facilities.api';
 import { DepartmentsService } from '../departments/departments.service';
 import { DepartmentDto } from '../departments/departments.api';
 import { AuthService } from '../../../core/services/auth.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-staff-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, TranslatePipe],
     templateUrl: './staff.page.html'
 })
 export class StaffPage implements OnInit {
   readonly staffTypes: StaffTypeOption[] = [
-    { value: 1, label: 'Doctor' },
-    { value: 2, label: 'Nurse' },
-    { value: 3, label: 'Reception' },
-    { value: 4, label: 'Pharmacist' },
-    { value: 5, label: 'Finance' },
-    { value: 6, label: 'Manager' },
-    { value: 99, label: 'Other' },
+    { value: 1, label: tr('ui.doctor3') },
+    { value: 2, label: tr('ui.nurse') },
+    { value: 3, label: tr('ui.reception') },
+    { value: 4, label: tr('ui.pharmacist') },
+    { value: 5, label: tr('ui.finance') },
+    { value: 6, label: tr('ui.manager') },
+    { value: 99, label: tr('ui.other') },
   ];
 
   facilities: FacilityDto[] = [];

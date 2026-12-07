@@ -1,11 +1,11 @@
 <div *ngIf="showForm; else listTemplate" class="mb-3">
   <div class="d-flex align-items-center justify-content-between mb-3">
     <h4 class="mb-0">
-      {{ editingId == null ? 'New doctor' : 'Edit doctor' }}
+      {{ editingId == null ? ('ui.newDoctor' | t) : ('ui.editDoctor' | t) }}
     </h4>
     <button type="button" class="btn btn-soft-secondary" (click)="closeForm()">
       <i class="ri-arrow-left-line me-1"></i>
-      Back to list
+      {{ 'ui.backToList' | t }}
     </button>
   </div>
 
@@ -14,12 +14,12 @@
       <div class="card-body">
         <div class="row g-3">
           <div class="col-md-6">
-            <label class="form-label">Full name</label>
+            <label class="form-label">{{ 'ui.fullName2' | t }}</label>
             <input
               type="text"
               class="form-control"
               formControlName="fullName"
-              placeholder="Doctor full name"
+              [placeholder]="'ui.doctorFullName' | t"
             />
             <div
               class="invalid-feedback d-block"
@@ -28,15 +28,15 @@
                 form.controls.fullName.touched
               "
             >
-              Full name is required.
+              {{ 'ui.fullNameIsRequired' | t }}
             </div>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Facility</label>
+            <label class="form-label">{{ 'ui.facility' | t }}</label>
             <input
               type="text"
               class="form-control"
-              placeholder="Select facility"
+              [placeholder]="'ui.selectFacility2' | t"
               list="doctors-facility-form-list"
               [(ngModel)]="facilityFormInput"
               [ngModelOptions]="{ standalone: true }"
@@ -47,74 +47,74 @@
             </datalist>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Department</label>
+            <label class="form-label">{{ 'ui.department' | t }}</label>
             <select class="form-select" formControlName="departmentId">
-              <option [ngValue]="null">No department</option>
+              <option [ngValue]="null">{{ 'ui.noDepartment' | t }}</option>
               <option *ngFor="let d of filteredDepartments" [ngValue]="d.id">
                 {{ d.name }}
               </option>
             </select>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Phone</label>
+            <label class="form-label">{{ 'ui.phone' | t }}</label>
             <input
               type="text"
               class="form-control"
               formControlName="phone"
-              placeholder="Phone number"
+              [placeholder]="'ui.phoneNumber' | t"
             />
           </div>
           <div class="col-md-6">
-            <label class="form-label">Email <span *ngIf="editingId == null" class="text-danger">*</span></label>
+            <label class="form-label">{{ 'ui.email' | t }} <span *ngIf="editingId == null" class="text-danger">*</span></label>
             <input
               type="email"
               class="form-control"
               formControlName="email"
               [readonly]="editingId != null"
-              [placeholder]="editingId == null ? 'Login email (used to sign in)' : 'Email'"
+              [placeholder]="'ui.email' | t"
             />
             <div
               class="invalid-feedback d-block"
               *ngIf="editingId == null && form.controls.email.invalid && form.controls.email.touched"
             >
-              Valid email is required for new doctor account.
+              {{ 'ui.validEmailIsRequiredForNewDoctor' | t }}
             </div>
           </div>
           <div class="col-md-6" *ngIf="editingId == null">
-            <label class="form-label">Password <span class="text-danger">*</span></label>
+            <label class="form-label">{{ 'ui.password' | t }} <span class="text-danger">*</span></label>
             <input
               type="password"
               class="form-control"
               formControlName="password"
-              placeholder="Password for sign-in"
+              [placeholder]="'ui.passwordForSignIn' | t"
             />
             <div
               class="invalid-feedback d-block"
               *ngIf="form.controls.password.invalid && form.controls.password.touched"
             >
-              Password is required for new doctor account.
+              {{ 'ui.passwordIsRequiredForNewDoctorAccount' | t }}
             </div>
           </div>
           <div class="col-md-6">
-            <label class="form-label">Specialty</label>
+            <label class="form-label">{{ 'ui.specialty' | t }}</label>
             <input
               type="text"
               class="form-control"
               formControlName="specialty"
-              placeholder="e.g. Cardiology, General Practice"
+              [placeholder]="'ui.eGCardiologyGeneralPracticeLc' | t"
             />
           </div>
           <div class="col-md-6">
-            <label class="form-label">License number</label>
+            <label class="form-label">{{ 'ui.licenseNumber' | t }}</label>
             <input
               type="text"
               class="form-control"
               formControlName="licenseNumber"
-              placeholder="Medical license number"
+              [placeholder]="'ui.medicalLicenseNumber' | t"
             />
           </div>
           <div class="col-md-6">
-            <label class="form-label">Slot duration (minutes)</label>
+            <label class="form-label">{{ 'ui.slotDurationMinutes' | t }}</label>
             <input
               type="number"
               class="form-control"
@@ -129,29 +129,29 @@
                 form.controls.minVisitDurationMinutes.touched
               "
             >
-              Please enter a valid duration.
+              {{ 'ui.pleaseEnterAValidDuration' | t }}
             </div>
           </div>
           <div class="col-12 mt-2">
             <div class="card bg-soft-light">
               <div class="card-body py-2">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                  <div class="fw-semibold">Weekly working hours</div>
-                  <div class="text-muted small">One time range per weekday</div>
+                  <div class="fw-semibold">{{ 'ui.weeklyWorkingHours' | t }}</div>
+                  <div class="text-muted small">{{ 'ui.oneTimeRangePerWeekday' | t }}</div>
                 </div>
                 <div class="table-responsive">
                   <table class="table table-sm mb-0 align-middle">
                     <thead>
                       <tr>
-                        <th>Day</th>
-                        <th class="text-center">Working</th>
-                        <th>Start</th>
-                        <th>End</th>
+                        <th>{{ 'ui.day' | t }}</th>
+                        <th class="text-center">{{ 'ui.working' | t }}</th>
+                        <th>{{ 'ui.start' | t }}</th>
+                        <th>{{ 'ui.end' | t }}</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr>
-                        <td>Mon</td>
+                        <td>{{ 'ui.mon' | t }}</td>
                         <td class="text-center">
                           <input type="checkbox" formControlName="monEnabled" />
                         </td>
@@ -163,7 +163,7 @@
                         </td>
                       </tr>
                       <tr>
-                        <td>Tue</td>
+                        <td>{{ 'ui.tue' | t }}</td>
                         <td class="text-center">
                           <input type="checkbox" formControlName="tueEnabled" />
                         </td>
@@ -175,7 +175,7 @@
                         </td>
                       </tr>
                       <tr>
-                        <td>Wed</td>
+                        <td>{{ 'ui.wed' | t }}</td>
                         <td class="text-center">
                           <input type="checkbox" formControlName="wedEnabled" />
                         </td>
@@ -187,7 +187,7 @@
                         </td>
                       </tr>
                       <tr>
-                        <td>Thu</td>
+                        <td>{{ 'ui.thu' | t }}</td>
                         <td class="text-center">
                           <input type="checkbox" formControlName="thuEnabled" />
                         </td>
@@ -199,7 +199,7 @@
                         </td>
                       </tr>
                       <tr>
-                        <td>Fri</td>
+                        <td>{{ 'ui.fri' | t }}</td>
                         <td class="text-center">
                           <input type="checkbox" formControlName="friEnabled" />
                         </td>
@@ -211,7 +211,7 @@
                         </td>
                       </tr>
                       <tr>
-                        <td>Sat</td>
+                        <td>{{ 'ui.sat' | t }}</td>
                         <td class="text-center">
                           <input type="checkbox" formControlName="satEnabled" />
                         </td>
@@ -223,7 +223,7 @@
                         </td>
                       </tr>
                       <tr>
-                        <td>Sun</td>
+                        <td>{{ 'ui.sun' | t }}</td>
                         <td class="text-center">
                           <input type="checkbox" formControlName="sunEnabled" />
                         </td>
@@ -248,7 +248,7 @@
                 id="isActive"
                 formControlName="isActive"
               />
-              <label class="form-check-label" for="isActive">Active</label>
+              <label class="form-check-label" for="isActive">{{ 'ui.active' | t }}</label>
             </div>
           </div>
         </div>
@@ -259,10 +259,10 @@
           class="btn btn-soft-secondary"
           (click)="closeForm()"
         >
-          Cancel
+          {{ 'ui.cancel' | t }}
         </button>
         <button type="submit" class="btn btn-primary">
-          Save
+          {{ 'ui.save' | t }}
         </button>
       </div>
     </form>
@@ -270,217 +270,59 @@
 </div>
 
 <ng-template #listTemplate>
-  <div class="row mb-3">
-    <div class="col">
-      <div class="d-flex flex-wrap gap-2 align-items-center">
-        <h4 class="mb-0 me-3">Doctors</h4>
-        <button
-          type="button"
-          class="btn btn-primary btn-sm"
-          (click)="openCreate()"
-        >
-          <i class="ri-add-line me-1"></i>
-          New doctor
-        </button>
-      </div>
+  <hms-page-header [title]="'ui.doctors' | t" [count]="totalCount">
+    <button type="button" class="btn btn-primary" (click)="openCreate()"><i class="ri-add-line me-1"></i>{{ 'ui.newDoctor' | t }}</button>
+  </hms-page-header>
+  <div class="card hms-list-card">
+    <div class="hms-filters">
+      <label class="hms-search">{{ 'ui.search' | t }}<i class="ri-search-line" aria-hidden="true"></i>
+        <input             type="text"             class="form-control"             [placeholder]="'ui.nameEmailPhone' | t"             [(ngModel)]="search"             (ngModelChange)="onSearchChange()"           />
+      </label>
+      <label>{{ 'ui.facility' | t }}
+        <input type="text" class="form-control" [placeholder]="'ui.allFacilities2' | t" list="doctors-facility-filter-list" [(ngModel)]="facilityFilterInput" (change)="onFacilityFilterInputChanged($any($event.target).value)" />
+        <datalist id="doctors-facility-filter-list"><option *ngFor="let f of facilities" [value]="getFacilityOptionLabel(f)"></option></datalist>
+      </label>
+      <label>{{ 'ui.department' | t }}
+        <select class="form-select" [(ngModel)]="departmentFilter" (change)="applyFilters()">
+          <option [ngValue]="null">{{ 'ui.allDepartments' | t }}</option>
+          <option *ngFor="let d of departmentFilterOptions" [ngValue]="d.id">{{ d.name }}</option>
+        </select>
+      </label>
+      <label>{{ 'ui.status' | t }}
+        <select class="form-select" [(ngModel)]="isActiveFilter" (change)="applyFilters()">
+          <option [ngValue]="null">{{ 'ui.all' | t }}</option><option [ngValue]="true">{{ 'ui.active' | t }}</option><option [ngValue]="false">{{ 'ui.inactive' | t }}</option>
+        </select>
+      </label>
+      <button type="button" class="btn btn-link" (click)="clearFilters()">{{ 'ui.clear' | t }}</button>
     </div>
-  </div>
-
-  <div class="card mb-3">
-    <div class="card-body">
-      <div class="row g-2 align-items-end">
-        <div class="col-md-4">
-          <label class="form-label">Search</label>
-          <input
-            type="text"
-            class="form-control"
-            placeholder="Name, email, phone..."
-            [(ngModel)]="search"
-            (ngModelChange)="onSearchChange()"
-          />
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">Facility</label>
-          <input
-            type="text"
-            class="form-control"
-            placeholder="All facilities"
-            list="doctors-facility-filter-list"
-            [(ngModel)]="facilityFilterInput"
-            (change)="onFacilityFilterInputChanged($any($event.target).value)"
-          />
-          <datalist id="doctors-facility-filter-list">
-            <option *ngFor="let f of facilities" [value]="getFacilityOptionLabel(f)"></option>
-          </datalist>
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">Department</label>
-          <select
-            class="form-select"
-            [(ngModel)]="departmentFilter"
-            (change)="applyFilters()"
-          >
-            <option [ngValue]="null">All departments</option>
-            <option *ngFor="let d of departmentFilterOptions" [ngValue]="d.id">
-              {{ d.name }}
-            </option>
-          </select>
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">Status</label>
-          <select
-            class="form-select"
-            [(ngModel)]="isActiveFilter"
-            (change)="applyFilters()"
-          >
-            <option [ngValue]="null">All</option>
-            <option [ngValue]="true">Active</option>
-            <option [ngValue]="false">Inactive</option>
-          </select>
-        </div>
-        <div class="col-md-2 text-end">
-          <button
-            type="button"
-            class="btn btn-soft-secondary btn-sm"
-            (click)="clearFilters()"
-          >
-            Clear
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-body">
-      <div class="table-responsive">
-        <table class="table align-middle table-hover mb-0">
-          <thead class="table-light">
+    <div class="table-responsive">
+      <table class="table align-middle table-hover" [class.opacity-50]="loading">
+        <thead><tr>
+          <th role="button" (click)="sort('name')">{{ 'ui.doctor' | t }} <i class="ri-arrow-up-down-line"></i></th><th>{{ 'ui.department' | t }}</th><th>{{ 'ui.contact' | t }}</th><th>{{ 'ui.license' | t }}</th><th>{{ 'ui.status' | t }}</th><th><span class="visually-hidden">{{ 'ui.actions' | t }}</span></th>
+        </tr></thead>
+        <tbody>
+          @for (d of doctors; track d.staffMemberId) {
             <tr>
-              <th scope="col">ID</th>
-              <th scope="col" (click)="sort('name')" role="button">
-                Name
-                <i class="ri-arrow-up-down-line ms-1"></i>
-              </th>
-              <th scope="col">Specialty</th>
-              <th scope="col">License</th>
-              <th scope="col">Department</th>
-              <th scope="col">Contact</th>
-              <th scope="col">Status</th>
-              <th scope="col" class="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngIf="loading">
-              <td colspan="8" class="text-center py-4">
-                <div class="spinner-border text-primary" role="status">
-                  <span class="visually-hidden">Loading...</span>
-                </div>
-              </td>
-            </tr>
-            <tr *ngIf="!loading && doctors.length === 0">
-              <td colspan="8" class="text-center py-4 text-muted">
-                No doctors found.
-              </td>
-            </tr>
-            <tr *ngFor="let d of doctors">
-              <td>#{{ d.staffMemberId }}</td>
-              <td>{{ d.fullName }}</td>
-              <td>{{ d.specialty || '-' }}</td>
-              <td>{{ d.licenseNumber || '-' }}</td>
+              <td><div class="hms-person"><hms-avatar [name]="d.fullName" /><div><span class="hms-person-name">{{ d.fullName }}</span><div class="hms-sub">{{ d.specialty }}</div></div></div></td>
               <td>{{ getDepartmentName(d.departmentId) }}</td>
-              <td>
-                <span *ngIf="d.phone">{{ d.phone }}</span>
-                <span *ngIf="d.phone && d.email"> · </span>
-                <span *ngIf="d.email" class="text-muted small">{{ d.email }}</span>
-                <span *ngIf="!d.phone && !d.email">-</span>
-              </td>
-              <td>
-                <span
-                  class="badge"
-                  [ngClass]="{
-                    'bg-success-subtle text-success': d.isActive,
-                    'bg-secondary-subtle text-secondary': !d.isActive
-                  }"
-                >
-                  {{ d.isActive ? 'Active' : 'Inactive' }}
-                </span>
-              </td>
-              <td class="text-end">
-                <div class="btn-group btn-group-sm">
-                  <button
-                    type="button"
-                    class="btn btn-soft-primary"
-                    (click)="openEdit(d)"
-                  >
-                    <i class="ri-edit-line"></i>
-                  </button>
-                  <button
-                    type="button"
-                    class="btn"
-                    [ngClass]="d.isActive ? 'btn-soft-warning' : 'btn-soft-success'"
-                    (click)="toggleActive(d)"
-                    [title]="d.isActive ? 'Set inactive' : 'Set active'"
-                  >
-                    <i [class]="d.isActive ? 'ri-user-unfollow-line' : 'ri-user-follow-line'"></i>
-                  </button>
-                </div>
+              <td>{{ d.phone || '–' }}<div class="hms-sub">{{ d.email }}</div></td>
+              <td class="hms-num">{{ d.licenseNumber || '–' }}</td>
+              <td><hms-status-badge [tone]="d.isActive ? 'success' : 'neutral'" dot>{{ (d.isActive ? 'ui.active' : 'ui.inactive') | t }}</hms-status-badge></td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="hms-act" (click)="openEdit(d)" [title]="'ui.edit' | t" [attr.aria-label]="'ui.edit' | t"><i class="ri-edit-2-line"></i></button>
+                <button type="button" class="hms-act" (click)="toggleActive(d)" [title]="(d.isActive ? 'ui.deactivate' : 'ui.activate') | t" [attr.aria-label]="(d.isActive ? 'ui.deactivate' : 'ui.activate') | t"><i [class]="d.isActive ? 'ri-user-unfollow-line' : 'ri-user-follow-line'"></i></button>
               </td>
             </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="row align-items-center mt-3">
-        <div class="col-sm">
-          <div class="text-muted">
-            Showing
-            <span class="fw-semibold">
-              {{
-                doctors.length === 0
-                  ? 0
-                  : (pageNumber - 1) * pageSize + 1
-              }}
-              -
-              {{ (pageNumber - 1) * pageSize + doctors.length }}
-            </span>
-            of
-            <span class="fw-semibold">{{ totalCount }}</span>
-            results
-          </div>
-        </div>
-        <div class="col-sm-auto">
-          <div class="d-flex align-items-center gap-2">
-            <select
-              class="form-select form-select-sm w-auto"
-              [ngModel]="pageSize"
-              (ngModelChange)="changePageSize($event)"
-            >
-              <option [ngValue]="10">10 / page</option>
-              <option [ngValue]="20">20 / page</option>
-              <option [ngValue]="50">50 / page</option>
-            </select>
-            <div class="btn-group btn-group-sm ms-2">
-              <button
-                type="button"
-                class="btn btn-soft-secondary"
-                (click)="changePage(-1)"
-              >
-                <i class="ri-arrow-left-s-line"></i>
-              </button>
-              <button type="button" class="btn btn-soft-secondary disabled">
-                Page {{ pageNumber }}
-              </button>
-              <button
-                type="button"
-                class="btn btn-soft-secondary"
-                (click)="changePage(1)"
-              >
-                <i class="ri-arrow-right-s-line"></i>
-              </button>
-            </div>
-          </div>
-        </div>
+          } @empty { <tr><td colspan="6" class="text-center text-muted py-5">{{ (loading ? 'ui.loading' : 'ui.noDoctorsFound') | t }}</td></tr> }
+        </tbody>
+      </table>
+    </div>
+    <div class="hms-foot">
+      <span class="hms-sub">{{ 'common.rangeOf' | t: { from: doctors.length ? (pageNumber - 1) * pageSize + 1 : 0, to: (pageNumber - 1) * pageSize + doctors.length, total: totalCount } }}</span>
+      <div class="hms-pager-buttons">
+        <button type="button" class="hms-pager-btn" [disabled]="pageNumber <= 1" (click)="changePage(-1)" [attr.aria-label]="'common.previous' | t"><i class="ri-arrow-left-s-line"></i></button>
+        <span class="hms-pager-btn d-grid" style="place-items: center">{{ pageNumber }}</span>
+        <button type="button" class="hms-pager-btn" [disabled]="pageNumber * pageSize >= totalCount" (click)="changePage(1)" [attr.aria-label]="'common.next' | t"><i class="ri-arrow-right-s-line"></i></button>
       </div>
     </div>
   </div>

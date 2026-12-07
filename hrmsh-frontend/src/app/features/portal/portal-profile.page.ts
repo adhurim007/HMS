@@ -3,47 +3,48 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PortalOverview, PortalService } from './portal.api';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-portal-profile',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, TranslatePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-    <h4 class="mb-3">Profile</h4>
+    <h4 class="mb-3">{{ 'ui.profile' | t }}</h4>
     <div class="alert alert-danger" role="alert" *ngIf="error()">{{ error() }}</div>
-    <div class="alert alert-success" role="status" *ngIf="saved()">Your contact details were saved.</div>
+    <div class="alert alert-success" role="status" *ngIf="saved()">{{ 'ui.yourContactDetailsWereSaved' | t }}</div>
 
     <div class="row g-3" *ngIf="data() as d">
       <div class="col-lg-5">
         <div class="card h-100">
           <div class="card-body">
-            <h6 class="text-uppercase text-muted small">Personal data</h6>
+            <h6 class="text-uppercase text-muted small">{{ 'ui.personalData' | t }}</h6>
             <dl class="row mb-0">
-              <dt class="col-5 fw-normal text-muted">Name</dt><dd class="col-7">{{ d.fullName }}</dd>
-              <dt class="col-5 fw-normal text-muted">Record no.</dt><dd class="col-7">{{ d.medicalRecordNumber }}</dd>
-              <dt class="col-5 fw-normal text-muted">Date of birth</dt><dd class="col-7">{{ d.dateOfBirth ? (d.dateOfBirth | date: 'dd.MM.yyyy') : '—' }}</dd>
+              <dt class="col-5 fw-normal text-muted">{{ 'ui.name' | t }}</dt><dd class="col-7">{{ d.fullName }}</dd>
+              <dt class="col-5 fw-normal text-muted">{{ 'ui.recordNo' | t }}</dt><dd class="col-7">{{ d.medicalRecordNumber }}</dd>
+              <dt class="col-5 fw-normal text-muted">{{ 'ui.dateOfBirth' | t }}</dt><dd class="col-7">{{ d.dateOfBirth ? (d.dateOfBirth | date: 'dd.MM.yyyy') : '—' }}</dd>
             </dl>
-            <p class="small text-muted mt-3 mb-0">To correct your name or date of birth, please ask the reception desk.</p>
+            <p class="small text-muted mt-3 mb-0">{{ 'ui.toCorrectYourNameOrDateOf' | t }}</p>
           </div>
         </div>
       </div>
       <div class="col-lg-7">
         <form class="card h-100" (ngSubmit)="save()">
           <div class="card-body">
-            <h6 class="text-uppercase text-muted small">Contact details</h6>
+            <h6 class="text-uppercase text-muted small">{{ 'ui.contactDetails' | t }}</h6>
             <div class="mb-3">
-              <label class="form-label" for="pp-phone">Phone</label>
+              <label class="form-label" for="pp-phone">{{ 'ui.phone' | t }}</label>
               <input id="pp-phone" class="form-control" name="phone" [(ngModel)]="phone" maxlength="50" autocomplete="tel" />
             </div>
             <div class="mb-3">
-              <label class="form-label" for="pp-email">Email for reminders</label>
+              <label class="form-label" for="pp-email">{{ 'ui.emailForReminders' | t }}</label>
               <input id="pp-email" type="email" class="form-control" name="email" [(ngModel)]="email" maxlength="256" autocomplete="email" />
             </div>
             <div class="mb-3">
-              <label class="form-label" for="pp-address">Address</label>
+              <label class="form-label" for="pp-address">{{ 'ui.address' | t }}</label>
               <textarea id="pp-address" class="form-control" name="address" rows="2" [(ngModel)]="address" maxlength="500" autocomplete="street-address"></textarea>
             </div>
-            <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save' }}</button>
+            <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? ('ui.saving2' | t) : ('ui.save' | t) }}</button>
           </div>
         </form>
       </div>

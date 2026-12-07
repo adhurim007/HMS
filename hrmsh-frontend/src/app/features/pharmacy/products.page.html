@@ -1,13 +1,13 @@
 <div class="row mb-3">
   <div class="col">
-    <h4 class="mb-0">Pharmacy - Products</h4>
+    <h4 class="mb-0">{{ 'ui.pharmacyProducts' | t }}</h4>
   </div>
 </div>
 
 <div class="card mb-3">
   <div class="card-header d-flex justify-content-between align-items-center">
     <h5 class="card-title mb-0">
-      {{ editingId == null ? 'Add product' : 'Edit product' }}
+      {{ editingId == null ? ('ui.addProduct' | t) : ('ui.editProduct' | t) }}
     </h5>
     <button
       type="button"
@@ -16,14 +16,14 @@
       *ngIf="editingId != null"
     >
       <i class="ri-add-line me-1"></i>
-      New product
+      {{ 'ui.newProduct' | t }}
     </button>
   </div>
   <form [formGroup]="form" (ngSubmit)="submit()">
     <div class="card-body">
       <div class="row g-3">
         <div class="col-md-2">
-          <label class="form-label">Code</label>
+          <label class="form-label">{{ 'ui.code' | t }}</label>
           <input
             type="text"
             class="form-control"
@@ -32,11 +32,11 @@
           />
         </div>
         <div class="col-md-4">
-          <label class="form-label">Name</label>
+          <label class="form-label">{{ 'ui.name' | t }}</label>
           <input type="text" class="form-control" formControlName="name" />
         </div>
         <div class="col-md-3">
-          <label class="form-label">Generic name</label>
+          <label class="form-label">{{ 'ui.genericName' | t }}</label>
           <input
             type="text"
             class="form-control"
@@ -44,21 +44,21 @@
           />
         </div>
         <div class="col-md-3">
-          <label class="form-label">Strength</label>
+          <label class="form-label">{{ 'ui.strength' | t }}</label>
           <input
             type="text"
             class="form-control"
             formControlName="strength"
-            placeholder="e.g. 500 mg"
+            [placeholder]="'ui.eG500MgLc' | t"
           />
         </div>
         <div class="col-md-2">
-          <label class="form-label">Unit</label>
+          <label class="form-label">{{ 'ui.unit' | t }}</label>
           <input
             type="text"
             class="form-control"
             formControlName="unit"
-            placeholder="e.g. tablet"
+            [placeholder]="'ui.eGTabletLc' | t"
           />
         </div>
         <div class="col-md-3">
@@ -68,7 +68,7 @@
           @if (form.controls.barcode.invalid && form.controls.barcode.touched) { <div class="invalid-feedback">{{ 'barcode.invalid' | t }}</div> }
         </div>
         <div class="col-md-2">
-          <label class="form-label">Default sale price</label>
+          <label class="form-label">{{ 'ui.defaultSalePrice' | t }}</label>
           <input
             type="number"
             step="0.01"
@@ -77,11 +77,11 @@
           />
         </div>
         <div class="col-md-2">
-          <label class="form-label" title="Show a low-stock alert at or below this quantity">Reorder level</label>
+          <label class="form-label" [title]="'ui.showALowStockAlertAtOr' | t">{{ 'ui.reorderLevel' | t }}</label>
           <input type="number" min="0" step="1" class="form-control" formControlName="reorderLevel" placeholder="e.g. 20" />
         </div>
         <div class="col-md-2" *ngIf="editingId != null">
-          <label class="form-label">Status</label>
+          <label class="form-label">{{ 'ui.status' | t }}</label>
           <div class="form-check form-switch mt-2">
             <input
               type="checkbox"
@@ -89,7 +89,7 @@
               id="isActive"
               formControlName="isActive"
             />
-            <label class="form-check-label" for="isActive">Active</label>
+            <label class="form-check-label" for="isActive">{{ 'ui.active' | t }}</label>
           </div>
         </div>
       </div>
@@ -100,9 +100,9 @@
         class="btn btn-soft-secondary"
         (click)="cancelEdit()"
       >
-        Cancel
+        {{ 'ui.cancel' | t }}
       </button>
-      <button type="submit" class="btn btn-primary">Save</button>
+      <button type="submit" class="btn btn-primary">{{ 'ui.save' | t }}</button>
     </div>
     @if (saveError) { <div class="alert alert-danger py-2 mt-2 mb-0" role="alert">{{ saveError }}</div> }
   </form>
@@ -112,27 +112,27 @@
   <div class="card-body">
     <div class="row g-2 align-items-end">
       <div class="col-md-4">
-        <label class="form-label">Search</label>
+        <label class="form-label">{{ 'ui.search' | t }}</label>
         <input
           type="text"
           class="form-control"
-          placeholder="Code, name, generic..."
+          [placeholder]="'ui.codeNameGeneric' | t"
           [(ngModel)]="search"
           (ngModelChange)="onSearchChange()"
           name="search"
         />
       </div>
       <div class="col-md-3">
-        <label class="form-label">Status</label>
+        <label class="form-label">{{ 'ui.status' | t }}</label>
         <select
           class="form-select"
           [(ngModel)]="isActiveFilter"
           (change)="applyFilters()"
           name="statusFilter"
         >
-          <option [ngValue]="true">Active</option>
-          <option [ngValue]="false">Inactive</option>
-          <option [ngValue]="null">All</option>
+          <option [ngValue]="true">{{ 'ui.active' | t }}</option>
+          <option [ngValue]="false">{{ 'ui.inactive' | t }}</option>
+          <option [ngValue]="null">{{ 'ui.all' | t }}</option>
         </select>
       </div>
     </div>
@@ -145,14 +145,14 @@
       <table class="table align-middle table-hover mb-0">
         <thead class="table-light">
           <tr>
-            <th>Code</th>
-            <th>Name</th>
-            <th>Generic</th>
-            <th>Unit</th>
-            <th>Default price</th>
-            <th class="text-end">In stock</th>
-            <th>Status</th>
-            <th class="text-end">Actions</th>
+            <th>{{ 'ui.code' | t }}</th>
+            <th>{{ 'ui.name' | t }}</th>
+            <th>{{ 'ui.generic' | t }}</th>
+            <th>{{ 'ui.unit' | t }}</th>
+            <th>{{ 'ui.defaultPrice' | t }}</th>
+            <th class="text-end">{{ 'ui.inStock' | t }}</th>
+            <th>{{ 'ui.status' | t }}</th>
+            <th class="text-end">{{ 'ui.actions' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -163,7 +163,7 @@
           </tr>
           <tr *ngIf="!loading && products.length === 0">
             <td colspan="8" class="text-center py-4 text-muted">
-              No products found.
+              {{ 'ui.noProductsFound' | t }}
             </td>
           </tr>
           <tr *ngFor="let p of products">
@@ -180,7 +180,7 @@
             </td>
             <td class="text-end">
               <span [class.text-danger]="p.isLowStock" [class.fw-semibold]="p.isLowStock">{{ p.onHand ?? 0 }}</span>
-              <span *ngIf="p.isLowStock" class="badge bg-danger-subtle text-danger ms-1" title="At or below reorder level {{ p.reorderLevel }}">Low</span>
+              <span *ngIf="p.isLowStock" class="badge bg-danger-subtle text-danger ms-1" title="At or below reorder level {{ p.reorderLevel }}">{{ 'ui.low' | t }}</span>
             </td>
             <td>
               <span
@@ -191,7 +191,7 @@
                     : 'bg-secondary-subtle text-secondary'
                 "
               >
-                {{ p.isActive ? 'Active' : 'Inactive' }}
+                {{ p.isActive ? ('ui.active' | t) : ('ui.inactive' | t) }}
               </span>
             </td>
             <td class="text-end">
@@ -216,11 +216,11 @@
     </div>
     <div class="d-flex justify-content-between align-items-center mt-2">
       <span class="text-muted">
-        Showing
+        {{ 'ui.showing' | t }}
         {{
           products.length === 0 ? 0 : (page - 1) * pageSize + 1
         }}–{{ (page - 1) * pageSize + products.length }}
-        of {{ total }}
+        {{ 'ui.ofLc' | t }} {{ total }}
       </span>
       <div class="d-flex align-items-center gap-2">
         <select
@@ -228,9 +228,9 @@
           [ngModel]="pageSize"
           (ngModelChange)="changePageSize($event)"
         >
-          <option [ngValue]="10">10 / page</option>
-          <option [ngValue]="20">20 / page</option>
-          <option [ngValue]="50">50 / page</option>
+          <option [ngValue]="10">{{ 'ui.10Page' | t }}</option>
+          <option [ngValue]="20">{{ 'ui.20Page' | t }}</option>
+          <option [ngValue]="50">{{ 'ui.50Page' | t }}</option>
         </select>
         <div class="btn-group btn-group-sm ms-2">
           <button
@@ -241,7 +241,7 @@
             <i class="ri-arrow-left-s-line"></i>
           </button>
           <button class="btn btn-soft-secondary disabled" type="button">
-            Page {{ page }}
+            {{ 'ui.page' | t }} {{ page }}
           </button>
           <button
             type="button"

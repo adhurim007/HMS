@@ -30,7 +30,7 @@ interface ShiftForm {
   imports: [FormsModule, DatePipe, DecimalPipe, TranslatePipe, DrawerComponent, PageHeaderComponent],
   styles: [`
     .roster td, .roster th { min-width: 7.5rem; vertical-align: top; }
-    .roster td.staff, .roster th.staff { min-width: 12rem; position: sticky; left: 0; background: var(--bs-body-bg); z-index: 1; }
+    .roster td.staff, .roster th.staff { min-width: 12rem; position: sticky; left: 0; background: var(--vz-body-bg); z-index: 1; }
     .chip { display: block; width: 100%; text-align: left; font-size: .78rem; border-radius: .35rem; padding: .1rem .35rem; margin-bottom: .2rem; border: 0; }
     .k0 { background: #e0f2fe; } .k1 { background: #fef3c7; } .k2 { background: #e0e7ff; } .k3 { background: #dcfce7; } .k4 { background: #fee2e2; } .k5 { background: #f1f5f9; }
     .leave { font-size: .75rem; border-radius: .35rem; padding: .1rem .35rem; background: repeating-linear-gradient(45deg, #f8fafc, #f8fafc 4px, #e2e8f0 4px, #e2e8f0 8px); }

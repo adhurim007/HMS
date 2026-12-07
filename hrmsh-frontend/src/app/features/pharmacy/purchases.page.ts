@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -93,19 +94,19 @@ export class PharmacyPurchasesPage implements OnInit {
     this.error = '';
 
     if (this.draftProductId == null) {
-      this.error = 'Select a product.';
+      this.error = tr('ui.selectAProduct');
       return;
     }
     if (!this.draftExpiryDate) {
-      this.error = 'Expiry date is required.';
+      this.error = tr('ui.expiryDateIsRequired');
       return;
     }
     if (this.draftQuantity <= 0) {
-      this.error = 'Quantity must be greater than 0.';
+      this.error = tr('ui.quantityMustBeGreaterThan0');
       return;
     }
     if (this.draftUnitPurchasePrice < 0) {
-      this.error = 'Unit purchase price cannot be negative.';
+      this.error = tr('ui.unitPurchasePriceCannotBeNegative');
       return;
     }
 
@@ -132,11 +133,11 @@ export class PharmacyPurchasesPage implements OnInit {
     this.createdInvoice = null;
 
     if (this.lines.length === 0) {
-      this.error = 'Add at least one purchase line.';
+      this.error = tr('ui.addAtLeastOnePurchaseLine');
       return;
     }
     if (this.paidAmount < 0) {
-      this.error = 'Paid amount cannot be negative.';
+      this.error = tr('ui.paidAmountCannotBeNegative');
       return;
     }
 

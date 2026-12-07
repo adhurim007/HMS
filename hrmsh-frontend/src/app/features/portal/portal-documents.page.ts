@@ -1,17 +1,19 @@
+import { tr } from '../../core/i18n/i18n.service';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { PortalDocumentKind, PortalInvoice, PortalPrescription, PortalService, PortalVisit } from './portal.api';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 type Tab = 'prescriptions' | 'invoices' | 'visits';
 
 @Component({
     selector: 'app-portal-documents',
-    imports: [CommonModule],
+    imports: [CommonModule, TranslatePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-    <h4 class="mb-3">Documents</h4>
+    <h4 class="mb-3">{{ 'ui.documents' | t }}</h4>
     <ul class="nav nav-pills mb-3" role="tablist">
       <li class="nav-item" *ngFor="let t of tabs">
         <button type="button" class="nav-link" role="tab" [class.active]="tab() === t.key" [attr.aria-selected]="tab() === t.key" (click)="tab.set(t.key)">
@@ -23,11 +25,11 @@ type Tab = 'prescriptions' | 'invoices' | 'visits';
 
     <!-- prescriptions -->
     <ng-container *ngIf="tab() === 'prescriptions'">
-      <div class="text-muted" *ngIf="prescriptions().length === 0">No prescriptions.</div>
+      <div class="text-muted" *ngIf="prescriptions().length === 0">{{ 'ui.noPrescriptions' | t }}</div>
       <div class="card mb-3" *ngFor="let p of prescriptions()">
         <div class="card-header d-flex flex-wrap align-items-center gap-2">
           <div class="flex-grow-1"><span class="fw-semibold">{{ p.date | date: 'dd.MM.yyyy' }}</span><span class="text-muted small" *ngIf="p.doctor"> · {{ p.doctor }}</span></div>
-          <span class="badge" [ngClass]="p.status === 'Dispensed' ? 'bg-success-subtle text-success' : 'bg-info-subtle text-info'">{{ p.status === 'Dispensed' ? 'Dispensed' : 'Prescribed' }}</span>
+          <span class="badge" [ngClass]="p.status === 'Dispensed' ? 'bg-success-subtle text-success' : 'bg-info-subtle text-info'">{{ p.status === 'Dispensed' ? ('ui.dispensed' | t) : ('ui.prescribed' | t) }}</span>
           <button type="button" class="btn btn-sm btn-soft-primary" (click)="pdf('prescription', p.id)"><i class="ri-file-pdf-2-line me-1"></i>PDF</button>
         </div>
         <ul class="list-group list-group-flush">
@@ -42,11 +44,11 @@ type Tab = 'prescriptions' | 'invoices' | 'visits';
 
     <!-- invoices -->
     <ng-container *ngIf="tab() === 'invoices'">
-      <div class="text-muted" *ngIf="invoices().length === 0">No invoices.</div>
+      <div class="text-muted" *ngIf="invoices().length === 0">{{ 'ui.noInvoices' | t }}</div>
       <div class="table-responsive" *ngIf="invoices().length > 0">
         <table class="table align-middle">
           <thead class="table-light">
-            <tr><th scope="col">Invoice</th><th scope="col">Date</th><th scope="col" class="text-end">Total</th><th scope="col" class="text-end">Insurance</th><th scope="col" class="text-end">Your share</th><th scope="col" class="text-end">To pay</th><th scope="col"></th></tr>
+            <tr><th scope="col">{{ 'ui.invoice' | t }}</th><th scope="col">{{ 'ui.date' | t }}</th><th scope="col" class="text-end">{{ 'ui.total' | t }}</th><th scope="col" class="text-end">{{ 'ui.insurance' | t }}</th><th scope="col" class="text-end">{{ 'ui.yourShare' | t }}</th><th scope="col" class="text-end">{{ 'ui.toPay' | t }}</th><th scope="col"></th></tr>
           </thead>
           <tbody>
             <tr *ngFor="let i of invoices()">
@@ -55,18 +57,18 @@ type Tab = 'prescriptions' | 'invoices' | 'visits';
               <td class="text-end">{{ i.total | number: '1.2-2' }} €</td>
               <td class="text-end text-muted">{{ i.insurerShare ? (i.insurerShare | number: '1.2-2') + ' €' : '—' }}</td>
               <td class="text-end">{{ i.patientShare | number: '1.2-2' }} €</td>
-              <td class="text-end fw-semibold" [class.text-warning]="i.balance > 0">{{ i.balance > 0 ? (i.balance | number: '1.2-2') + ' €' : 'Paid' }}</td>
+              <td class="text-end fw-semibold" [class.text-warning]="i.balance > 0">{{ i.balance > 0 ? (i.balance | number: '1.2-2') + ' €' : ('ui.paid' | t) }}</td>
               <td class="text-end"><button type="button" class="btn btn-sm btn-soft-primary" (click)="pdf('invoice', i.id)" [attr.aria-label]="'PDF of invoice ' + i.number"><i class="ri-file-pdf-2-line"></i></button></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="small text-muted">Payments are made at the cash desk. Questions about an invoice? Ask the reception desk.</p>
+      <p class="small text-muted">{{ 'ui.paymentsAreMadeAtTheCashDesk' | t }}</p>
     </ng-container>
 
     <!-- visits -->
     <ng-container *ngIf="tab() === 'visits'">
-      <div class="text-muted" *ngIf="visits().length === 0">No visits.</div>
+      <div class="text-muted" *ngIf="visits().length === 0">{{ 'ui.noVisits' | t }}</div>
       <div class="list-group">
         <div class="list-group-item" *ngFor="let v of visits()">
           <div class="d-flex flex-wrap gap-2">
@@ -74,7 +76,7 @@ type Tab = 'prescriptions' | 'invoices' | 'visits';
             <span>{{ v.doctor || '—' }}</span><span class="text-muted" *ngIf="v.department">· {{ v.department }}</span>
           </div>
           <div class="small" *ngIf="v.diagnosis || v.diagnosisCode">
-            Diagnosis: {{ v.diagnosis || '' }} <span class="text-muted" *ngIf="v.diagnosisCode">({{ v.diagnosisCode }})</span>
+            {{ 'ui.diagnosis' | t }}: {{ v.diagnosis || '' }} <span class="text-muted" *ngIf="v.diagnosisCode">({{ v.diagnosisCode }})</span>
           </div>
         </div>
       </div>
@@ -86,9 +88,9 @@ export class PortalDocumentsPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
 
   readonly tabs: { key: Tab; label: string; icon: string }[] = [
-    { key: 'prescriptions', label: 'Prescriptions', icon: 'ri-capsule-line' },
-    { key: 'invoices', label: 'Invoices', icon: 'ri-bill-line' },
-    { key: 'visits', label: 'Visits', icon: 'ri-stethoscope-line' },
+    { key: 'prescriptions', label: tr('ui.prescriptions'), icon: 'ri-capsule-line' },
+    { key: 'invoices', label: tr('ui.invoices'), icon: 'ri-bill-line' },
+    { key: 'visits', label: tr('ui.visits'), icon: 'ri-stethoscope-line' },
   ];
   readonly tab = signal<Tab>('prescriptions');
   readonly prescriptions = signal<PortalPrescription[]>([]);

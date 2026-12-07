@@ -1,0 +1,605 @@
+// Page-level look shared by every screen: titles, filter bars, tabs, tables, badges, people and patient banners.
+// Loaded last, so older Bootstrap/Velzon markup picks it up without changes.
+
+// ---------- Titles ----------
+.page-title-box {
+  margin: 0 0 18px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  gap: 12px;
+
+  h4 {
+    font-size: 1.6rem !important;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-transform: none;
+    color: var(--hms-text);
+  }
+
+  .breadcrumb {
+    font-size: 0.8rem;
+  }
+}
+
+.breadcrumb-item + .breadcrumb-item::before {
+  content: '/' !important;
+  font-family: inherit !important;
+}
+
+// ---------- Cards ----------
+.card {
+  border: 1px solid var(--hms-border);
+  border-radius: var(--hms-radius-lg);
+}
+
+.card-header {
+  padding: 16px 20px;
+  background: transparent;
+  border-top-left-radius: var(--hms-radius-lg);
+  border-top-right-radius: var(--hms-radius-lg);
+
+  .card-title,
+  h5,
+  h6 {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
+.card-body {
+  padding: 20px;
+}
+
+// A list inside a card goes edge to edge.
+.hms-list-card {
+  overflow: hidden;
+
+  .table {
+    margin: 0;
+  }
+}
+
+// ---------- Fields and buttons ----------
+.form-label {
+  margin-bottom: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.form-control,
+.form-select {
+  border-color: var(--hms-border-strong);
+  border-radius: var(--hms-radius);
+
+  &:focus {
+    border-color: var(--hms-primary);
+    box-shadow: 0 0 0 3px var(--hms-primary-soft);
+  }
+
+  &:disabled {
+    background-color: var(--hms-surface-2);
+    border-color: var(--hms-border);
+  }
+}
+
+.form-control-sm,
+.form-select-sm {
+  min-height: 36px;
+  border-radius: 8px;
+}
+
+.btn-sm {
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.btn-link.btn-sm {
+  min-height: 0;
+}
+
+.btn:focus-visible,
+.nav-link:focus-visible,
+.hms-chip:focus-visible {
+  outline: 2px solid var(--hms-primary);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+// Quiet round button for row actions (edit, print, delete).
+.hms-act {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--hms-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--hms-primary-soft);
+    color: var(--hms-primary-soft-text);
+  }
+
+  &--danger:hover,
+  &--danger:focus-visible {
+    background: var(--hms-danger-bg);
+    color: var(--hms-danger-fg);
+  }
+}
+
+// ---------- Badges ----------
+.badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+@each $tone, $hms in (success: success, warning: warning, danger: danger, info: info, secondary: neutral) {
+  .badge.bg-#{$tone}-subtle {
+    background: var(--hms-#{$hms}-bg) !important;
+    color: var(--hms-#{$hms}-fg) !important;
+  }
+}
+
+.badge.bg-primary-subtle {
+  background: var(--hms-primary-soft) !important;
+  color: var(--hms-primary-soft-text) !important;
+}
+
+// ---------- Tables ----------
+.table {
+  --vz-table-hover-bg: var(--hms-surface-2);
+
+  > :not(caption) > * > * {
+    padding: 12px 16px;
+  }
+
+  > tbody > tr:last-child > td {
+    border-bottom: 0;
+  }
+
+  > thead > tr > th {
+    white-space: nowrap;
+    background: var(--hms-surface-2);
+  }
+
+  tr.is-clickable {
+    cursor: pointer;
+  }
+}
+
+.table-sm > :not(caption) > * > * {
+  padding: 8px 12px;
+}
+
+.hms-group-row > td {
+  padding: 10px 16px !important;
+  background: var(--hms-surface-2) !important;
+  color: var(--hms-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.hms-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.hms-time {
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hms-sub {
+  color: var(--hms-muted);
+  font-size: 0.8rem;
+}
+
+.hms-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--hms-border);
+}
+
+// ---------- Tabs ----------
+.nav-tabs {
+  gap: 4px;
+  border-bottom: 1px solid var(--hms-border);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  .nav-link,
+  .nav-link.active {
+    border: 0;
+    background: transparent;
+    white-space: nowrap;
+  }
+
+  .nav-link {
+    padding: 11px 14px;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    color: var(--hms-muted);
+    font-weight: 500;
+
+    &:hover {
+      color: var(--hms-text);
+    }
+
+    &.active {
+      border-bottom: 2px solid var(--hms-primary);
+      color: var(--hms-primary-soft-text);
+      font-weight: 600;
+    }
+  }
+}
+
+// ---------- Segmented switch and filter chips ----------
+.hms-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--hms-radius);
+  background: var(--hms-neutral-bg);
+
+  > * {
+    min-height: 36px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--hms-neutral-fg);
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+
+    &.is-active {
+      background: var(--hms-surface);
+      color: var(--hms-text);
+      box-shadow: var(--hms-shadow-sm);
+      font-weight: 600;
+    }
+  }
+}
+
+.hms-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hms-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--hms-border-strong);
+  border-radius: 999px;
+  background: var(--hms-surface);
+  color: var(--hms-text);
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--hms-primary);
+  }
+
+  &.is-active {
+    border-color: var(--hms-primary);
+    background: var(--hms-primary-soft);
+    color: var(--hms-primary-soft-text);
+    font-weight: 600;
+  }
+}
+
+.hms-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--hms-border);
+
+  > label,
+  > .hms-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0;
+    flex: 1 1 150px;
+    max-width: 220px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--hms-muted);
+  }
+
+  > .hms-search {
+    flex: 2 1 240px;
+    max-width: none;
+  }
+
+  > .hms-chips {
+    flex-basis: 100%;
+  }
+}
+
+.hms-search {
+  position: relative;
+
+  > i {
+    position: absolute;
+    left: 14px;
+    bottom: 11px;
+    font-size: 1.05rem;
+    color: var(--hms-muted);
+    pointer-events: none;
+  }
+
+  > .form-control {
+    padding-left: 40px;
+  }
+}
+
+// ---------- People ----------
+.hms-avatar {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: var(--hms-primary-soft);
+  color: var(--hms-primary-soft-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+
+  &--lg {
+    width: 60px;
+    height: 60px;
+    font-size: 1.25rem;
+  }
+
+  &[data-tone='1'] {
+    background: var(--hms-info-bg);
+    color: var(--hms-info-fg);
+  }
+
+  &[data-tone='2'] {
+    background: var(--hms-warning-bg);
+    color: var(--hms-warning-fg);
+  }
+
+  &[data-tone='3'] {
+    background: var(--hms-neutral-bg);
+    color: var(--hms-neutral-fg);
+  }
+}
+
+.hms-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+
+  a,
+  .hms-person-name {
+    color: var(--hms-text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: var(--hms-primary);
+  }
+}
+
+// Patient banner on the visit and the patient card.
+.hms-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--hms-border);
+  border-radius: var(--hms-radius-lg);
+  background: var(--hms-surface);
+  box-shadow: var(--hms-shadow-sm);
+}
+
+.hms-banner-main {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.hms-banner-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+.hms-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 6px;
+  color: var(--hms-muted);
+  font-size: 0.87rem;
+
+  i {
+    margin-right: 4px;
+  }
+}
+
+.hms-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hms-banner-alert {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -20px -18px;
+  padding: 10px 20px;
+  border-radius: 0 0 var(--hms-radius-lg) var(--hms-radius-lg);
+  background: var(--hms-danger-bg);
+  color: var(--hms-danger-fg);
+  font-weight: 600;
+}
+
+// Label/value pairs.
+.hms-dl {
+  margin: 0;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--hms-border);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  dt {
+    flex-shrink: 0;
+    color: var(--hms-muted);
+    font-weight: 400;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 500;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}
+
+.hms-side-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+
+  i {
+    color: var(--hms-primary);
+  }
+}
+
+.hms-side-block {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--hms-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.85rem;
+  }
+
+  li + li {
+    margin-top: 8px;
+  }
+}
+
+.hms-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+
+.hms-tile {
+  padding: 8px 10px;
+  border-radius: var(--hms-radius);
+  background: var(--hms-surface-2);
+
+  span {
+    display: block;
+    color: var(--hms-muted);
+    font-size: 0.75rem;
+  }
+
+  strong {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .card-body,
+  .hms-filters {
+    padding: 14px;
+  }
+
+  .hms-filters > label,
+  .hms-filters > .hms-filter {
+    max-width: none;
+  }
+
+  .hms-seg {
+    width: 100%;
+
+    > * {
+      flex: 1;
+      justify-content: center;
+      padding: 0 6px;
+    }
+  }
+}
+
+// Names stay on one line; narrow screens scroll the table instead.
+@media (max-width: 767.98px) {
+  .hms-person { min-width: 170px; }
+}
+
+// Dark theme: the template's light and soft buttons were too faint to read.
+[data-bs-theme='dark'] {
+  .btn-light,
+  .btn-soft-secondary { --vz-btn-color: var(--vz-body-color); color: var(--vz-body-color); }
+  .btn-soft-info,
+  .btn-soft-primary { color: #8fc4ff; }
+}

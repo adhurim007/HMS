@@ -1,3 +1,5 @@
+import { AvatarComponent, PageHeaderComponent } from '../../shared/ui';
+import { tr } from '../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
@@ -11,7 +13,7 @@ import { AuthService } from '../../core/services/auth.service';
 
 @Component({
     selector: 'app-patients-page',
-    imports: [CommonModule, ReactiveFormsModule, RouterLink, PossibleDuplicatesComponent, TranslatePipe, BarcodeScanComponent],
+    imports: [CommonModule, ReactiveFormsModule, RouterLink, PossibleDuplicatesComponent, TranslatePipe, BarcodeScanComponent, PageHeaderComponent, AvatarComponent],
     templateUrl: './patients.page.html',
     styleUrl: './patients.page.scss'
 })
@@ -27,9 +29,9 @@ export class PatientsPage implements OnInit {
   loading = false;
 
   genders = [
-    { value: 0, label: 'Unknown' },
-    { value: 1, label: 'Male' },
-    { value: 2, label: 'Female' },
+    { value: 0, label: tr('ui.unknown') },
+    { value: 1, label: tr('ui.male') },
+    { value: 2, label: tr('ui.female') },
   ];
 
   editingId: number | null = null;
@@ -253,8 +255,15 @@ export class PatientsPage implements OnInit {
     }
   }
 
+  age(dateOfBirth: string): number {
+    const b = new Date(dateOfBirth);
+    const n = new Date();
+    const y = n.getFullYear() - b.getFullYear();
+    return n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate()) ? y - 1 : y;
+  }
+
   delete(patient: PatientDto): void {
-    if (!confirm(`Delete patient ${patient.fullName}?`)) return;
+    if (!confirm(tr('ui.deletePatientName', { name: patient.fullName }))) return;
     this.patientsService.deletePatient(patient.id).subscribe({
       next: () => this.load(),
     });

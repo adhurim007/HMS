@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n/i18n.service';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map, tap } from 'rxjs';
@@ -15,13 +16,13 @@ export enum ClaimStatus {
 }
 
 export const CLAIM_STATUS_META: Record<ClaimStatus, { label: string; css: string; icon: string }> = {
-  [ClaimStatus.Draft]: { label: 'Draft', css: 'bg-light text-body', icon: 'ri-draft-line' },
-  [ClaimStatus.Submitted]: { label: 'Submitted', css: 'bg-info-subtle text-info', icon: 'ri-send-plane-line' },
-  [ClaimStatus.Approved]: { label: 'Approved', css: 'bg-primary-subtle text-primary', icon: 'ri-checkbox-circle-line' },
-  [ClaimStatus.PartiallyApproved]: { label: 'Partially approved', css: 'bg-warning-subtle text-warning', icon: 'ri-contrast-line' },
-  [ClaimStatus.Rejected]: { label: 'Rejected', css: 'bg-danger-subtle text-danger', icon: 'ri-close-circle-line' },
-  [ClaimStatus.Paid]: { label: 'Paid', css: 'bg-success-subtle text-success', icon: 'ri-money-euro-circle-line' },
-  [ClaimStatus.Cancelled]: { label: 'Cancelled', css: 'bg-light text-muted', icon: 'ri-forbid-line' },
+  [ClaimStatus.Draft]: { label: tr('ui.draft'), css: 'bg-light text-body', icon: 'ri-draft-line' },
+  [ClaimStatus.Submitted]: { label: tr('ui.submitted'), css: 'bg-info-subtle text-info', icon: 'ri-send-plane-line' },
+  [ClaimStatus.Approved]: { label: tr('ui.approved'), css: 'bg-primary-subtle text-primary', icon: 'ri-checkbox-circle-line' },
+  [ClaimStatus.PartiallyApproved]: { label: tr('ui.partiallyApproved'), css: 'bg-warning-subtle text-warning', icon: 'ri-contrast-line' },
+  [ClaimStatus.Rejected]: { label: tr('ui.rejected'), css: 'bg-danger-subtle text-danger', icon: 'ri-close-circle-line' },
+  [ClaimStatus.Paid]: { label: tr('ui.paid'), css: 'bg-success-subtle text-success', icon: 'ri-money-euro-circle-line' },
+  [ClaimStatus.Cancelled]: { label: tr('ui.cancelled'), css: 'bg-light text-muted', icon: 'ri-forbid-line' },
 };
 
 export interface InsurancePlanDto {

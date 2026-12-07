@@ -2,9 +2,9 @@
   <div class="row mb-3">
     <div class="col-12 d-flex justify-content-between align-items-center">
       <div>
-        <h4 class="mb-0">Visits per doctor</h4>
+        <h4 class="mb-0">{{ 'ui.visitsPerDoctor' | t }}</h4>
         <small class="text-muted d-print-none" *ngIf="periodLabel">
-          Period: {{ periodLabel }}
+          {{ 'ui.period' | t }}: {{ periodLabel }}
         </small>
       </div>
       <div class="d-print-none">
@@ -14,7 +14,7 @@
           (click)="openRdl()"
         >
           <i class="ri-external-link-line me-1"></i>
-          Open RDL report
+          {{ 'ui.openRdlReport' | t }}
         </button>
         <button
           type="button"
@@ -23,7 +23,7 @@
           [disabled]="!rows.length"
         >
           <i class="ri-printer-line me-1"></i>
-          Print / PDF
+          {{ 'ui.printPdf' | t }}
         </button>
       </div>
     </div>
@@ -35,7 +35,7 @@
         <div class="card-body">
           <div class="row g-2 align-items-end">
           <div class="col-md-3">
-            <label class="form-label">From</label>
+            <label class="form-label">{{ 'ui.from' | t }}</label>
             <input
               type="date"
               class="form-control"
@@ -43,7 +43,7 @@
             />
           </div>
           <div class="col-md-3">
-            <label class="form-label">To</label>
+            <label class="form-label">{{ 'ui.to' | t }}</label>
             <input
               type="date"
               class="form-control"
@@ -56,7 +56,7 @@
                 class="btn btn-primary mt-3"
                 (click)="load()"
               >
-                Apply
+                {{ 'ui.apply' | t }}
               </button>
             </div>
           </div>
@@ -71,7 +71,7 @@
         <div class="card-body">
           <div *ngIf="loading" class="text-center py-4">
             <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Loading...</span>
+              <span class="visually-hidden">{{ 'ui.loading' | t }}</span>
             </div>
           </div>
 
@@ -79,19 +79,19 @@
             *ngIf="!loading && rows.length === 0"
             class="text-muted small"
           >
-            No visits found in this period.
+            {{ 'ui.noVisitsFoundInThisPeriod' | t }}
           </div>
 
           <div class="row mb-3" *ngIf="!loading && rows.length">
             <div class="col-md-4 mb-2">
               <div class="border rounded p-3 bg-light">
-                <div class="text-muted small">Total visits</div>
+                <div class="text-muted small">{{ 'ui.totalVisits' | t }}</div>
                 <div class="fw-bold fs-5">{{ totalVisits }}</div>
               </div>
             </div>
             <div class="col-md-4 mb-2">
               <div class="border rounded p-3 bg-light">
-                <div class="text-muted small">Doctors with visits</div>
+                <div class="text-muted small">{{ 'ui.doctorsWithVisits' | t }}</div>
                 <div class="fw-bold fs-5">{{ rows.length }}</div>
               </div>
             </div>
@@ -101,9 +101,9 @@
             <table class="table align-middle mb-0 report-table">
               <thead class="table-light">
                 <tr>
-                  <th>Doctor</th>
-                  <th class="text-end">Visits</th>
-                  <th style="width: 40%">Share</th>
+                  <th>{{ 'ui.doctor' | t }}</th>
+                  <th class="text-end">{{ 'ui.visits' | t }}</th>
+                  <th style="width: 40%">{{ 'ui.share' | t }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -134,7 +134,7 @@
               </tbody>
               <tfoot>
                 <tr>
-                  <th>Total</th>
+                  <th>{{ 'ui.total' | t }}</th>
                   <th class="text-end">{{ totalVisits }}</th>
                   <th></th>
                 </tr>

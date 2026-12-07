@@ -8,10 +8,11 @@ import { VisitsService } from '../visits/visits.service';
 import { VisitListDto } from '../visits/visits.api';
 import { DoctorsService } from '../doctors/doctors.service';
 import { DoctorDto } from '../doctors/doctors.api';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-patient-visits-report',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, TranslatePipe],
     templateUrl: './patient-visits.page.html',
     styleUrl: './patient-visits.page.scss'
 })

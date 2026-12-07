@@ -3,44 +3,45 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PortalAppointment, PortalService, STATUS_LABEL } from './portal.api';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-portal-appointments',
-    imports: [CommonModule, RouterLink],
+    imports: [CommonModule, RouterLink, TranslatePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
     <div class="d-flex align-items-center mb-3">
-      <h4 class="mb-0 flex-grow-1">Appointments</h4>
-      <a routerLink="/portal/book" class="btn btn-primary btn-sm"><i class="ri-add-line me-1"></i>Book</a>
+      <h4 class="mb-0 flex-grow-1">{{ 'ui.appointments' | t }}</h4>
+      <a routerLink="/portal/book" class="btn btn-primary btn-sm"><i class="ri-add-line me-1"></i>{{ 'ui.book' | t }}</a>
     </div>
     <div class="alert alert-danger alert-dismissible" role="alert" *ngIf="error()">
-      {{ error() }}<button type="button" class="btn-close" aria-label="Close" (click)="error.set(null)"></button>
+      {{ error() }}<button type="button" class="btn-close" [attr.aria-label]="'ui.close' | t" (click)="error.set(null)"></button>
     </div>
     <div class="alert alert-success alert-dismissible" role="status" *ngIf="notice()">
-      {{ notice() }}<button type="button" class="btn-close" aria-label="Close" (click)="notice.set(null)"></button>
+      {{ notice() }}<button type="button" class="btn-close" [attr.aria-label]="'ui.close' | t" (click)="notice.set(null)"></button>
     </div>
 
-    <h6 class="text-muted text-uppercase small">Upcoming</h6>
+    <h6 class="text-muted text-uppercase small">{{ 'ui.upcoming' | t }}</h6>
     <div class="list-group mb-4">
-      <div class="list-group-item text-muted" *ngIf="upcoming().length === 0">No upcoming appointments.</div>
+      <div class="list-group-item text-muted" *ngIf="upcoming().length === 0">{{ 'ui.noUpcomingAppointments' | t }}</div>
       <div class="list-group-item d-flex flex-wrap gap-2 align-items-center" *ngFor="let a of upcoming()">
         <div class="me-2">
           <div class="fw-semibold">{{ a.start | date: 'EEEE, dd.MM.yyyy' }}</div>
           <div class="text-muted">{{ a.start | date: 'HH:mm' }}<span *ngIf="a.end"> – {{ a.end | date: 'HH:mm' }}</span></div>
         </div>
         <div class="flex-grow-1">
-          {{ a.doctor || 'Doctor to be assigned' }}<span class="text-muted" *ngIf="a.department"> · {{ a.department }}</span>
+          {{ a.doctor || ('ui.doctorToBeAssigned' | t) }}<span class="text-muted" *ngIf="a.department"> · {{ a.department }}</span>
           <div class="small text-muted" *ngIf="a.reason">{{ a.reason }}</div>
         </div>
         <span class="badge" [ngClass]="status(a.status).cls">{{ status(a.status).label }}</span>
-        <button type="button" class="btn btn-sm btn-soft-danger" *ngIf="a.canCancel" (click)="cancel(a)" [disabled]="busy()">Cancel</button>
-        <span class="small text-muted" *ngIf="!a.canCancel && (a.status === 'Pending' || a.status === 'Confirmed')">To cancel, call the reception desk.</span>
+        <button type="button" class="btn btn-sm btn-soft-danger" *ngIf="a.canCancel" (click)="cancel(a)" [disabled]="busy()">{{ 'ui.cancel' | t }}</button>
+        <span class="small text-muted" *ngIf="!a.canCancel && (a.status === 'Pending' || a.status === 'Confirmed')">{{ 'ui.toCancelCallTheReceptionDesk' | t }}</span>
       </div>
     </div>
 
-    <h6 class="text-muted text-uppercase small">Past</h6>
+    <h6 class="text-muted text-uppercase small">{{ 'ui.past' | t }}</h6>
     <div class="list-group">
-      <div class="list-group-item text-muted" *ngIf="past().length === 0">No past appointments.</div>
+      <div class="list-group-item text-muted" *ngIf="past().length === 0">{{ 'ui.noPastAppointments' | t }}</div>
       <div class="list-group-item d-flex flex-wrap gap-2 align-items-center" *ngFor="let a of past()">
         <div class="me-2 text-muted">{{ a.start | date: 'dd.MM.yyyy HH:mm' }}</div>
         <div class="flex-grow-1">{{ a.doctor || '—' }}<span class="text-muted" *ngIf="a.department"> · {{ a.department }}</span></div>

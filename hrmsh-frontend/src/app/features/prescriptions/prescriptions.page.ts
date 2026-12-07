@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n/i18n.service';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -42,11 +43,11 @@ export class PrescriptionsPage implements OnInit {
   dispenseError = '';
 
   readonly statuses = [
-    { value: null, label: 'All statuses' },
-    { value: 1, label: 'Draft' },
-    { value: 2, label: 'Issued' },
-    { value: 3, label: 'Dispensed' },
-    { value: 4, label: 'Cancelled' },
+    { value: null, label: tr('ui.allStatuses') },
+    { value: 1, label: tr('ui.draft') },
+    { value: 2, label: tr('ui.issued') },
+    { value: 3, label: tr('ui.dispensed') },
+    { value: 4, label: tr('ui.cancelled') },
   ];
 
   /** Quantity to hand out per prescription line (defaults to the prescribed quantity). */
@@ -203,7 +204,7 @@ export class PrescriptionsPage implements OnInit {
       quantity: Math.max(0, Math.min(i.quantity, Number(this.dispenseQty[i.id]) || 0)),
     }));
     if (!items.some((i) => i.quantity > 0)) {
-      this.dispenseError = 'Enter a quantity for at least one medicine.';
+      this.dispenseError = tr('ui.enterAQuantityForAtLeastOne');
       return;
     }
     if (this.needsSafetyReason && !this.safetyReason.trim()) {

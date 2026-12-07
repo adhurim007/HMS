@@ -1,7 +1,9 @@
+import { AvatarComponent, PageHeaderComponent, StatusBadgeComponent, type Tone } from '../../shared/ui';
+import { storedLocale, tr } from '../../core/i18n/i18n.service';
 import { PdfService } from '../../core/services/pdf.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DiagnosticsService } from './diagnostics.service';
@@ -19,7 +21,7 @@ import { FeedbackService } from '../../shared/ui';
 
 @Component({
     selector: 'app-diagnostics-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, TranslatePipe],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, TranslatePipe, AvatarComponent, PageHeaderComponent, StatusBadgeComponent],
     templateUrl: './diagnostics.page.html',
     styleUrl: './diagnostics.page.scss'
 })
@@ -100,13 +102,13 @@ export class DiagnosticsPage implements OnInit {
   });
 
   readonly statusOrder: Array<{ code: number; label: string }> = [
-    { code: 1, label: 'Ordered' },
-    { code: 2, label: 'Paid' },
-    { code: 3, label: 'SampleCollected' },
-    { code: 4, label: 'InProcess' },
-    { code: 5, label: 'Completed' },
-    { code: 6, label: 'Validated' },
-    { code: 7, label: 'Delivered' },
+    { code: 1, label: tr('ui.ordered') },
+    { code: 2, label: tr('ui.paid') },
+    { code: 3, label: tr('ui.samplecollected') },
+    { code: 4, label: tr('lab.inProcess') },
+    { code: 5, label: tr('ui.completed') },
+    { code: 6, label: tr('ui.validated') },
+    { code: 7, label: tr('ui.delivered') },
   ];
 
   constructor(
@@ -302,7 +304,7 @@ export class DiagnosticsPage implements OnInit {
   }
 
   getVisitOptionLabel(v: VisitListDto): string {
-    return `#${v.id} - ${new Date(v.visitDate).toLocaleString()} - ${this.getDoctorDisplayName(v.doctorId)}`;
+    return `#${v.id} - ${formatDate(v.visitDate, 'dd.MM.yyyy', storedLocale())} - ${this.getDoctorDisplayName(v.doctorId)}`;
   }
 
   getPatientDisplayName(patientId: number): string {
@@ -311,7 +313,7 @@ export class DiagnosticsPage implements OnInit {
   }
 
   getDoctorDisplayName(staffMemberId: number | null | undefined): string {
-    if (!staffMemberId) return 'No doctor';
+    if (!staffMemberId) return tr('ui.noDoctor');
     const d = this.doctors.find((x) => x.staffMemberId === staffMemberId);
     return d?.fullName ?? `Doctor #${staffMemberId}`;
   }
@@ -338,26 +340,44 @@ export class DiagnosticsPage implements OnInit {
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
   }
 
+  labTone(status: number | string): Tone {
+    const i = typeof status === 'number' ? status : ['', 'ordered', 'paid', 'samplecollected', 'inprocess', 'completed', 'validated', 'delivered', 'cancelled', 'retest'].indexOf(String(status).toLowerCase());
+    return i === 8 ? 'danger' : i >= 5 && i <= 7 ? 'success' : i === 3 || i === 4 ? 'info' : 'warning';
+  }
+
+  isTestPicked(id: number): boolean {
+    return (this.labOrderForm.value.testIds ?? []).includes(id);
+  }
+
+  toggleTest(id: number): void {
+    const now = this.labOrderForm.value.testIds ?? [];
+    this.labOrderForm.patchValue({ testIds: now.includes(id) ? now.filter((x) => x !== id) : [...now, id] });
+  }
+
+  get pickedTotal(): number {
+    return this.tests.filter((x) => this.isTestPicked(x.id)).reduce((sum, x) => sum + (x.price ?? 0), 0);
+  }
+
   getLabStatusLabel(status: number | string): string {
     const raw = typeof status === 'number' ? status : String(status).toLowerCase();
-    if (raw === 1 || raw === 'ordered') return 'Ordered';
-    if (raw === 2 || raw === 'paid') return 'Paid';
-    if (raw === 3 || raw === 'samplecollected') return 'Sample collected';
-    if (raw === 4 || raw === 'inprocess') return 'In process';
-    if (raw === 5 || raw === 'completed') return 'Completed';
-    if (raw === 6 || raw === 'validated') return 'Validated';
-    if (raw === 7 || raw === 'delivered') return 'Delivered';
-    if (raw === 8 || raw === 'cancelled') return 'Cancelled';
-    if (raw === 9 || raw === 'retest') return 'Re-test';
+    if (raw === 1 || raw === 'ordered') return tr('ui.ordered');
+    if (raw === 2 || raw === 'paid') return tr('ui.paid');
+    if (raw === 3 || raw === 'samplecollected') return tr('ui.samplecollected');
+    if (raw === 4 || raw === 'inprocess') return tr('lab.inProcess');
+    if (raw === 5 || raw === 'completed') return tr('ui.completed');
+    if (raw === 6 || raw === 'validated') return tr('ui.validated');
+    if (raw === 7 || raw === 'delivered') return tr('ui.delivered');
+    if (raw === 8 || raw === 'cancelled') return tr('ui.cancelled');
+    if (raw === 9 || raw === 'retest') return tr('ui.reTest');
     return String(status);
   }
 
   getResultFlagLabel(flag: number | string): string {
     const raw = typeof flag === 'number' ? flag : String(flag).toLowerCase();
-    if (raw === 1 || raw === 'normal') return 'Normal';
-    if (raw === 2 || raw === 'high') return 'High';
-    if (raw === 3 || raw === 'low') return 'Low';
-    if (raw === 4 || raw === 'critical') return 'Critical';
+    if (raw === 1 || raw === 'normal') return tr('ui.normal');
+    if (raw === 2 || raw === 'high') return tr('ui.high');
+    if (raw === 3 || raw === 'low') return tr('ui.low');
+    if (raw === 4 || raw === 'critical') return tr('ui.critical');
     return String(flag);
   }
 

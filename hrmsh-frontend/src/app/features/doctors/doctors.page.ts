@@ -1,3 +1,4 @@
+import { AvatarComponent, PageHeaderComponent, StatusBadgeComponent } from '../../shared/ui';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -8,10 +9,11 @@ import { DepartmentsService } from '../admin/departments/departments.service';
 import { DepartmentDto } from '../admin/departments/departments.api';
 import { FacilitiesService } from '../admin/facilities/facilities.service';
 import { FacilityDto } from '../admin/facilities/facilities.api';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-doctors-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, TranslatePipe, AvatarComponent, PageHeaderComponent, StatusBadgeComponent],
     templateUrl: './doctors.page.html',
     styleUrl: './doctors.page.scss'
 })

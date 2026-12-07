@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input, computed, signal } from '@angular/core';
 import { ValueFormat, formatAxis, formatValue, seriesColor, toneColor } from './chart-utils';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 /**
  * Donut with a 2px surface gap between segments, total in the centre and a legend that
@@ -7,7 +8,7 @@ import { ValueFormat, formatAxis, formatValue, seriesColor, toneColor } from './
  */
 @Component({
   selector: 'hms-donut-chart',
-  standalone: true,
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="donut">
@@ -21,7 +22,7 @@ import { ValueFormat, formatAxis, formatValue, seriesColor, toneColor } from './
                 (pointerenter)="active.set(s.i)" (pointerleave)="active.set(null)" />
         }
         <text x="60" y="58" text-anchor="middle" class="total">{{ centre() }}</text>
-        <text x="60" y="72" text-anchor="middle" class="total-label">{{ active() !== null ? slices()[active()!].label : 'Total' }}</text>
+        <text x="60" y="72" text-anchor="middle" class="total-label">{{ active() !== null ? slices()[active()!].label : ('ui.total' | t) }}</text>
       </svg>
       <ul class="legend list-unstyled mb-0">
         @for (s of slices(); track s.label) {
@@ -33,7 +34,7 @@ import { ValueFormat, formatAxis, formatValue, seriesColor, toneColor } from './
             <span class="pct">{{ s.pct }}%</span>
           </li>
         } @empty {
-          <li class="text-muted small">No data for this period.</li>
+          <li class="text-muted small">{{ 'ui.noDataForThisPeriod' | t }}</li>
         }
       </ul>
     </div>

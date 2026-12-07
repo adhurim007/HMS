@@ -31,10 +31,10 @@ export interface PatientSummary {
   imports: [CommonModule, RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    .sum-card { border: 1px solid var(--bs-border-color); border-radius: 8px; padding: 12px; height: 100%; }
-    .sum-card h6 { font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--bs-secondary-color); margin-bottom: 8px; }
+    .sum-card { border: 1px solid var(--vz-border-color); border-radius: 8px; padding: 12px; height: 100%; }
+    .sum-card h6 { font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--vz-secondary-color); margin-bottom: 8px; }
     .sum-list { list-style: none; padding: 0; margin: 0; }
-    .sum-list li { padding: 4px 0; border-bottom: 1px dashed var(--bs-border-color); font-size: 13px; }
+    .sum-list li { padding: 4px 0; border-bottom: 1px dashed var(--vz-border-color); font-size: 13px; }
     .sum-list li:last-child { border-bottom: 0; }
     .vital { min-width: 92px; }
     .vital .v { font-size: 18px; font-weight: 600; }

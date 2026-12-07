@@ -1,3 +1,4 @@
+import { tr } from '../../../core/i18n/i18n.service';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { Component, OnInit } from '@angular/core';
@@ -92,7 +93,7 @@ export class UsersPage implements OnInit {
         },
         error: () => {
           this.loadingRoles = false;
-          this.errorMessage = 'Failed to load roles.';
+          this.errorMessage = tr('ui.failedToLoadRoles');
         },
       });
   }
@@ -181,7 +182,7 @@ export class UsersPage implements OnInit {
 
   submitResetPassword(): void {
     if (!this.resetUser || !this.resetPasswordValue.trim()) {
-      this.resetPasswordError = 'Enter a new password.';
+      this.resetPasswordError = tr('ui.enterANewPassword');
       return;
     }
     this.resetPasswordSaving = true;
@@ -230,7 +231,7 @@ export class UsersPage implements OnInit {
       .subscribe({
       next: () => {
         this.saving = false;
-        this.successMessage = 'User created successfully.';
+        this.successMessage = tr('ui.userCreatedSuccessfully');
         this.form.reset({
           email: '',
           password: '',

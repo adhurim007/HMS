@@ -1,3 +1,5 @@
+import { AvatarComponent, StatusBadgeComponent, type Tone, toneForStatus } from '../../shared/ui';
+import { tr } from '../../core/i18n/i18n.service';
 import { PatientPortalFamilyComponent } from './patient-portal-family.component';
 import { PatientPhotoComponent } from './patient-photo.component';
 import { PatientTimelineComponent } from './patient-timeline.component';
@@ -16,16 +18,16 @@ import { PatientDto } from './patients.api';
 import { VisitsService } from '../visits/visits.service';
 import { VisitListDto } from '../visits/visits.api';
 import { AppointmentsService } from '../appointments/appointments.service';
-import { AppointmentDto } from '../appointments/appointments.api';
+import { AppointmentDto, statusName } from '../appointments/appointments.api';
 import { BillingService } from '../billing/billing.service';
-import { InvoiceListDto } from '../billing/billing.api';
+import { InvoiceListDto, invoiceStatusKey, invoiceTone } from '../billing/billing.api';
 import { VisitPrescriptionService } from '../visits/visit-prescription.service';
 import { PrescriptionListItemDto } from '../visits/visit-prescription.api';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
     selector: 'app-patient-card-page',
-    imports: [CommonModule, RouterLink, PatientSummaryComponent, PatientTimelineComponent, PatientVitalsComponent, PatientInsuranceComponent, PatientPortalAccessComponent, PatientDocumentsComponent, PatientAllergiesComponent, PatientPhotoComponent, PatientPortalFamilyComponent, TranslatePipe],
+    imports: [CommonModule, RouterLink, PatientSummaryComponent, PatientTimelineComponent, PatientVitalsComponent, PatientInsuranceComponent, PatientPortalAccessComponent, PatientDocumentsComponent, PatientAllergiesComponent, PatientPhotoComponent, PatientPortalFamilyComponent, TranslatePipe, AvatarComponent, StatusBadgeComponent],
     templateUrl: './patient-card.page.html',
     styleUrl: './patient-card.page.scss'
 })
@@ -73,12 +75,12 @@ export class PatientCardPage implements OnInit {
     }
     const idParam = this.route.snapshot.paramMap.get('id');
     if (!idParam) {
-      this.error = 'Patient id is missing.';
+      this.error = tr('ui.patientIdIsMissing');
       return;
     }
     this.patientId = Number(idParam);
     if (!this.patientId || Number.isNaN(this.patientId)) {
-      this.error = 'Invalid patient id.';
+      this.error = tr('ui.invalidPatientId');
       return;
     }
 
@@ -89,12 +91,18 @@ export class PatientCardPage implements OnInit {
     this.loadPrescriptions();
   }
 
+  apptStatus(a: AppointmentDto): string { return statusName(a.status); }
+  apptTone(a: AppointmentDto): Tone { return this.apptStatus(a) === 'Confirmed' ? 'primary' : toneForStatus(this.apptStatus(a)); }
+
+  readonly invTone = invoiceTone;
+  readonly invKey = invoiceStatusKey;
+
   private loadPatient(): void {
     this.patientsService.getPatient(this.patientId).subscribe({
       next: (p) => (this.patient = p),
       error: () => {
         this.patient = null;
-        this.error = 'Failed to load patient.';
+        this.error = tr('ui.failedToLoadPatient');
       },
     });
   }

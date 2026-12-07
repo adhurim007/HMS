@@ -17,7 +17,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
   imports: [RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    .crit-bar { background: var(--bs-danger); color: #fff; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px;
+    .crit-bar { background: var(--vz-danger); color: #fff; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px;
       display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .crit-bar a { color: #fff; }
     .crit-pulse { animation: crit-pulse 1.6s ease-in-out infinite; }

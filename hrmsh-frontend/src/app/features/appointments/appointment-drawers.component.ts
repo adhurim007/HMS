@@ -8,7 +8,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { PatientPickerComponent } from '../../shared/patient-picker.component';
-import { DrawerComponent, FeedbackService } from '../../shared/ui';
+import { DrawerComponent, FeedbackService, StatusBadgeComponent, type Tone } from '../../shared/ui';
 import { PatientDto } from '../patients/patients.api';
 import { QueuePriority } from '../queue/queue.api';
 import { QueueService } from '../queue/queue.service';
@@ -25,20 +25,25 @@ import { AppointmentsService } from './appointments.service';
  */
 @Component({
   selector: 'app-appointment-drawers',
-  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, DrawerComponent, PatientPickerComponent, AppointmentBookingDrawerComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, DrawerComponent, StatusBadgeComponent, PatientPickerComponent, AppointmentBookingDrawerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
 <app-appointment-booking-drawer [request]="booking()" (closed)="booking.set(null)" (saved)="onBooked()" />
 
 <hms-drawer [open]="!!current()" [title]="current()?.patientName ?? ''" [subtitle]="current()?.medicalRecordNumber ?? null" (closed)="current.set(null)">
   @if (current(); as a) {
-    <dl class="row mb-3 small">
-      <dt class="col-4">{{ 'appt.when' | t }}</dt><dd class="col-8">{{ a.scheduledStart | date: 'dd.MM.yyyy HH:mm' }}@if (a.scheduledEnd) { –{{ a.scheduledEnd | date: 'HH:mm' }} }</dd>
-      <dt class="col-4">{{ 'appt.status' | t }}</dt><dd class="col-8">{{ ('cal.status.' + status()) | t }} @if (a.ticketCode) { · {{ 'appt.ticket' | t }} {{ a.ticketCode }} }@if (a.statusReason) { <div class="text-muted">{{ a.statusReason }}</div> }</dd>
-      <dt class="col-4">{{ 'appt.doctor' | t }}</dt><dd class="col-8">{{ a.doctorName || '–' }}</dd>
-      @if (a.serviceName) { <dt class="col-4">{{ 'appt.service' | t }}</dt><dd class="col-8">{{ a.serviceName }}</dd> }
-      @if (a.reason) { <dt class="col-4">{{ 'appt.reason' | t }}</dt><dd class="col-8">{{ a.reason }}</dd> }
-      @if (a.patientPhone) { <dt class="col-4">{{ 'appt.phone' | t }}</dt><dd class="col-8"><a [href]="'tel:' + a.patientPhone">{{ a.patientPhone }}</a></dd> }
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <div><div class="fs-22 fw-bold lh-1">{{ a.scheduledStart | date: 'HH:mm' }}@if (a.scheduledEnd) {<span class="text-muted fw-normal fs-16"> – {{ a.scheduledEnd | date: 'HH:mm' }}</span>}</div>
+        <div class="hms-sub mt-1">{{ a.scheduledStart | date: 'EEEE, d MMMM y' }}</div></div>
+      <div class="ms-auto text-end"><hms-status-badge [tone]="tone()" dot>{{ ('cal.status.' + status()) | t }}</hms-status-badge>
+        @if (a.ticketCode) { <div class="hms-sub mt-1">{{ 'appt.ticket' | t }} <strong>{{ a.ticketCode }}</strong></div> }</div>
+    </div>
+    <dl class="hms-dl mb-3">
+      <div><dt>{{ 'appt.doctor' | t }}</dt><dd>{{ a.doctorName || '–' }}</dd></div>
+      @if (a.serviceName) { <div><dt>{{ 'appt.service' | t }}</dt><dd>{{ a.serviceName }}</dd></div> }
+      @if (a.reason) { <div><dt>{{ 'appt.reason' | t }}</dt><dd>{{ a.reason }}</dd></div> }
+      @if (a.patientPhone) { <div><dt>{{ 'appt.phone' | t }}</dt><dd><a [href]="'tel:' + a.patientPhone">{{ a.patientPhone }}</a></dd></div> }
+      @if (a.statusReason) { <div><dt>{{ 'appt.cancelReason' | t }}</dt><dd>{{ a.statusReason }}</dd></div> }
     </dl>
     @if (a.noShowCount) { <div class="alert alert-warning py-1 small">{{ 'appt.noShows' | t: { count: a.noShowCount } }}</div> }
 
@@ -139,6 +144,7 @@ export class AppointmentDrawersComponent {
   private readonly writesVisits = ['Doctor', 'SuperAdmin'].some((r) => this.auth.hasRole(r));
 
   readonly status = computed(() => (this.current() ? statusName(this.current()!.status) : 'Pending'));
+  readonly tone = computed<Tone>(() => (({ Pending: 'warning', Confirmed: 'primary', Completed: 'success', Cancelled: 'danger' }) as Record<string, Tone>)[this.status()] ?? 'neutral');
   readonly open = computed(() => this.status() === 'Pending' || this.status() === 'Confirmed');
   private readonly isToday = computed(() => this.current()?.scheduledStart.substring(0, 10) === localInput(new Date()).substring(0, 10));
   readonly canCheckIn = computed(() => this.isToday() && (this.open() || this.status() === 'NoShow') && !this.current()!.visitId && (this.current()!.ticketStatus == null || this.current()!.ticketStatus === 4));

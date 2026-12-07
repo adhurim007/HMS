@@ -1,3 +1,4 @@
+import { tr } from '../../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -124,7 +125,7 @@ export class MenusPage implements OnInit {
   }
 
   deleteMenu(menu: MenuDto): void {
-    if (!confirm(`Delete menu "${menu.name}"?`)) return;
+    if (!confirm(tr('ui.deleteMenuName', { name: menu.name }))) return;
     this.menusService.deleteMenu(menu.id).subscribe({
       next: () => this.loadMenus(),
     });

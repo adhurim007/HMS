@@ -9,10 +9,11 @@ import { BillingService } from '../../billing/billing.service';
 import { ServiceItemListDto } from '../../billing/billing.api';
 import { ApiService } from '../../../core/services/api.service';
 import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-services-config-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, TranslatePipe],
     templateUrl: './services-config.page.html',
     styleUrl: './services-config.page.scss'
 })

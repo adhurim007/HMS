@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -194,7 +195,7 @@ export class PharmacyProductsPage implements OnInit {
   }
 
   delete(p: ProductListDto): void {
-    if (!confirm(`Delete product "${p.name}"?`)) return;
+    if (!confirm(tr('ui.deleteProductName', { name: p.name }))) return;
     this.pharmacy.deleteProduct(p.id).subscribe({
       next: () => this.load(),
     });

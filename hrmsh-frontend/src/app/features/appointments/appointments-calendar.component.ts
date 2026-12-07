@@ -1,6 +1,6 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { I18nService } from '../../core/i18n/i18n.service';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { CommonModule, formatDate } from '@angular/common';
+import { storedLocale } from '../../core/i18n/i18n.service';
 import { AppointmentDto } from './appointments.api';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
@@ -53,7 +53,7 @@ const STATUS_BY_NUMBER = ['', 'Pending', 'Confirmed', 'Completed', 'Cancelled', 
     selector: 'app-appointments-calendar',
     imports: [CommonModule, TranslatePipe],
     styles: [
-        `.cursor-pointer { cursor: pointer; }`,
+        `.cursor-pointer { cursor: pointer; } td { width: 14.28%; height: 108px; max-width: 120px; }`,
     ],
     template: `
     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -66,12 +66,12 @@ const STATUS_BY_NUMBER = ['', 'Pending', 'Confirmed', 'Completed', 'Cancelled', 
           <i class="ri-arrow-right-s-line"></i>
         </button>
       </div>
-      <h5 class="mb-0">{{ monthLabel }}</h5>
+      <h5 class="mb-0 text-capitalize">{{ monthLabel }}</h5>
       <span></span>
     </div>
 
     <div *ngIf="loading" class="text-center py-4">
-      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">{{ 'ui.loading' | t }}</span></div>
     </div>
 
     <div class="table-responsive" *ngIf="!loading">
@@ -95,7 +95,7 @@ const STATUS_BY_NUMBER = ['', 'Pending', 'Confirmed', 'Completed', 'Cancelled', 
 
               <button
                 type="button"
-                class="calendar-event badge rounded-pill text-start w-100 mb-1 border-0 text-truncate d-block"
+                class="calendar-event badge rounded-2 text-start w-100 mb-1 border-0 text-truncate d-block"
                 *ngFor="let ap of appointmentsByDay[day.key] ?? []"
                 [ngClass]="statusClass(ap.status)"
                 [title]="(ap.patientName ?? '') + ' · ' + (ap.doctorName ?? '')"
@@ -119,10 +119,10 @@ export class AppointmentsCalendarComponent implements OnChanges {
   @Output() readonly dayClick = new EventEmitter<Date>();
   @Output() readonly open = new EventEmitter<AppointmentDto>();
 
-  private readonly locale = inject(I18nService).lang === 'sq' ? 'sq' : 'en-GB';
+  private readonly locale = storedLocale();
   /** 2024-01-01 was a Monday. */
-  readonly dayNames = [1, 2, 3, 4, 5, 6, 7].map((d) => new Date(2024, 0, d).toLocaleDateString(this.locale, { weekday: 'short' }));
-  get monthLabel(): string { return this.month.toLocaleDateString(this.locale, { month: 'long', year: 'numeric' }); }
+  readonly dayNames = [1, 2, 3, 4, 5, 6, 7].map((d) => formatDate(new Date(2024, 0, d), 'EEE', this.locale));
+  get monthLabel(): string { return formatDate(this.month, 'LLLL y', this.locale); }
   readonly todayKey = localDateKey(new Date());
   weeks: CalendarDay[][] = [];
   appointmentsByDay: Record<string, AppointmentDto[]> = {};

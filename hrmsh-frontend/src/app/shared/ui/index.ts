@@ -14,3 +14,4 @@ export {
   type TableColumn,
   type SortState,
 } from './data-table.component';
+export { AvatarComponent } from './avatar.component';

@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n/i18n.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -14,6 +15,7 @@ import {
 } from './procurement.api';
 import { PdfService } from '../../core/services/pdf.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 interface SuggestionRow extends ReorderSuggestionDto {
   selected: boolean;
@@ -37,7 +39,7 @@ interface ReceiveRow {
  */
 @Component({
     selector: 'app-purchase-orders-page',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, TranslatePipe],
     templateUrl: './orders.page.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [`.modal.d-block { background: transparent; } .num { max-width: 100px; }`]
@@ -126,7 +128,7 @@ export class PurchaseOrdersPage implements OnInit {
   }
 
   act(po: PurchaseOrderDto, action: PurchaseOrderAction): void {
-    if (action === PurchaseOrderAction.Cancel && !confirm(`Cancel ${po.orderNumber}?`)) return;
+    if (action === PurchaseOrderAction.Cancel && !confirm(tr('ui.cancelName', { name: po.orderNumber }))) return;
     this.run(this.service.act(po.id, action), () => {
       this.loadOrders();
       this.loadSuggestions();

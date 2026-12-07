@@ -1,3 +1,4 @@
+import { tr } from '../../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -5,10 +6,11 @@ import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FacilitiesService } from './facilities.service';
 import { FacilityDto } from './facilities.api';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-facilities-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, TranslatePipe],
     templateUrl: './facilities.page.html',
     styleUrl: './facilities.page.scss'
 })
@@ -182,7 +184,7 @@ export class FacilitiesPage implements OnInit {
   }
 
   delete(facility: FacilityDto): void {
-    if (!confirm(`Delete facility ${facility.name}?`)) return;
+    if (!confirm(tr('ui.deleteFacilityName', { name: facility.name }))) return;
     this.facilitiesService.deleteFacility(facility.id).subscribe({
       next: () => {
         this.loadAllFacilities();

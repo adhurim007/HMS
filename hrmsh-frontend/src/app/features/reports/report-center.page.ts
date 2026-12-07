@@ -14,6 +14,7 @@ import {
   kindOf,
   periodOf,
 } from './report-center.api';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 type Preset = 'thisMonth' | 'lastMonth' | 'last30' | 'thisYear' | 'custom';
 
@@ -32,7 +33,7 @@ function iso(d: Date): string {
  */
 @Component({
     selector: 'app-report-center-page',
-    imports: [CommonModule, FormsModule, BarChartComponent],
+    imports: [CommonModule, FormsModule, BarChartComponent, TranslatePipe],
     templateUrl: './report-center.page.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [

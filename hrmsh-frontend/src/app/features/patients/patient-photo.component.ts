@@ -26,8 +26,8 @@ function toJpeg(source: CanvasImageSource, width: number, height: number): Promi
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, DrawerComponent],
   styles: [`
-    .photo { width: 96px; height: 120px; object-fit: cover; border-radius: .5rem; border: 1px solid var(--bs-border-color); }
-    .empty { width: 96px; height: 120px; border-radius: .5rem; border: 1px dashed var(--bs-border-color); display: flex; align-items: center; justify-content: center; color: var(--bs-secondary-color); font-size: 2rem; }
+    .photo { width: 96px; height: 120px; object-fit: cover; border-radius: .5rem; border: 1px solid var(--vz-border-color); }
+    .empty { width: 96px; height: 120px; border-radius: .5rem; border: 1px dashed var(--vz-border-color); display: flex; align-items: center; justify-content: center; color: var(--vz-secondary-color); font-size: 2rem; }
     video { width: 100%; border-radius: .5rem; background: #000; }
   `],
   template: `

@@ -1,3 +1,4 @@
+import { tr } from '../../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
@@ -6,10 +7,11 @@ import { DepartmentsService } from './departments.service';
 import { FacilitiesService } from '../facilities/facilities.service';
 import { DepartmentDto } from './departments.api';
 import { FacilityDto } from '../facilities/facilities.api';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-departments-page',
-    imports: [CommonModule, ReactiveFormsModule, RouterLink],
+    imports: [CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe],
     templateUrl: './departments.page.html',
     styleUrl: './departments.page.scss'
 })
@@ -178,7 +180,7 @@ export class DepartmentsPage implements OnInit {
   }
 
   delete(dept: DepartmentDto): void {
-    if (!confirm(`Delete department ${dept.name}?`)) return;
+    if (!confirm(tr('ui.deleteDepartmentName', { name: dept.name }))) return;
     this.departmentsService.deleteDepartment(dept.id).subscribe({
       next: () => this.load(),
     });

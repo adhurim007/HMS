@@ -1,3 +1,6 @@
+import { PageHeaderComponent, StatCardComponent, StatusBadgeComponent } from '../../shared/ui';
+import { invoiceStatusKey, invoiceTone } from '../billing/billing.api';
+import { tr } from '../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -15,14 +18,17 @@ import {
   InstallmentItemDto,
   PaymentHistoryRowDto,
 } from '../billing/billing.api';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-patient-billing-page',
-    imports: [CommonModule, RouterLink, ReactiveFormsModule],
+    imports: [CommonModule, RouterLink, ReactiveFormsModule, TranslatePipe, PageHeaderComponent, StatCardComponent, StatusBadgeComponent],
     templateUrl: './patient-billing.page.html',
     styleUrl: './patient-billing.page.scss'
 })
 export class PatientBillingPage implements OnInit {
+  readonly invTone = invoiceTone;
+  readonly invKey = invoiceStatusKey;
   patientId!: number;
   patient: PatientDto | null = null;
 
@@ -256,7 +262,7 @@ export class PatientBillingPage implements OnInit {
     if (!inv) return;
     const remaining = this.getOutstanding(inv);
     if (remaining <= 0) {
-      this.installmentError = 'Invoice is already paid.';
+      this.installmentError = tr('ui.invoiceIsAlreadyPaid');
       return;
     }
 

@@ -13,20 +13,17 @@ import { PatientsService } from '../patients/patients.service';
 import { AppointmentDrawersComponent } from './appointment-drawers.component';
 import { AppointmentsCalendarComponent, localDateKey } from './appointments-calendar.component';
 import { AppointmentDto, STATUS_NAMES, statusName } from './appointments.api';
+import { AvatarComponent, EmptyStateComponent, PageHeaderComponent, StatusBadgeComponent, type Tone } from '../../shared/ui';
 import { AppointmentsService } from './appointments.service';
 
-const STATUS_CSS: Record<string, string> = {
-  Pending: 'bg-warning-subtle text-warning',
-  Confirmed: 'bg-primary-subtle text-primary',
-  Completed: 'bg-success-subtle text-success',
-  Cancelled: 'bg-danger-subtle text-danger',
-  NoShow: 'bg-secondary-subtle text-secondary',
-};
+const STATUS_TONE: Record<string, Tone> = { Pending: 'warning', Confirmed: 'primary', Completed: 'success', Cancelled: 'danger', NoShow: 'neutral' };
+const QUICK = ['today', 'tomorrow', 'week', 'all'] as const;
+type Quick = (typeof QUICK)[number];
 
 /** Appointments as a list or a month; every row opens the appointment's panel with its actions. */
 @Component({
   selector: 'app-appointments-page',
-  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, AppointmentsCalendarComponent, AppointmentDrawersComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, AppointmentsCalendarComponent, AppointmentDrawersComponent, PageHeaderComponent, AvatarComponent, EmptyStateComponent, StatusBadgeComponent],
   templateUrl: './appointments.page.html',
   styleUrl: './appointments.page.scss',
 })
@@ -40,6 +37,8 @@ export class AppointmentsPage implements OnInit {
 
   @ViewChild('drawers') drawers!: AppointmentDrawersComponent;
 
+  readonly quick = QUICK;
+  readonly today = localDateKey(new Date());
   readonly statuses = STATUS_NAMES.filter((s) => s);
   readonly isDoctorOnly = this.auth.hasRole('Doctor') && !['SuperAdmin', 'HospitalAdmin', 'Manager', 'Reception'].some((r) => this.auth.hasRole(r));
 
@@ -58,7 +57,7 @@ export class AppointmentsPage implements OnInit {
   doctorId: number | null = null;
   /** The list starts with today: the usual question at the desk. */
   from: string | null = localDateKey(new Date());
-  to: string | null = null;
+  to: string | null = localDateKey(new Date());
   patient: { id: number; name: string } | null = null;
   doctors: DoctorDto[] = [];
   month = new Date();
@@ -73,6 +72,7 @@ export class AppointmentsPage implements OnInit {
     if (id > 0) {
       this.patient = { id, name: '#' + id };
       this.from = null;
+      this.to = null;
       this.sortDesc = true;
       this.patients.getPatient(id).subscribe({ next: (p) => (this.patient = { id, name: p.fullName }), error: () => {} });
     }
@@ -163,5 +163,32 @@ export class AppointmentsPage implements OnInit {
   }
 
   name(a: AppointmentDto): string { return statusName(a.status); }
-  css(a: AppointmentDto): string { return STATUS_CSS[statusName(a.status)]; }
+  tone(a: AppointmentDto): Tone { return STATUS_TONE[statusName(a.status)]; }
+  day(a: AppointmentDto): string { return a.scheduledStart.substring(0, 10); }
+
+  /** Arrived today and not yet in the queue or with the doctor. */
+  canArrive(a: AppointmentDto): boolean {
+    return this.day(a) === this.today && ['Pending', 'Confirmed'].includes(this.name(a)) && !a.visitId && !a.ticketCode;
+  }
+
+  setQuick(q: Quick): void {
+    [this.from, this.to] = this.quickRange(q);
+    this.sortDesc = false;
+    this.reload();
+  }
+
+  isQuick(q: Quick): boolean {
+    const [from, to] = this.quickRange(q);
+    return (this.from || null) === from && (this.to || null) === to;
+  }
+
+  private quickRange(q: Quick): [string | null, string | null] {
+    if (q === 'all') return [null, null];
+    const at = (days: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return localDateKey(d);
+    };
+    return q === 'today' ? [at(0), at(0)] : q === 'tomorrow' ? [at(1), at(1)] : [at(0), at(6)];
+  }
 }

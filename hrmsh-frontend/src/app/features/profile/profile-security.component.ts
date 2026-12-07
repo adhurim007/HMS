@@ -50,7 +50,7 @@ interface Wrapped<T> { data: T; }
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, DatePipe, TranslatePipe],
-  styles: [`.codes { font-family: var(--bs-font-monospace); columns: 2; } .key { font-family: var(--bs-font-monospace); letter-spacing: .05em; }`],
+  styles: [`.codes { font-family: var(--vz-font-monospace); columns: 2; } .key { font-family: var(--vz-font-monospace); letter-spacing: .05em; }`],
   template: `
 <div class="row g-3 mt-1">
   <div class="col-xl-5">

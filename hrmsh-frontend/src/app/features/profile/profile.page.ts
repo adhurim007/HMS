@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ProfileSecurityComponent } from './profile-security.component';
 import { ApiService } from '../../core/services/api.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 interface ProfileDto {
   id: number;
@@ -20,7 +21,7 @@ interface ApiResponse<T> {
 
 @Component({
     selector: 'app-profile-page',
-    imports: [CommonModule, ReactiveFormsModule, ProfileSecurityComponent],
+    imports: [CommonModule, ReactiveFormsModule, ProfileSecurityComponent, TranslatePipe],
     templateUrl: './profile.page.html',
     styleUrl: './profile.page.scss'
 })

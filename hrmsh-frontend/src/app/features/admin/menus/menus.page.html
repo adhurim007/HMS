@@ -42,7 +42,7 @@
       <div class="card-body">
         <div *ngIf="loadingMenus" class="text-center py-3">
           <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
+            <span class="visually-hidden">{{ 'ui.loading' | t }}</span>
           </div>
         </div>
 
@@ -51,8 +51,8 @@
             <thead class="table-light">
               <tr>
                 <th>{{ 'admin.menus.menuName' | t }}</th>
-                <th>Key</th>
-                <th>Path</th>
+                <th>{{ 'ui.key' | t }}</th>
+                <th>{{ 'ui.path' | t }}</th>
                 <th class="text-end">
                   {{ 'admin.menus.actions' | t }}
                 </th>
@@ -239,7 +239,7 @@
       <div class="card-body">
         <div *ngIf="loadingRoles" class="text-center py-3">
           <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
+            <span class="visually-hidden">{{ 'ui.loading' | t }}</span>
           </div>
         </div>
 
@@ -263,7 +263,7 @@
 
         <div *ngIf="selectedRoleId && loadingRoleMenus" class="text-center py-3">
           <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
+            <span class="visually-hidden">{{ 'ui.loading' | t }}</span>
           </div>
         </div>
 

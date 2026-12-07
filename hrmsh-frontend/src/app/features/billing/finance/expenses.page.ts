@@ -120,7 +120,7 @@ function monthStart(): string {
                     <td class="text-nowrap">
                       @if (e.paidAt) {
                         <span class="badge bg-success-subtle text-success">{{ 'finance.expenses.paid' | t }}</span>
-                        <div class="small text-muted">{{ e.paymentMethod }}@if (e.paidFromTill) { · {{ 'finance.expenses.fromTill' | t }} }</div>
+                        <div class="small text-muted">{{ ('pay.' + e.paymentMethod) | t }}@if (e.paidFromTill) { · {{ 'finance.expenses.fromTill' | t }} }</div>
                       } @else {
                         <span class="badge bg-warning-subtle text-warning">{{ 'finance.expenses.unpaid' | t }}</span>
                         @if (e.dueDate) { <div class="small" [class.text-danger]="overdue(e)">{{ 'finance.expenses.due' | t }} {{ e.dueDate | date: 'dd.MM.yyyy' }}</div> }
@@ -223,7 +223,7 @@ function monthStart(): string {
           <div class="col-6">
             <label class="form-label" for="ef-method">{{ 'finance.method' | t }}</label>
             <select id="ef-method" class="form-select" name="paymentMethod" [(ngModel)]="form.paymentMethod">
-              @for (m of methods; track m) { <option [value]="m">{{ m }}</option> }
+              @for (m of methods; track m) { <option [value]="m">{{ ('pay.' + m) | t }}</option> }
             </select>
           </div>
           <div class="col-6">
@@ -248,7 +248,7 @@ function monthStart(): string {
     <div class="mb-2">
       <label class="form-label" for="pay-method">{{ 'finance.method' | t }}</label>
       <select id="pay-method" class="form-select" [(ngModel)]="payMethod">
-        @for (m of methods; track m) { <option [value]="m">{{ m }}</option> }
+        @for (m of methods; track m) { <option [value]="m">{{ ('pay.' + m) | t }}</option> }
       </select>
       @if (payMethod === 'Cash') { <div class="form-text">{{ 'finance.expenses.cashHint' | t }}</div> }
     </div>

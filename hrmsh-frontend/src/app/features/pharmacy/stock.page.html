@@ -1,6 +1,6 @@
 <div class="row mb-3">
   <div class="col">
-    <h4 class="mb-0">Pharmacy - Stock</h4>
+    <h4 class="mb-0">{{ 'ui.pharmacyStock' | t }}</h4>
   </div>
   <div class="col-auto">
     <a routerLink="/pharmacy/stock-by-facility" class="btn btn-sm btn-soft-primary">
@@ -13,20 +13,20 @@
   <div class="card-body">
     <div class="row g-3 align-items-end">
       <div class="col-md-6">
-        <label class="form-label">Product</label>
+        <label class="form-label">{{ 'ui.product' | t }}</label>
         <select
           class="form-select"
           [(ngModel)]="selectedProductId"
           (change)="onProductChange()"
         >
-          <option [ngValue]="null">Select product</option>
+          <option [ngValue]="null">{{ 'ui.selectProduct' | t }}</option>
           <option *ngFor="let p of products" [ngValue]="p.id">
             {{ p.code }} - {{ p.name }}
           </option>
         </select>
         <small class="text-muted" *ngIf="products.length === 0">
-          No products. Create them in
-          <a routerLink="/pharmacy/products" class="text-primary">Products</a>.
+          {{ 'ui.noProductsCreateThemIn' | t }}
+          <a routerLink="/pharmacy/products" class="text-primary">{{ 'ui.products' | t }}</a>.
         </small>
       </div>
     </div>
@@ -37,13 +37,13 @@
   <div class="col-lg-6">
     <div class="card mb-3">
       <div class="card-header">
-        <h5 class="card-title mb-0">New stock batch</h5>
+        <h5 class="card-title mb-0">{{ 'ui.newStockBatch' | t }}</h5>
       </div>
       <form [formGroup]="batchForm" (ngSubmit)="submitBatch()">
         <div class="card-body">
           <div class="row g-3">
             <div class="col-md-4">
-              <label class="form-label">Batch #</label>
+              <label class="form-label">{{ 'ui.batch2' | t }}</label>
               <input
                 type="text"
                 class="form-control"
@@ -51,7 +51,7 @@
               />
             </div>
             <div class="col-md-4">
-              <label class="form-label">Expiry</label>
+              <label class="form-label">{{ 'ui.expiry' | t }}</label>
               <input
                 type="date"
                 class="form-control"
@@ -59,7 +59,7 @@
               />
             </div>
             <div class="col-md-4">
-              <label class="form-label">Quantity</label>
+              <label class="form-label">{{ 'ui.quantity' | t }}</label>
               <input
                 type="number"
                 class="form-control"
@@ -70,7 +70,7 @@
         </div>
         <div class="card-footer d-flex justify-content-end">
           <button type="submit" class="btn btn-primary btn-sm">
-            Add batch
+            {{ 'ui.addBatch' | t }}
           </button>
         </div>
       </form>
@@ -78,32 +78,32 @@
 
     <div class="card">
       <div class="card-header">
-        <h5 class="card-title mb-0">Record stock movement</h5>
+        <h5 class="card-title mb-0">{{ 'ui.recordStockMovement' | t }}</h5>
       </div>
       <form [formGroup]="movementForm" (ngSubmit)="submitMovement()">
         <div class="card-body">
           <div class="row g-3">
             <div class="col-md-4">
-              <label class="form-label">Type</label>
+              <label class="form-label">{{ 'ui.type' | t }}</label>
               <select class="form-select" formControlName="type">
-                <option [ngValue]="1">Purchase</option>
-                <option [ngValue]="2">Adjustment</option>
-                <option [ngValue]="3">Sale</option>
-                <option [ngValue]="4">Return</option>
+                <option [ngValue]="1">{{ 'ui.purchase' | t }}</option>
+                <option [ngValue]="2">{{ 'ui.adjustment' | t }}</option>
+                <option [ngValue]="3">{{ 'ui.sale' | t }}</option>
+                <option [ngValue]="4">{{ 'ui.return' | t }}</option>
               </select>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Batch</label>
+              <label class="form-label">{{ 'ui.batch' | t }}</label>
               <select class="form-select" formControlName="stockBatchId">
-                <option [ngValue]="null">Any batch</option>
+                <option [ngValue]="null">{{ 'ui.anyBatch' | t }}</option>
                 <option *ngFor="let b of batches" [ngValue]="b.id">
                   {{ b.batchNumber || ('Batch #' + b.id) }}
-                  ({{ b.quantityOnHand }} units)
+                  ({{ b.quantityOnHand }} {{ 'ui.unitsLc' | t }})
                 </option>
               </select>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Quantity</label>
+              <label class="form-label">{{ 'ui.quantity' | t }}</label>
               <input
                 type="number"
                 class="form-control"
@@ -119,24 +119,24 @@
                   formControlName="isIncreaseForAdjustment"
                 />
                 <label class="form-check-label" for="adjustIncrease">
-                  Increase quantity (uncheck to decrease)
+                  {{ 'ui.increaseQuantityUncheckToDecrease' | t }}
                 </label>
               </div>
             </div>
             <div class="col-12">
-              <label class="form-label">Reason</label>
+              <label class="form-label">{{ 'ui.reason' | t }}</label>
               <input
                 type="text"
                 class="form-control"
                 formControlName="reason"
-                placeholder="Optional notes"
+                [placeholder]="'ui.optionalNotes' | t"
               />
             </div>
           </div>
         </div>
         <div class="card-footer d-flex justify-content-end">
           <button type="submit" class="btn btn-primary btn-sm">
-            Record movement
+            {{ 'ui.recordMovement' | t }}
           </button>
         </div>
       </form>
@@ -146,17 +146,17 @@
   <div class="col-lg-6">
     <div class="card">
       <div class="card-header">
-        <h5 class="card-title mb-0">Stock batches</h5>
+        <h5 class="card-title mb-0">{{ 'ui.stockBatches' | t }}</h5>
       </div>
       <div class="card-body">
         <div class="table-responsive">
           <table class="table align-middle table-hover mb-0">
             <thead class="table-light">
               <tr>
-                <th>Batch #</th>
+                <th>{{ 'ui.batch2' | t }}</th>
                 <th>{{ 'facStock.facility' | t }}</th>
-                <th>Expiry</th>
-                <th>On hand</th>
+                <th>{{ 'ui.expiry' | t }}</th>
+                <th>{{ 'ui.onHand' | t }}</th>
               </tr>
             </thead>
             <tbody>
@@ -167,7 +167,7 @@
               </tr>
               <tr *ngIf="!loadingBatches && batches.length === 0">
                 <td colspan="4" class="text-center py-4 text-muted">
-                  No batches for this product.
+                  {{ 'ui.noBatchesForThisProduct' | t }}
                 </td>
               </tr>
               <tr *ngFor="let b of batches">

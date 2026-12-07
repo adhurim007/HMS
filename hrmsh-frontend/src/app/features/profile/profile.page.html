@@ -1,13 +1,13 @@
 <div class="row">
   <div class="col-12">
     <div class="page-title-box d-sm-flex align-items-center justify-content-between">
-      <h4 class="mb-sm-0">My profile</h4>
+      <h4 class="mb-sm-0">{{ 'ui.myProfile' | t }}</h4>
       <div class="page-title-right">
         <ol class="breadcrumb m-0">
           <li class="breadcrumb-item">
-            <a routerLink="/dashboard" class="text-reset">Dashboard</a>
+            <a routerLink="/dashboard" class="text-reset">{{ 'ui.dashboard' | t }}</a>
           </li>
-          <li class="breadcrumb-item active">Profile</li>
+          <li class="breadcrumb-item active">{{ 'ui.profile' | t }}</li>
         </ol>
       </div>
     </div>
@@ -18,13 +18,13 @@
   <div class="col-lg-6">
     <div class="card">
       <div class="card-header">
-        <h5 class="card-title mb-0">Account details</h5>
+        <h5 class="card-title mb-0">{{ 'ui.accountDetails' | t }}</h5>
       </div>
       <div class="card-body">
         <form [formGroup]="profileForm" (ngSubmit)="submitProfile()">
           <div *ngIf="loadingProfile" class="text-center py-3">
             <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Loading...</span>
+              <span class="visually-hidden">{{ 'ui.loading' | t }}</span>
             </div>
           </div>
 
@@ -33,17 +33,17 @@
           </div>
 
           <div class="mb-3">
-            <label class="form-label">Full name</label>
+            <label class="form-label">{{ 'ui.fullName2' | t }}</label>
             <input
               type="text"
               class="form-control"
               formControlName="fullName"
-              placeholder="Your full name"
+              [placeholder]="'ui.yourFullName' | t"
             />
           </div>
 
           <div class="mb-3">
-            <label class="form-label">Email</label>
+            <label class="form-label">{{ 'ui.email' | t }}</label>
             <input
               type="email"
               class="form-control"
@@ -55,20 +55,20 @@
               "
             />
             <div class="invalid-feedback" *ngIf="profileForm.controls.email.errors?.['required']">
-              Email is required.
+              {{ 'ui.emailIsRequired2' | t }}
             </div>
             <div class="invalid-feedback" *ngIf="profileForm.controls.email.errors?.['email']">
-              Enter a valid email address.
+              {{ 'ui.enterAValidEmailAddress' | t }}
             </div>
           </div>
 
           <div class="mb-3">
-            <label class="form-label">Phone</label>
+            <label class="form-label">{{ 'ui.phone' | t }}</label>
             <input
               type="text"
               class="form-control"
               formControlName="phone"
-              placeholder="Phone number"
+              [placeholder]="'ui.phoneNumber' | t"
             />
           </div>
 
@@ -77,8 +77,8 @@
             class="btn btn-primary"
             [disabled]="savingProfile || loadingProfile"
           >
-            <span *ngIf="!savingProfile">Save changes</span>
-            <span *ngIf="savingProfile">Saving...</span>
+            <span *ngIf="!savingProfile">{{ 'ui.saveChanges' | t }}</span>
+            <span *ngIf="savingProfile">{{ 'ui.saving' | t }}</span>
           </button>
         </form>
       </div>
@@ -88,7 +88,7 @@
   <div class="col-lg-6">
     <div class="card">
       <div class="card-header">
-        <h5 class="card-title mb-0">Change password</h5>
+        <h5 class="card-title mb-0">{{ 'ui.changePassword' | t }}</h5>
       </div>
       <div class="card-body">
         <form [formGroup]="passwordForm" (ngSubmit)="submitPassword()">
@@ -100,7 +100,7 @@
           </div>
 
           <div class="mb-3">
-            <label class="form-label">Current password</label>
+            <label class="form-label">{{ 'ui.currentPassword' | t }}</label>
             <input
               type="password"
               class="form-control"
@@ -114,12 +114,12 @@
               class="invalid-feedback"
               *ngIf="passwordForm.controls.currentPassword.errors?.['required']"
             >
-              Current password is required.
+              {{ 'ui.currentPasswordIsRequired' | t }}
             </div>
           </div>
 
           <div class="mb-3">
-            <label class="form-label">New password</label>
+            <label class="form-label">{{ 'ui.newPassword' | t }}</label>
             <input
               type="password"
               class="form-control"
@@ -133,13 +133,13 @@
               class="invalid-feedback"
               *ngIf="passwordForm.controls.newPassword.errors?.['required']"
             >
-              New password is required.
+              {{ 'ui.newPasswordIsRequired' | t }}
             </div>
             <div
               class="invalid-feedback"
               *ngIf="passwordForm.controls.newPassword.errors?.['minlength']"
             >
-              New password must be at least 8 characters.
+              {{ 'ui.newPasswordMustBeAtLeast8' | t }}
             </div>
           </div>
 
@@ -148,8 +148,8 @@
             class="btn btn-warning"
             [disabled]="changingPassword"
           >
-            <span *ngIf="!changingPassword">Update password</span>
-            <span *ngIf="changingPassword">Updating...</span>
+            <span *ngIf="!changingPassword">{{ 'ui.updatePassword' | t }}</span>
+            <span *ngIf="changingPassword">{{ 'ui.updating' | t }}</span>
           </button>
         </form>
       </div>
