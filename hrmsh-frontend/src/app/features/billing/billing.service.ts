@@ -215,6 +215,7 @@ export class BillingService {
     code: string;
     name: string;
     price: number;
+    durationMinutes?: number | null;
   }): Observable<ServiceItemDto> {
     return this.api
       .post<{ success: boolean; data: ServiceItemDto }>('Services', payload)
@@ -223,7 +224,7 @@ export class BillingService {
 
   updateServiceItem(
     id: number,
-    payload: { name: string; price: number; isActive: boolean },
+    payload: { name: string; price: number; isActive: boolean; durationMinutes?: number | null },
   ): Observable<ServiceItemDto> {
     return this.api
       .put<{ success: boolean; data: ServiceItemDto }>(`Services/${id}`, {

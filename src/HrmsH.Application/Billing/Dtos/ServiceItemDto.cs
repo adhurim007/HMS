@@ -7,4 +7,5 @@ public sealed class ServiceItemDto
     public required string Name { get; init; }
     public decimal Price { get; init; }
     public bool IsActive { get; init; }
+    public int? DurationMinutes { get; init; }
 }

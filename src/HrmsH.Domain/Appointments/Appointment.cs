@@ -14,5 +14,9 @@ public class Appointment : BaseEntity
 
     public AppointmentStatus Status { get; set; } = AppointmentStatus.Pending;
     public string? Reason { get; set; }
+    /// <summary>The planned service: sets the default length and is put on the visit when it starts.</summary>
+    public int? ServiceItemId { get; set; }
+    /// <summary>Why it was cancelled (or marked as a no-show).</summary>
+    public string? StatusReason { get; set; }
 }
 

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import { TranslatePipe } from '../core/i18n/translate.pipe';
 import { ApiService } from '../core/services/api.service';
 
 export interface Icd10Code {
@@ -16,17 +17,18 @@ export interface Icd10Code {
 @Component({
   selector: 'hms-icd10-picker',
   standalone: true,
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="position-relative">
       <div class="input-group input-group-sm">
         <span class="input-group-text">ICD-10</span>
         <input type="text" class="form-control" [id]="inputId" autocomplete="off"
-               [placeholder]="placeholder" [value]="display()"
+               [placeholder]="placeholder || ('icd.search' | t)" [value]="display()"
                (input)="onInput($any($event.target).value)" (keydown)="onKey($event)" (blur)="close()"
                role="combobox" [attr.aria-expanded]="results().length > 0" aria-autocomplete="list" />
         @if (code) {
-          <button type="button" class="btn btn-outline-secondary" (mousedown)="clear($event)" title="Clear code" aria-label="Clear code">
+          <button type="button" class="btn btn-outline-secondary" (mousedown)="clear($event)" [title]="'icd.clear' | t" [attr.aria-label]="'icd.clear' | t">
             <i class="ri-close-line"></i>
           </button>
         }
@@ -51,7 +53,7 @@ export class Icd10PickerComponent {
 
   @Input() code: string | null = null;
   @Input() title: string | null = null;
-  @Input() placeholder = 'Search code or diagnosis…';
+  @Input() placeholder = '';
   @Input() inputId = 'icd10-' + Math.random().toString(36).slice(2, 8);
   @Output() codeChange = new EventEmitter<string | null>();
   @Output() picked = new EventEmitter<Icd10Code | null>();

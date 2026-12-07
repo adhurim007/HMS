@@ -7,4 +7,5 @@ public sealed record UpdateServiceItemCommand(
     int Id,
     string Name,
     decimal Price,
-    bool IsActive) : IRequest<ServiceItemDto>;
+    bool IsActive,
+    int? DurationMinutes = null) : IRequest<ServiceItemDto>;

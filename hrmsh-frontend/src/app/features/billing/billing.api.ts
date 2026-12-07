@@ -141,6 +141,8 @@ export interface ServiceItemDto {
   name: string;
   price: number;
   isActive: boolean;
+  /** Length of an appointment for this service; empty = the doctor's usual slot. */
+  durationMinutes?: number | null;
 }
 
 export interface ServiceItemListDto {
@@ -149,6 +151,8 @@ export interface ServiceItemListDto {
   name: string;
   price: number;
   isActive: boolean;
+  /** Length of an appointment for this service; empty = the doctor's usual slot. */
+  durationMinutes?: number | null;
 }
 
 export interface PagedApiResponse<T> {

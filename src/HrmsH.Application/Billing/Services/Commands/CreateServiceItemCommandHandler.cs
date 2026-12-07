@@ -23,7 +23,8 @@ public sealed class CreateServiceItemCommandHandler : IRequestHandler<CreateServ
             Code = request.Code,
             Name = request.Name,
             Price = request.Price,
-            IsActive = true
+            IsActive = true,
+            DurationMinutes = request.DurationMinutes
         };
         _db.ServiceItems.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -34,7 +35,8 @@ public sealed class CreateServiceItemCommandHandler : IRequestHandler<CreateServ
             Code = entity.Code,
             Name = entity.Name,
             Price = entity.Price,
-            IsActive = entity.IsActive
+            IsActive = entity.IsActive,
+            DurationMinutes = entity.DurationMinutes
         };
     }
 }

@@ -5,12 +5,13 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { Subject, debounceTime } from 'rxjs';
 import { BillingService } from './billing.service';
 import { ServiceItemListDto } from './billing.api';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { apiErrorMessage } from '../../core/utils/api-error';
 
 /** Service catalogue (codes, names, prices) used on visits and invoices. Split out of the billing page. */
 @Component({
     selector: 'app-service-catalog-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, TranslatePipe],
     template: `
     <div class="row mb-3">
       <div class="col-12"><h4 class="mb-0">Service catalog</h4></div>
@@ -42,6 +43,10 @@ import { apiErrorMessage } from '../../core/utils/api-error';
             <div class="col-md-2">
               <label class="form-label" for="sc-price">Price</label>
               <input id="sc-price" type="number" step="0.01" min="0" class="form-control" formControlName="price" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label" for="sc-duration">{{ 'services.duration' | t }}</label>
+              <input id="sc-duration" type="number" min="5" max="480" step="5" class="form-control" formControlName="durationMinutes" />
             </div>
             <div class="col-md-2" *ngIf="editingId != null">
               <label class="form-label">Status</label>
@@ -136,6 +141,7 @@ export class ServiceCatalogPage implements OnInit {
     code: ['', [Validators.required, Validators.maxLength(50)]],
     name: ['', [Validators.required, Validators.maxLength(200)]],
     price: [0, [Validators.required, Validators.min(0)]],
+    durationMinutes: [null as number | null, [Validators.min(5), Validators.max(480)]],
     isActive: [true],
   });
 
@@ -176,12 +182,12 @@ export class ServiceCatalogPage implements OnInit {
 
   edit(s: ServiceItemListDto): void {
     this.editingId = s.id;
-    this.form.reset({ code: s.code, name: s.name, price: s.price, isActive: s.isActive });
+    this.form.reset({ code: s.code, name: s.name, price: s.price, durationMinutes: s.durationMinutes ?? null, isActive: s.isActive });
   }
 
   cancelEdit(): void {
     this.editingId = null;
-    this.form.reset({ code: '', name: '', price: 0, isActive: true });
+    this.form.reset({ code: '', name: '', price: 0, durationMinutes: null, isActive: true });
   }
 
   submit(): void {
@@ -192,8 +198,8 @@ export class ServiceCatalogPage implements OnInit {
     const v = this.form.getRawValue();
     const request =
       this.editingId == null
-        ? this.billing.createServiceItem({ code: v.code!.trim(), name: v.name!.trim(), price: Number(v.price) })
-        : this.billing.updateServiceItem(this.editingId, { name: v.name!.trim(), price: Number(v.price), isActive: !!v.isActive });
+        ? this.billing.createServiceItem({ code: v.code!.trim(), name: v.name!.trim(), price: Number(v.price), durationMinutes: v.durationMinutes || null })
+        : this.billing.updateServiceItem(this.editingId, { name: v.name!.trim(), price: Number(v.price), isActive: !!v.isActive, durationMinutes: v.durationMinutes || null });
     this.saving = true;
     this.error = '';
     request.subscribe({

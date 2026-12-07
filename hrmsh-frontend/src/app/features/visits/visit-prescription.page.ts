@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, Input, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { debounceTime } from 'rxjs';
@@ -36,6 +36,9 @@ import {
     styleUrl: './visit-prescription.page.scss'
 })
 export class VisitPrescriptionPage implements OnInit {
+  /** Set when shown inside the visit screen instead of on its own page. */
+  @Input() embeddedVisitId: number | null = null;
+  savedMessage = '';
   visitId!: number;
   visit: VisitDto | null = null;
   patient: PatientDto | null = null;
@@ -88,7 +91,7 @@ export class VisitPrescriptionPage implements OnInit {
 
   ngOnInit(): void {
     this.form.valueChanges.pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.checkAllergies());
-    const idParam = this.route.snapshot.paramMap.get('id');
+    const idParam = this.embeddedVisitId ? String(this.embeddedVisitId) : this.route.snapshot.paramMap.get('id');
     if (!idParam) {
       this.router.navigate(['/visits']);
       return;
@@ -344,6 +347,7 @@ export class VisitPrescriptionPage implements OnInit {
 
     this.saving = true;
     this.error = '';
+    this.savedMessage = '';
 
     this.prescriptions
       .upsert({
@@ -355,7 +359,11 @@ export class VisitPrescriptionPage implements OnInit {
       .subscribe({
         next: () => {
           this.saving = false;
-          this.router.navigate(['/visits']);
+          if (this.embeddedVisitId) {
+            this.savedMessage = this.i18n.t('rx.saved');
+            return;
+          }
+          this.router.navigate(['/visits', this.visitId]);
         },
         error: (err) => {
           this.saving = false;

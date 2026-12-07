@@ -1,4 +1,5 @@
 using HrmsH.Api.Models;
+using HrmsH.Application.Appointments;
 using HrmsH.Application.Appointments.Calendar;
 using HrmsH.Application.Appointments.Commands;
 using HrmsH.Application.Appointments.Dtos;
@@ -66,11 +67,12 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/status")]
-    public async Task<ActionResult<ApiResponse<object>>> ChangeStatus(int id, [FromQuery] AppointmentStatus status, CancellationToken ct)
+    public async Task<ActionResult<ApiResponse<object>>> ChangeStatus(int id, [FromQuery] AppointmentStatus status, [FromQuery] string? reason, CancellationToken ct)
     {
-        await _mediator.Send(new ChangeAppointmentStatusCommand(id, status), ct);
+        await _mediator.Send(new ChangeAppointmentStatusCommand(id, status, reason), ct);
         return Ok(ApiResponse<object>.Ok(new { }));
     }
+
     /// <summary>Day / week grid: doctors with working hours and their appointments (at most 14 days).</summary>
     [HttpGet("calendar")]
     public async Task<ActionResult<ApiResponse<AppointmentCalendarDto>>> Calendar(
@@ -84,4 +86,20 @@ public sealed class AppointmentsController : ControllerBase
     [HttpPut("{id:int}/reschedule")]
     public async Task<ActionResult<ApiResponse<AppointmentDto>>> Reschedule(int id, [FromBody] RescheduleRequest r, CancellationToken ct) =>
         Ok(ApiResponse<AppointmentDto>.Ok(await _mediator.Send(new RescheduleAppointmentCommand(id, r.NewStart, r.NewDoctorId), ct)));
+
+    /// <summary>Patients waiting for a free appointment.</summary>
+    [HttpGet("waitlist")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<WaitlistEntryDto>>>> Waitlist([FromQuery] int? doctorId, [FromQuery] DateOnly? date, CancellationToken ct) =>
+        Ok(ApiResponse<IReadOnlyList<WaitlistEntryDto>>.Ok(await _mediator.Send(new GetWaitlistQuery(doctorId, date), ct)));
+
+    [HttpPost("waitlist")]
+    public async Task<ActionResult<ApiResponse<WaitlistEntryDto>>> AddToWaitlist([FromBody] AddToWaitlistCommand command, CancellationToken ct) =>
+        Ok(ApiResponse<WaitlistEntryDto>.Ok(await _mediator.Send(command, ct)));
+
+    [HttpPost("waitlist/{id:int}/remove")]
+    public async Task<ActionResult<ApiResponse<object>>> RemoveFromWaitlist(int id, CancellationToken ct)
+    {
+        await _mediator.Send(new RemoveFromWaitlistCommand(id), ct);
+        return Ok(ApiResponse<object>.Ok(new { }));
+    }
 }

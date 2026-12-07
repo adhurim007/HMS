@@ -21,6 +21,7 @@ public sealed class UpdateServiceItemCommandHandler : IRequestHandler<UpdateServ
         entity.Name = request.Name;
         entity.Price = request.Price;
         entity.IsActive = request.IsActive;
+        entity.DurationMinutes = request.DurationMinutes;
         await _db.SaveChangesAsync(cancellationToken);
 
         return new ServiceItemDto
@@ -29,7 +30,8 @@ public sealed class UpdateServiceItemCommandHandler : IRequestHandler<UpdateServ
             Code = entity.Code,
             Name = entity.Name,
             Price = entity.Price,
-            IsActive = entity.IsActive
+            IsActive = entity.IsActive,
+            DurationMinutes = entity.DurationMinutes
         };
     }
 }

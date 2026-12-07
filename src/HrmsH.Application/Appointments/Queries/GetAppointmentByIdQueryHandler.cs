@@ -28,17 +28,6 @@ public sealed class GetAppointmentByIdQueryHandler : IRequestHandler<GetAppointm
             throw new NotFoundException("Appointment not found.");
         await _clinician.EnsureOwnsAsync(entity.DoctorId, "appointment", cancellationToken);
 
-        return new AppointmentDto
-        {
-            Id = entity.Id,
-            PatientId = entity.PatientId,
-            DoctorId = entity.DoctorId,
-            DepartmentId = entity.DepartmentId,
-            ScheduledStart = entity.ScheduledStart,
-            ScheduledEnd = entity.ScheduledEnd,
-            Status = entity.Status,
-            Reason = entity.Reason
-        };
+        return await AppointmentDto.Project(_db, _db.Appointments.AsNoTracking().Where(x => x.Id == entity.Id)).SingleAsync(cancellationToken);
     }
 }
-

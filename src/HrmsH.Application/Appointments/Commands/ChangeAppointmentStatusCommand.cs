@@ -5,5 +5,6 @@ namespace HrmsH.Application.Appointments.Commands;
 
 public sealed record ChangeAppointmentStatusCommand(
     int Id,
-    AppointmentStatus Status) : IRequest;
+    AppointmentStatus Status,
+    string? Reason = null) : IRequest;
 

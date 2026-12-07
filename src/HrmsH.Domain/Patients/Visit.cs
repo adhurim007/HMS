@@ -1,4 +1,4 @@
-﻿using HrmsH.Domain.Common;
+using HrmsH.Domain.Common;
 
 namespace HrmsH.Domain.Patients;
 
@@ -20,5 +20,19 @@ public class Visit : BaseEntity
     public string VisitFormTemplate { get; set; } = VisitFormTemplates.General;
     public string? ClinicalDataJson { get; set; }
 
+    public VisitStatus Status { get; set; } = VisitStatus.Open;
+    public DateTime? CompletedAt { get; set; }
+    /// <summary>The appointment and waiting-room ticket the visit was started from.</summary>
+    public int? AppointmentId { get; set; }
+    public int? QueueTicketId { get; set; }
+
     public ICollection<VisitService> VisitServices { get; set; } = new List<VisitService>();
+}
+
+public enum VisitStatus
+{
+    /// <summary>Being written; saved automatically.</summary>
+    Open = 0,
+    /// <summary>Finished; must be reopened before it can be changed.</summary>
+    Completed = 1
 }

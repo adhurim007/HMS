@@ -6,4 +6,5 @@ namespace HrmsH.Application.Billing.Services.Commands;
 public sealed record CreateServiceItemCommand(
     string Code,
     string Name,
-    decimal Price) : IRequest<ServiceItemDto>;
+    decimal Price,
+    int? DurationMinutes = null) : IRequest<ServiceItemDto>;

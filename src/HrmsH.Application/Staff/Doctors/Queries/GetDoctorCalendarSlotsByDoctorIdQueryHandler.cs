@@ -66,11 +66,16 @@ public sealed class GetDoctorCalendarSlotsByDoctorIdQueryHandler
             })
             .ToListAsync(cancellationToken);
 
+        var leaves = await HrmsH.Application.Appointments.AppointmentRules.LeavesAsync(_db, [request.StaffMemberId], from, request.ToDate.Date, cancellationToken);
+
         var days = new List<DoctorCalendarDaySlotsDto>();
 
         for (var d = from; d < toExclusive; d = d.AddDays(1))
         {
             var dow = (int)d.DayOfWeek; // 0=Sunday ... 6=Saturday
+
+            if (HrmsH.Application.Appointments.AppointmentRules.OnLeave(leaves, request.StaffMemberId, d))
+                continue;
 
             if (!scheduleByDow.TryGetValue(dow, out var range))
                 continue;

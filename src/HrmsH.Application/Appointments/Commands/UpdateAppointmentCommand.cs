@@ -11,5 +11,6 @@ public sealed record UpdateAppointmentCommand(
     int? DepartmentId,
     DateTime ScheduledStart,
     DateTime? ScheduledEnd,
-    string? Reason) : IFacilityScopedRequest, IRequest<AppointmentDto>;
+    string? Reason,
+    int? ServiceItemId = null) : IFacilityScopedRequest, IRequest<AppointmentDto>;
 

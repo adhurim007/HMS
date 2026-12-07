@@ -236,6 +236,10 @@ public static class IdentitySeeder
             icon: "ri-receipt-line", displayOrder: 9,
             roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Finance, SystemRoles.Reception]);
 
+        // The doctor's patients today.
+        await EnsureMenuAsync(context, roleManager, name: "My day", menuKey: "menu.myDay", url: "/my-day",
+            icon: "ri-sun-line", displayOrder: 1, roles: [SystemRoles.Doctor]);
+
         // Messages from the patient portal.
         await EnsureMenuAsync(context, roleManager, name: "Patient messages", menuKey: "menu.portalMessages",
             url: "/portal-messages", icon: "ri-chat-3-line", displayOrder: 26,
@@ -318,6 +322,7 @@ public static class IdentitySeeder
                 ["menu.patients"] = "Patients",
                 ["menu.appointments"] = "Appointments",
                 ["menu.visits"] = "Visits",
+                ["menu.myDay"] = "My day",
                 ["menu.doctors"] = "Doctors",
                 ["menu.billing"] = "Billing",
                 ["menu.pharmacy"] = "Pharmacy",
@@ -424,7 +429,7 @@ public static class IdentitySeeder
                 ["app.tagline"] = "Sistemi i menaxhimit të spitalit",
                 ["menu.dashboard"] = "Paneli",
                 ["menu.patients"] = "Pacientët",
-                ["menu.appointments"] = "Terminët",
+                ["menu.appointments"] = "Terminet",
                 ["menu.visits"] = "Vizitat",
                 ["menu.doctors"] = "Mjekët",
                 ["menu.billing"] = "Faturimi",

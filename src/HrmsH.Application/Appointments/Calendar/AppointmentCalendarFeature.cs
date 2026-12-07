@@ -96,6 +96,8 @@ public sealed class GetAppointmentCalendarQueryHandler : IRequestHandler<GetAppo
                           select new { a.Id, DoctorId = a.DoctorId!.Value, a.PatientId, p.FullName, p.MedicalRecordNumber, a.ScheduledStart, a.ScheduledEnd, a.Status, a.Reason })
             .ToListAsync(ct);
 
+        var leaves = await AppointmentRules.LeavesAsync(_db, docIds, from, to, ct);
+
         int Slot(int doctorId) => slotByDoctor.TryGetValue(doctorId, out var m) && m > 0 ? m : AppointmentCalendar.DefaultSlotMinutes;
 
         var appointments = rows
@@ -109,6 +111,7 @@ public sealed class GetAppointmentCalendarQueryHandler : IRequestHandler<GetAppo
             var hours = new List<CalendarWorkHoursDto>();
             for (var day = from; day < toExclusive; day = day.AddDays(1))
             {
+                if (AppointmentRules.OnLeave(leaves, d.Id, day)) continue;
                 var row = schedule.FirstOrDefault(s => s.StaffMemberId == d.Id && s.DayOfWeek == (int)day.DayOfWeek);
                 if (row is not null && row.EndTime > row.StartTime) hours.Add(new CalendarWorkHoursDto(day, day.Add(row.StartTime), day.Add(row.EndTime)));
             }
@@ -166,6 +169,6 @@ public sealed class RescheduleAppointmentCommandHandler : IRequestHandler<Resche
         // Same doctor: keep the length. Another doctor: their own visit length applies.
         var newEnd = length is { } l && doctorId == a.DoctorId ? r.NewStart.Add(l) : (DateTime?)null;
 
-        return await _sender.Send(new UpdateAppointmentCommand(a.Id, a.FacilityId, doctorId, departmentId, r.NewStart, newEnd, a.Reason), ct);
+        return await _sender.Send(new UpdateAppointmentCommand(a.Id, a.FacilityId, doctorId, departmentId, r.NewStart, newEnd, a.Reason, a.ServiceItemId), ct);
     }
 }

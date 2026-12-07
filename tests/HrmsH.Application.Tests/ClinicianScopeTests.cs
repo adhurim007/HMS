@@ -91,7 +91,7 @@ public sealed class ClinicianScopeTests
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
             new GetAppointmentByIdQueryHandler(t.Db, Clinician(t)).Handle(new GetAppointmentByIdQuery(apB.Id), default));
-        await Assert.ThrowsAsync<ForbiddenAccessException>(() => new ChangeAppointmentStatusCommandHandler(t.Db, Clinician(t))
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => new ChangeAppointmentStatusCommandHandler(t.Db, Clinician(t), t.Clock)
             .Handle(new ChangeAppointmentStatusCommand(apB.Id, AppointmentStatus.Cancelled), default));
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
             new DeleteVisitCommandHandler(t.Db, Clinician(t)).Handle(new DeleteVisitCommand(vB.Id), default));
@@ -103,7 +103,7 @@ public sealed class ClinicianScopeTests
         using var t = new TestDb();
         var (a, _, pa, _, _, _) = await SeedAsync(t);
         var ap = await t.Db.Appointments.FirstAsync(x => x.DoctorId == a.Id);
-        var change = new ChangeAppointmentStatusCommandHandler(t.Db, Clinician(t));
+        var change = new ChangeAppointmentStatusCommandHandler(t.Db, Clinician(t), t.Clock);
 
         await change.Handle(new ChangeAppointmentStatusCommand(ap.Id, AppointmentStatus.Completed), default);
         await change.Handle(new ChangeAppointmentStatusCommand(ap.Id, AppointmentStatus.Completed), default);   // idempotent

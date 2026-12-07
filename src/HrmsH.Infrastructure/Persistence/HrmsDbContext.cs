@@ -79,6 +79,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
     public DbSet<StockWriteOffLine> StockWriteOffLines => Set<StockWriteOffLine>();
     public DbSet<StaffShift> StaffShifts => Set<StaffShift>();
     public DbSet<StaffLeave> StaffLeaves => Set<StaffLeave>();
+    public DbSet<AppointmentWaitlistEntry> AppointmentWaitlist => Set<AppointmentWaitlistEntry>();
     public DbSet<HrmsH.Domain.Assets.Room> Rooms => Set<HrmsH.Domain.Assets.Room>();
     public DbSet<HrmsH.Domain.Assets.Equipment> Equipment => Set<HrmsH.Domain.Assets.Equipment>();
     public DbSet<HrmsH.Domain.Assets.MaintenanceRecord> MaintenanceRecords => Set<HrmsH.Domain.Assets.MaintenanceRecord>();
@@ -155,7 +156,7 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             typeof(StockTransfer), typeof(StockWriteOff), typeof(StaffShift), typeof(StaffLeave),
             typeof(HrmsH.Domain.Assets.Room), typeof(HrmsH.Domain.Assets.Equipment), typeof(HrmsH.Domain.Assets.MaintenanceRecord),
             typeof(HrmsH.Domain.Messaging.NotificationTemplate),
-            typeof(FiscalReceipt), typeof(HrmsH.Domain.Patients.PortalThread), typeof(HrmsH.Domain.Patients.PortalFamilyLink)
+            typeof(AppointmentWaitlistEntry), typeof(FiscalReceipt), typeof(HrmsH.Domain.Patients.PortalThread), typeof(HrmsH.Domain.Patients.PortalFamilyLink)
         };
 
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -452,6 +453,18 @@ public class HrmsDbContext : IdentityDbContext<ApplicationUser, ApplicationRole,
             r.HasIndex(x => new { x.HospitalId, x.FiscalNumber }).IsUnique().HasFilter("[IsDeleted] = 0");
             r.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null || x.HospitalId == HospitalScope));
         });
+
+        builder.Entity<AppointmentWaitlistEntry>(w =>
+        {
+            w.ToTable("AppointmentWaitlist");
+            w.Property(x => x.Notes).HasMaxLength(500);
+            w.HasIndex(x => new { x.Status, x.DoctorId });
+            w.HasOne(x => x.Patient).WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+            w.HasQueryFilter(x => !x.IsDeleted && (HospitalScope == null ||
+                Set<Patient>().Any(p => p.Id == x.PatientId && p.HospitalId == HospitalScope)));
+        });
+
+        builder.Entity<Visit>().HasIndex(x => x.AppointmentId);
 
         builder.Entity<HrmsH.Domain.Clinical.TriageAssessment>(t =>
         {

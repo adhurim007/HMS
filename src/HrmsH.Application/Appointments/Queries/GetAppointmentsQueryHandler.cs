@@ -48,41 +48,32 @@ public sealed class GetAppointmentsQueryHandler : IRequestHandler<GetAppointment
             query = query.Where(x => x.ScheduledStart >= from);
 
         if (request.To is DateTime to)
-            query = query.Where(x => x.ScheduledStart <= to);
+        {
+            // A date without a time means the whole of that day.
+            var until = to.TimeOfDay == TimeSpan.Zero ? to.AddDays(1) : to.AddTicks(1);
+            query = query.Where(x => x.ScheduledStart < until);
+        }
 
         if (request.Status is AppointmentStatus status)
             query = query.Where(x => x.Status == status);
 
         if (!string.IsNullOrWhiteSpace(p.Search))
         {
-            query = query.Where(x =>
-                x.Reason != null && x.Reason.Contains(p.Search));
+            var term = p.Search.Trim();
+            query = query.Where(x => (x.Reason != null && x.Reason.Contains(term)) ||
+                _db.Patients.Any(pt => pt.Id == x.PatientId &&
+                    (pt.FullName.Contains(term) || pt.MedicalRecordNumber.Contains(term) || (pt.Phone != null && pt.Phone.Contains(term)))));
         }
 
         query = (p.SortBy?.ToLowerInvariant()) switch
         {
-            "date" => p.SortDesc ? query.OrderByDescending(x => x.ScheduledStart) : query.OrderBy(x => x.ScheduledStart),
+            "date" or "scheduledstart" => p.SortDesc ? query.OrderByDescending(x => x.ScheduledStart) : query.OrderBy(x => x.ScheduledStart),
             _ => query.OrderByDescending(x => x.Id)
         };
 
         var total = await query.CountAsync(cancellationToken);
 
-        var items = await query
-            .Skip((p.PageNumber - 1) * p.PageSize)
-            .Take(p.PageSize)
-            .Select(x => new AppointmentDto
-            {
-                Id = x.Id,
-                FacilityId = x.FacilityId,
-                PatientId = x.PatientId,
-                DoctorId = x.DoctorId,
-                DepartmentId = x.DepartmentId,
-                ScheduledStart = x.ScheduledStart,
-                ScheduledEnd = x.ScheduledEnd,
-                Status = x.Status,
-                Reason = x.Reason
-            })
-            .ToListAsync(cancellationToken);
+        var items = await AppointmentDto.Project(_db, query.Skip((p.PageNumber - 1) * p.PageSize).Take(p.PageSize)).ToListAsync(cancellationToken);
 
         return new PagedResult<AppointmentDto>
         {

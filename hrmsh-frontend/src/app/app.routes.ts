@@ -64,6 +64,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'my-day',
+        canActivate: [roleGuard],
+        data: { roles: ['Doctor', 'SuperAdmin'] },
+        loadComponent: () => import('./features/visits/my-day.page').then((m) => m.MyDayPage),
+      },
+      {
         path: 'visits',
         loadComponent: () =>
           import('./features/visits/visits.page').then(
@@ -76,6 +82,11 @@ export const routes: Routes = [
           import('./features/visits/clinical-templates.page').then(
             (m) => m.ClinicalTemplatesPage,
           ),
+      },
+      {
+        path: 'visits/:id',
+        canDeactivate: [(page: import('./features/visits/visit-workspace.page').VisitWorkspacePage) => page.canLeave()],
+        loadComponent: () => import('./features/visits/visit-workspace.page').then((m) => m.VisitWorkspacePage),
       },
       {
         path: 'visits/:id/prescription',

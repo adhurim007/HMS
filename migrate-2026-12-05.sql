@@ -6838,3 +6838,135 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206210102_VisitFlowAndWaitlist'
+)
+BEGIN
+    ALTER TABLE [Visits] ADD [AppointmentId] int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206210102_VisitFlowAndWaitlist'
+)
+BEGIN
+    ALTER TABLE [Visits] ADD [CompletedAt] datetime2 NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206210102_VisitFlowAndWaitlist'
+)
+BEGIN
+    ALTER TABLE [Visits] ADD [QueueTicketId] int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206210102_VisitFlowAndWaitlist'
+)
+BEGIN
+    ALTER TABLE [Visits] ADD [Status] int NOT NULL DEFAULT 1;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206210102_VisitFlowAndWaitlist'
+)
+BEGIN
+    ALTER TABLE [ServiceItems] ADD [DurationMinutes] int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206210102_VisitFlowAndWaitlist'
+)
+BEGIN
+    ALTER TABLE [Appointments] ADD [ServiceItemId] int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206210102_VisitFlowAndWaitlist'
+)
+BEGIN
+    ALTER TABLE [Appointments] ADD [StatusReason] nvarchar(300) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206210102_VisitFlowAndWaitlist'
+)
+BEGIN
+    CREATE TABLE [AppointmentWaitlist] (
+        [Id] int NOT NULL IDENTITY,
+        [PatientId] int NOT NULL,
+        [DoctorId] int NULL,
+        [PreferredFrom] date NULL,
+        [PreferredTo] date NULL,
+        [Notes] nvarchar(500) NULL,
+        [IsUrgent] bit NOT NULL,
+        [Status] int NOT NULL,
+        [AppointmentId] int NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(max) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(max) NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_AppointmentWaitlist] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_AppointmentWaitlist_Patients_PatientId] FOREIGN KEY ([PatientId]) REFERENCES [Patients] ([Id]) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206210102_VisitFlowAndWaitlist'
+)
+BEGIN
+    CREATE INDEX [IX_Visits_AppointmentId] ON [Visits] ([AppointmentId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206210102_VisitFlowAndWaitlist'
+)
+BEGIN
+    CREATE INDEX [IX_AppointmentWaitlist_PatientId] ON [AppointmentWaitlist] ([PatientId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206210102_VisitFlowAndWaitlist'
+)
+BEGIN
+    CREATE INDEX [IX_AppointmentWaitlist_Status_DoctorId] ON [AppointmentWaitlist] ([Status], [DoctorId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206210102_VisitFlowAndWaitlist'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206210102_VisitFlowAndWaitlist', N'8.0.11');
+END;
+GO
+
+COMMIT;
+GO
+

@@ -32,6 +32,7 @@ export const ROLE_SHORTCUTS: Record<RoleDashboardKey, Shortcut[]> = {
     { labelKey: 'dashboard.shortcut.auditLog', hintKey: 'dashboard.hint.whoChangedWhat', icon: 'ri-shield-check-line', route: '/admin/audit', accent: 'dark' },
   ],
   doctor: [
+    { labelKey: 'myDay.title', hintKey: 'myDay.hint', icon: 'ri-sun-line', route: '/my-day', accent: 'primary' },
     { labelKey: 'dashboard.shortcut.waitingRoom', hintKey: 'dashboard.hint.callNextPatient', icon: 'ri-megaphone-line', route: '/queue', accent: 'primary' },
     { labelKey: 'dashboard.shortcut.appointments', hintKey: 'dashboard.hint.mySchedule', icon: 'ri-calendar-check-line', route: '/appointments', accent: 'info' },
     { labelKey: 'dashboard.shortcut.visits', hintKey: 'dashboard.hint.notesDiagnosis', icon: 'ri-stethoscope-line', route: '/visits', accent: 'success' },

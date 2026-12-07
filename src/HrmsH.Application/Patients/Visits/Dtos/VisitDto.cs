@@ -19,6 +19,12 @@ public sealed class VisitDto
     public int? FacilityId { get; init; }
     public int PatientId { get; init; }
     public int? DoctorId { get; init; }
+    public string? DoctorName { get; init; }
+    public string? PatientName { get; init; }
+    public VisitStatus Status { get; init; }
+    public DateTime? CompletedAt { get; init; }
+    public int? AppointmentId { get; init; }
+    public int? QueueTicketId { get; init; }
     public bool HasPrescription { get; init; }
     public DateTime VisitDate { get; init; }
     public string VisitFormTemplate { get; init; } = VisitFormTemplates.General;

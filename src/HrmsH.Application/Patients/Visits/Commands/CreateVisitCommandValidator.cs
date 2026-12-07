@@ -7,5 +7,6 @@ public sealed class CreateVisitCommandValidator : AbstractValidator<CreateVisitC
     public CreateVisitCommandValidator()
     {
         RuleFor(x => x.PatientId).GreaterThan(0);
+        RuleForEach(x => x.Services).SetValidator(new VisitServiceInputValidator());
     }
 }

@@ -19,6 +19,7 @@ import { PatientDto } from '../patients/patients.api';
 import { DoctorsService } from '../doctors/doctors.service';
 import { DoctorDto } from '../doctors/doctors.api';
 import { AuthService } from '../../core/services/auth.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { Icd10PickerComponent } from '../../shared/icd10-picker.component';
 
@@ -35,7 +36,7 @@ type Dialog =
  */
 @Component({
     selector: 'app-inpatient-page',
-    imports: [CommonModule, FormsModule, RouterLink, Icd10PickerComponent],
+    imports: [CommonModule, FormsModule, RouterLink, Icd10PickerComponent, TranslatePipe],
     templateUrl: './inpatient.page.html',
     styleUrl: './inpatient.page.scss',
     changeDetection: ChangeDetectionStrategy.OnPush

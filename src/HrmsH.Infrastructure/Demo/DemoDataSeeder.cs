@@ -305,6 +305,7 @@ public static class DemoDataSeeder
                     var dx = Code(byDepartment[doctor.DepartmentId!.Value][Rnd.Next(byDepartment[doctor.DepartmentId!.Value].Length)]);
                     var visit = new Visit
                     {
+                        Status = VisitStatus.Completed,
                         FacilityId = facility.Id, PatientId = patient.Id, DoctorId = doctor.Id, VisitDate = Utc(slot),
                         ChiefComplaint = Pick(["Kollë dhe temperaturë", "Dhimbje koke", "Dhimbje barku", "Lodhje", "Kontroll i tensionit", "Dhimbje në gjoks"]),
                         Notes = "Ekzaminim fizik pa veçori të tjera.",

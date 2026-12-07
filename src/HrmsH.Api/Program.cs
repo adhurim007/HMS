@@ -208,6 +208,12 @@ if (args.Contains("--seed-demo"))
     return;
 }
 
+// Online demo: an empty database gets invented patients on the first start.
+if (app.Configuration.GetValue<bool>("Seed:Demo"))
+{
+    await HrmsH.Infrastructure.Demo.DemoDataSeeder.SeedAsync(app.Services);
+}
+
 app.UseMiddleware<HrmsH.Api.Middlewares.SecurityHeadersMiddleware>();
 
 if (!app.Environment.IsDevelopment())
@@ -218,6 +224,18 @@ if (!app.Environment.IsDevelopment())
 app.UseResponseCompression();
 
 app.UseHttpsRedirection();
+
+// When the built Angular app is published into wwwroot, the same site serves it (see publish-demo.ps1).
+// index.html is always re-checked, so an update shows up at once; the other files carry a hash in their name.
+var pageFiles = new StaticFileOptions
+{
+    OnPrepareResponse = c =>
+    {
+        if (c.File.Name == "index.html") c.Context.Response.Headers.CacheControl = "no-cache";
+    }
+};
+app.UseDefaultFiles();
+app.UseStaticFiles(pageFiles);
 
 app.UseCors("AllowFrontend");
 
@@ -247,5 +265,12 @@ app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHealthChecks("/health");
+
+// Every other address is a page of the Angular app; an unknown API address stays a 404.
+app.Map("/api/{**rest}", () => Results.NotFound());
+if (app.Environment.WebRootFileProvider.GetFileInfo("index.html").Exists)
+{
+    app.MapFallbackToFile("index.html", pageFiles);
+}
 
 app.Run();

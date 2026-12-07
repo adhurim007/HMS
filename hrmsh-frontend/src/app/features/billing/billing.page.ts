@@ -142,11 +142,11 @@ export class BillingPage implements OnInit {
       if (this.handledRouteIntent) return;
       const source = (params.get('source') ?? '').toLowerCase();
       const patientIdRaw = Number(params.get('patientId'));
-      if (source !== 'laboratory' || Number.isNaN(patientIdRaw) || patientIdRaw <= 0) return;
+      if ((source !== 'laboratory' && source !== 'visit') || Number.isNaN(patientIdRaw) || patientIdRaw <= 0) return;
 
       this.handledRouteIntent = true;
       this.openNewInvoice();
-      this.invoiceSource = 'laboratory';
+      this.invoiceSource = source;
       this.patientsService.getPatient(patientIdRaw).subscribe({
         next: (p) => this.selectPatientForInvoice(p),
       });

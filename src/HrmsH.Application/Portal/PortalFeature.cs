@@ -4,6 +4,7 @@ using HrmsH.Application.Billing.Documents;
 using HrmsH.Application.Clinical.Prescriptions;
 using HrmsH.Application.Common.Exceptions;
 using HrmsH.Application.Common.Interfaces;
+using HrmsH.Application.Common.Localization;
 using HrmsH.Application.Diagnostics.Documents;
 using HrmsH.Application.Staff.Doctors.Queries;
 using HrmsH.Domain.Appointments;
@@ -478,6 +479,8 @@ public sealed class BookPortalAppointmentCommandHandler : IRequestHandler<BookPo
         if (taken > 1)
             throw new InvalidOperationException("This time was just taken by someone else. Please choose another one.");
 
+        await HrmsH.Application.Appointments.AppointmentNotices.BookedAsync(_db, appointment, ct);
+
         return new PortalAppointmentDto(appointment.Id, appointment.ScheduledStart, appointment.ScheduledEnd, doctor.FullName,
             doctor.Department, appointment.Status.ToString(), appointment.Reason,
             appointment.ScheduledStart > now.AddHours(PortalRules.CancelUntilHoursBefore));
@@ -509,8 +512,9 @@ public sealed class CancelPortalAppointmentCommandHandler : IRequestHandler<Canc
         if (a.ScheduledStart <= PortalPatient.LocalNow(_clock).AddHours(PortalRules.CancelUntilHoursBefore))
             throw new InvalidOperationException($"Appointments can be cancelled online until {PortalRules.CancelUntilHoursBefore} hours before. Please call the reception desk.");
         a.Status = AppointmentStatus.Cancelled;
-        a.Reason = string.IsNullOrWhiteSpace(a.Reason) ? "Cancelled by the patient online" : a.Reason + " · cancelled by the patient online";
+        a.StatusReason = Tr.T("Cancelled by the patient online");
         await _db.SaveChangesAsync(ct);
+        await HrmsH.Application.Appointments.AppointmentNotices.CancelledAsync(_db, a, ct);
         return Unit.Value;
     }
 }

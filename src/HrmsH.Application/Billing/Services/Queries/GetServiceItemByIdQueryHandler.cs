@@ -22,7 +22,8 @@ public sealed class GetServiceItemByIdQueryHandler : IRequestHandler<GetServiceI
             Code = entity.Code,
             Name = entity.Name,
             Price = entity.Price,
-            IsActive = entity.IsActive
+            IsActive = entity.IsActive,
+            DurationMinutes = entity.DurationMinutes
         };
     }
 }

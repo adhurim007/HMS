@@ -1,565 +1,96 @@
-<div *ngIf="showForm; else listTemplate" class="mb-3">
-  <div class="d-flex align-items-center justify-content-between mb-3">
-    <h4 class="mb-0">
-      {{ editingId == null ? 'New appointment' : 'Edit appointment' }}
-    </h4>
-    <button type="button" class="btn btn-soft-secondary" (click)="closeForm()">
-      <i class="ri-arrow-left-line me-1"></i>
-      Back to list
-    </button>
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <h4 class="mb-0 me-auto">{{ 'cal.appointments' | t }}</h4>
+  <div class="btn-group btn-group-sm">
+    <button type="button" class="btn" [class.btn-primary]="view === 'list'" [class.btn-soft-primary]="view !== 'list'" (click)="setView('list')">{{ 'appt.list' | t }}</button>
+    <a class="btn btn-soft-primary" routerLink="/appointments/calendar">{{ 'cal.dayWeek' | t }}</a>
+    <button type="button" class="btn" [class.btn-primary]="view === 'month'" [class.btn-soft-primary]="view !== 'month'" (click)="setView('month')">{{ 'appt.month' | t }}</button>
   </div>
-
-  <div class="card">
-    <form [formGroup]="form" (ngSubmit)="submit()">
-      <div class="card-body">
-        <div class="row g-3">
-          <div class="col-md-4">
-            <label class="form-label">Patient</label>
-            <app-patient-picker [(text)]="patientPickerText" (picked)="selectPatient($event)" (cleared)="onPatientCleared()" />
-
-            <div
-              class="invalid-feedback d-block"
-              *ngIf="
-                form.controls.patientId.invalid &&
-                form.controls.patientId.touched
-              "
-            >
-              Patient is required.
-            </div>
-          </div>
-          <div class="col-md-4" *ngIf="!isDoctorView">
-            <label class="form-label">Doctor</label>
-            <select class="form-select" formControlName="doctorId">
-              <option [ngValue]="null">No doctor</option>
-              <option
-                *ngFor="let d of doctors"
-                [ngValue]="d.staffMemberId"
-              >
-                {{ d.fullName }}
-              </option>
-            </select>
-          </div>
-          <div class="col-md-4" *ngIf="isDoctorView">
-            <label class="form-label">Doctor</label>
-            <div class="form-control-plaintext fw-semibold">{{ currentDoctor?.fullName ?? '—' }}</div>
-          </div>
-          <div class="col-md-4" *ngIf="!isDoctorView">
-            <label class="form-label">Facility</label>
-            <input
-              type="text"
-              class="form-control"
-              placeholder="Select facility"
-              list="appointments-facility-form-list"
-              [(ngModel)]="facilityFormInput"
-              [ngModelOptions]="{ standalone: true }"
-              (change)="onFacilityFormInputChanged($any($event.target).value)"
-            />
-            <datalist id="appointments-facility-form-list">
-              <option *ngFor="let f of facilities" [value]="getFacilityOptionLabel(f)"></option>
-            </datalist>
-          </div>
-          <div class="col-md-4" *ngIf="!isDoctorView">
-            <label class="form-label">Department</label>
-            <select class="form-select" formControlName="departmentId">
-              <option [ngValue]="null">No department</option>
-              <option
-                *ngFor="let d of filteredDepartments"
-                [ngValue]="d.id"
-              >
-                {{ d.name }}
-              </option>
-            </select>
-          </div>
-          <div class="col-md-4" *ngIf="isDoctorView">
-            <label class="form-label">Department</label>
-            <div class="form-control-plaintext fw-semibold">{{ currentDoctor?.departmentName ?? '—' }}</div>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label">Start</label>
-            <input
-              type="datetime-local"
-              class="form-control"
-              formControlName="scheduledStart"
-            />
-          </div>
-          <div class="col-md-6">
-            <label class="form-label">End</label>
-            <input
-              type="datetime-local"
-              class="form-control"
-              formControlName="scheduledEnd"
-            />
-          </div>
-          <div class="col-12">
-            <label class="form-label">Reason</label>
-            <textarea
-              rows="2"
-              class="form-control"
-              formControlName="reason"
-            ></textarea>
-          </div>
-        </div>
-      </div>
-      <div class="card-footer d-flex justify-content-end gap-2">
-        <button
-          type="button"
-          class="btn btn-soft-secondary"
-          (click)="closeForm()"
-        >
-          Cancel
-        </button>
-        <button type="submit" class="btn btn-primary">
-          Save
-        </button>
-      </div>
-    </form>
-  </div>
+  <button type="button" class="btn btn-soft-secondary btn-sm" (click)="drawers.openWaitlist()"><i class="ri-time-line me-1"></i>{{ 'wait.title' | t }}</button>
+  <button type="button" class="btn btn-primary btn-sm" (click)="newAppointment()"><i class="ri-add-line me-1"></i>{{ 'appt.newTitle' | t }}</button>
 </div>
 
-<ng-template #listTemplate>
-  <div class="row mb-3">
-    <div class="col">
-      <div class="d-flex flex-wrap gap-2 align-items-center">
-        <h4 class="mb-0 me-3">Appointments</h4>
-        <div class="btn-group btn-group-sm me-2">
-          <button
-            type="button"
-            class="btn"
-            [ngClass]="viewMode === 'list' ? 'btn-primary' : 'btn-soft-primary'"
-            (click)="setViewMode('list')"
-          >
-            <i class="ri-list-unordered me-1"></i>
-            List
-          </button>
-          <button
-            type="button"
-            class="btn"
-            [ngClass]="viewMode === 'calendar' ? 'btn-primary' : 'btn-soft-primary'"
-            (click)="setViewMode('calendar')"
-          >
-            <i class="ri-calendar-line me-1"></i>
-            Calendar
-          </button>
-        </div>
-        <a routerLink="/appointments/calendar" class="btn btn-soft-info btn-sm me-2">
-          <i class="ri-calendar-schedule-line me-1"></i>{{ 'cal.dayWeek' | t }}
-        </a>
-        <button
-          *ngIf="!isDoctorView"
-          type="button"
-          class="btn btn-primary btn-sm"
-          (click)="openCreate()"
-        >
-          <i class="ri-add-line me-1"></i>
-          New appointment
-        </button>
-      </div>
+<div class="card mb-3"><div class="card-body">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label" for="a-search">{{ 'common.search' | t }}</label>
+      <input id="a-search" type="search" class="form-control" [(ngModel)]="search" (ngModelChange)="search$.next()" [placeholder]="'appt.patientSearch' | t" />
     </div>
-  </div>
-
-  <div class="card mb-3">
-  <div class="card-body">
-    <div class="row g-2 align-items-end">
-      <div class="col-md-3">
-        <label class="form-label">Search</label>
-        <input
-          type="text"
-          class="form-control"
-          placeholder="Search by reason or id..."
-          [(ngModel)]="search"
-          (ngModelChange)="onSearchChange()"
-        />
-      </div>
+    @if (!isDoctorOnly) {
       <div class="col-md-2">
-        <label class="form-label">Facility</label>
-        <input
-          type="text"
-          class="form-control"
-          placeholder="All facilities"
-          list="appointments-facility-filter-list"
-          [(ngModel)]="facilityFilterInput"
-          (change)="onFacilityFilterInputChanged($any($event.target).value)"
-        />
-        <datalist id="appointments-facility-filter-list">
-          <option *ngFor="let f of facilities" [value]="getFacilityOptionLabel(f)"></option>
-        </datalist>
-      </div>
-      <div class="col-md-2">
-        <label class="form-label">Status</label>
-        <select
-          class="form-select"
-          [(ngModel)]="statusFilter"
-          (change)="applyFilters()"
-        >
-          <option *ngFor="let s of statuses" [ngValue]="s.value">{{
-            s.label
-          }}</option>
+        <label class="form-label" for="a-doctor">{{ 'appt.doctor' | t }}</label>
+        <select id="a-doctor" class="form-select" [(ngModel)]="doctorId" (ngModelChange)="reload()">
+          <option [ngValue]="null">{{ 'common.all' | t }}</option>
+          @for (d of doctors; track d.staffMemberId) { <option [ngValue]="d.staffMemberId">{{ d.fullName }}</option> }
         </select>
       </div>
-      <div class="col-md-2">
-        <label class="form-label">From</label>
-        <input
-          type="date"
-          class="form-control"
-          [(ngModel)]="fromFilter"
-          (change)="applyFilters()"
-        />
-      </div>
-      <div class="col-md-2">
-        <label class="form-label">To</label>
-        <input
-          type="date"
-          class="form-control"
-          [(ngModel)]="toFilter"
-          (change)="applyFilters()"
-        />
-      </div>
-      <div class="col-md-3 text-end">
-        <button
-          type="button"
-          class="btn btn-soft-secondary btn-sm me-1"
-          (click)="clearFilters()"
-        >
-          Clear
-        </button>
-      </div>
+    }
+    <div class="col-md-2">
+      <label class="form-label" for="a-status">{{ 'appt.status' | t }}</label>
+      <select id="a-status" class="form-select" [(ngModel)]="status" (ngModelChange)="reload()">
+        <option [ngValue]="null">{{ 'common.all' | t }}</option>
+        @for (s of statuses; track s) { <option [ngValue]="s">{{ ('cal.status.' + s) | t }}</option> }
+      </select>
     </div>
+    @if (view === 'list') {
+      <div class="col-md-2">
+        <label class="form-label" for="a-from">{{ 'visits.from' | t }}</label>
+        <input id="a-from" type="date" class="form-control" [(ngModel)]="from" (ngModelChange)="reload()" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label" for="a-to">{{ 'visits.to' | t }}</label>
+        <input id="a-to" type="date" class="form-control" [(ngModel)]="to" (ngModelChange)="reload()" />
+      </div>
+    }
+    <div class="col-md-1"><button type="button" class="btn btn-soft-secondary btn-sm" (click)="clearFilters()">{{ 'visits.clear' | t }}</button></div>
   </div>
-  </div>
+  @if (patient) {
+    <div class="mt-2"><span class="badge bg-primary-subtle text-primary fs-12">{{ patient.name }}
+      <button type="button" class="btn btn-link btn-sm p-0 ms-1" (click)="patient = null; reload()" [attr.aria-label]="'visits.clear' | t"><i class="ri-close-line"></i></button></span></div>
+  }
+</div></div>
 
-  <!-- List view -->
-  <div class="card" *ngIf="viewMode === 'list'">
-    <div class="card-body">
+@if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
+
+<div class="card"><div class="card-body">
+  @if (view === 'month') {
+    <app-appointments-calendar [month]="month" [loading]="loading" [appointments]="items"
+      (previous)="shiftMonth(-1)" (next)="shiftMonth(1)" (today)="shiftMonth(0)" (dayClick)="newAppointment($event)" (open)="drawers.show($event.id)" />
+  } @else {
     <div class="table-responsive">
-      <table class="table align-middle table-hover mb-0">
-        <thead class="table-light">
-          <tr>
-            <th scope="col" (click)="sort('id')" role="button">
-              ID
-              <i
-                class="ri-arrow-up-down-line ms-1"
-                *ngIf="sortBy !== 'id'"
-              ></i>
-              <i
-                class="ri-arrow-up-line ms-1"
-                *ngIf="sortBy === 'id' && !sortDesc"
-              ></i>
-              <i
-                class="ri-arrow-down-line ms-1"
-                *ngIf="sortBy === 'id' && sortDesc"
-              ></i>
-            </th>
-            <th scope="col">Patient</th>
-            <th scope="col">Doctor</th>
-            <th scope="col">Department</th>
-            <th scope="col" (click)="sort('scheduledStart')" role="button">
-              Date &amp; time
-            </th>
-            <th scope="col">Status</th>
-            <th scope="col">Reason</th>
-            <th scope="col" class="text-end">Actions</th>
-          </tr>
-        </thead>
+      <table class="table align-middle table-hover mb-0" [class.opacity-50]="loading">
+        <thead class="table-light"><tr>
+          <th role="button" (click)="sort('scheduledstart')">{{ 'appt.when' | t }} <i class="ri-arrow-up-down-line"></i></th>
+          <th>{{ 'appt.patient' | t }}</th><th>{{ 'appt.doctor' | t }}</th><th>{{ 'appt.reason' | t }}</th><th>{{ 'appt.status' | t }}</th><th class="text-end">{{ 'common.actions' | t }}</th>
+        </tr></thead>
         <tbody>
-          <tr *ngIf="loading">
-            <td colspan="8" class="text-center py-4">
-              <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">Loading...</span>
-              </div>
-            </td>
-          </tr>
-          <tr *ngIf="!loading && appointments.length === 0">
-            <td colspan="8" class="text-center py-4 text-muted">
-              No appointments found.
-            </td>
-          </tr>
-          <tr *ngFor="let a of appointments">
-            <td>#{{ a.id }}</td>
-            <td>{{ getPatientName(a.patientId) }}</td>
-            <td>{{ getDoctorName(a.doctorId) }}</td>
-            <td>{{ getDepartmentName(a.departmentId) }}</td>
-            <td>
-              {{ a.scheduledStart | date: 'short' }}
-              <span *ngIf="a.scheduledEnd">
-                - {{ a.scheduledEnd | date: 'shortTime' }}
-              </span>
-            </td>
-            <td>
-              <span
-                class="badge"
-                [ngClass]="{
-                  'bg-warning-subtle text-warning': a.status === 'Pending' || a.status === 1,
-                  'bg-info-subtle text-info': a.status === 'Confirmed' || a.status === 2,
-                  'bg-success-subtle text-success': a.status === 'Completed' || a.status === 3,
-                  'bg-danger-subtle text-danger': a.status === 'Cancelled' || a.status === 4,
-                  'bg-secondary-subtle text-secondary': a.status === 'NoShow' || a.status === 5
-                }"
-              >
-                {{ getStatusLabel(a.status) }}
-              </span>
-            </td>
-            <td>{{ a.reason || '-' }}</td>
-            <td class="text-end">
-              <div class="btn-group btn-group-sm">
-                <button
-                  *ngIf="isDoctorView"
-                  type="button"
-                  class="btn btn-soft-success"
-                  (click)="createVisitFromAppointment(a)"
-                  title="Create visit for this appointment"
-                >
-                  <i class="ri-stethoscope-line"></i>
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-soft-danger"
-                  (click)="cancelAppointment(a)"
-                  [disabled]="a.status === 'Cancelled' || a.status === 4"
-                  title="Cancel appointment"
-                >
-                  <i class="ri-close-circle-line"></i>
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-soft-primary"
-                  (click)="openEdit(a)"
-                >
-                  <i class="ri-edit-line"></i>
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-soft-success"
-                  dropdown
-                  data-bs-toggle="dropdown"
-                  aria-expanded="false"
-                >
-                  <i class="ri-shield-check-line"></i>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                  <li>
-                    <button
-                      type="button"
-                      class="dropdown-item"
-                      (click)="changeStatus(a, 'Pending')"
-                    >
-                      Mark as pending
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      class="dropdown-item"
-                      (click)="changeStatus(a, 'Confirmed')"
-                    >
-                      Confirm
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      class="dropdown-item"
-                      (click)="changeStatus(a, 'Completed')"
-                    >
-                      Complete
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      class="dropdown-item"
-                      (click)="changeStatus(a, 'Cancelled')"
-                    >
-                      Cancel
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      class="dropdown-item"
-                      (click)="changeStatus(a, 'NoShow')"
-                    >
-                      Mark as no-show
-                    </button>
-                  </li>
-                </ul>
-              </div>
-            </td>
-          </tr>
+          @for (a of items; track a.id) {
+            <tr>
+              <td class="text-nowrap">{{ a.scheduledStart | date: 'dd.MM.yyyy' }} <strong>{{ a.scheduledStart | date: 'HH:mm' }}</strong></td>
+              <td>
+                <button type="button" class="btn btn-link p-0 fw-medium text-start" (click)="drawers.show(a.id)">{{ a.patientName }}</button>
+                @if (a.noShowCount) { <span class="badge bg-danger-subtle text-danger ms-1" [title]="'appt.noShows' | t: { count: a.noShowCount }"><i class="ri-user-unfollow-line"></i> {{ a.noShowCount }}</span> }
+                <div class="small text-muted">{{ a.medicalRecordNumber }}{{ a.patientPhone ? ' · ' + a.patientPhone : '' }}</div>
+              </td>
+              <td>{{ a.doctorName || '–' }}<div class="small text-muted">{{ a.departmentName }}</div></td>
+              <td>{{ a.reason || a.serviceName || '–' }}</td>
+              <td><span class="badge" [ngClass]="css(a)">{{ ('cal.status.' + name(a)) | t }}</span>
+                @if (a.ticketCode) { <span class="badge bg-info-subtle text-info ms-1">{{ a.ticketCode }}</span> }
+                @if (a.statusReason) { <div class="small text-muted">{{ a.statusReason }}</div> }</td>
+              <td class="text-end"><button type="button" class="btn btn-sm btn-soft-primary" (click)="drawers.show(a.id)">{{ 'visits.open' | t }}</button></td>
+            </tr>
+          } @empty { <tr><td colspan="6" class="text-center py-4 text-muted">{{ (loading ? 'common.loading' : 'appt.none') | t }}</td></tr> }
         </tbody>
       </table>
     </div>
-
-    <div class="row align-items-center mt-3">
-      <div class="col-sm">
-        <div class="text-muted">
-          Showing
-          <span class="fw-semibold">
-            {{
-              appointments.length === 0
-                ? 0
-                : (pageNumber - 1) * pageSize + 1
-            }}
-            -
-            {{
-              (pageNumber - 1) * pageSize + appointments.length
-            }}
-          </span>
-          of
-          <span class="fw-semibold">{{ totalCount }}</span>
-          results
-        </div>
-      </div>
-      <div class="col-sm-auto">
-        <div class="d-flex align-items-center gap-2">
-          <select
-            class="form-select form-select-sm w-auto"
-            [ngModel]="pageSize"
-            (ngModelChange)="changePageSize($event)"
-          >
-            <option [ngValue]="10">10 / page</option>
-            <option [ngValue]="20">20 / page</option>
-            <option [ngValue]="50">50 / page</option>
-          </select>
-          <div class="btn-group btn-group-sm ms-2">
-            <button
-              type="button"
-              class="btn btn-soft-secondary"
-              (click)="changePage(-1)"
-            >
-              <i class="ri-arrow-left-s-line"></i>
-            </button>
-            <button type="button" class="btn btn-soft-secondary disabled">
-              Page {{ pageNumber }}
-            </button>
-            <button
-              type="button"
-              class="btn btn-soft-secondary"
-              (click)="changePage(1)"
-            >
-              <i class="ri-arrow-right-s-line"></i>
-            </button>
-          </div>
-        </div>
+    <div class="d-flex justify-content-between align-items-center mt-3">
+      <span class="text-muted">{{ 'common.rangeOf' | t: { from: items.length ? (page - 1) * pageSize + 1 : 0, to: (page - 1) * pageSize + items.length, total: totalCount } }}</span>
+      <div class="btn-group btn-group-sm">
+        <button type="button" class="btn btn-soft-secondary" [disabled]="page <= 1" (click)="go(-1)" [attr.aria-label]="'common.previous' | t"><i class="ri-arrow-left-s-line"></i></button>
+        <button type="button" class="btn btn-soft-secondary disabled">{{ page }} / {{ lastPage }}</button>
+        <button type="button" class="btn btn-soft-secondary" [disabled]="page >= lastPage" (click)="go(1)" [attr.aria-label]="'common.next' | t"><i class="ri-arrow-right-s-line"></i></button>
       </div>
     </div>
-    </div>
-  </div>
+  }
+</div></div>
 
-  <!-- Calendar view -->
-  <div class="card" *ngIf="viewMode === 'calendar'">
-    <div class="card-body">
-      <div class="row g-2 align-items-end mb-3">
-        <div class="col-md-4" *ngIf="!isDoctorView">
-          <label class="form-label">Doctor calendar</label>
-          <select
-            class="form-select"
-            [(ngModel)]="calendarDoctorId"
-            (change)="onCalendarDoctorChange()"
-          >
-            <option [ngValue]="null">Select doctor</option>
-            <option *ngFor="let d of doctors" [ngValue]="d.staffMemberId">
-              {{ d.fullName }}
-            </option>
-          </select>
-        </div>
-        <div class="col-md-4" *ngIf="isDoctorView">
-          <label class="form-label">Doctor calendar</label>
-          <div class="form-control-plaintext fw-semibold">{{ currentDoctor?.fullName ?? '—' }}</div>
-        </div>
-      </div>
-      <app-appointments-calendar
-        [month]="calendarCurrent"
-        [loading]="calendarLoading"
-        [doctorView]="isDoctorView"
-        [appointments]="calendarAppointments"
-        [slotsByDate]="calendarSlotsByDate"
-        [patientName]="patientNameFn"
-        (previous)="prevMonth()"
-        (next)="nextMonth()"
-        (today)="todayMonth()"
-        (dayClick)="openCalendarCreate($event.date, $event.slot)"
-        (cancel)="cancelAppointment($event)"
-      />
-    </div>
-  </div>
-</ng-template>
-
-<!-- Calendar quick create modal -->
-<div
-  class="modal d-block calendar-appointment-modal"
-  tabindex="-1"
-  *ngIf="calendarCreateOpen"
-  style="background: rgba(0, 0, 0, 0.45)"
->
-  <div class="modal-dialog modal-md">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">New appointment (calendar)</h5>
-        <button type="button" class="btn-close" (click)="closeCalendarCreate()"></button>
-      </div>
-      <form [formGroup]="form" (ngSubmit)="submitCalendarCreate()">
-        <div class="modal-body">
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label">Doctor</label>
-              <div class="form-control-plaintext fw-semibold">{{ getCalendarDoctorName() }}</div>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Patient</label>
-              <app-patient-picker [(text)]="patientPickerText" (picked)="selectPatient($event)" (cleared)="onPatientCleared()" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Start</label>
-              <input type="datetime-local" class="form-control" formControlName="scheduledStart" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">End</label>
-              <input type="datetime-local" class="form-control" formControlName="scheduledEnd" />
-            </div>
-            <div class="col-12">
-              <label class="form-label">Reason</label>
-              <textarea rows="2" class="form-control" formControlName="reason"></textarea>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-soft-secondary" (click)="closeCalendarCreate()">Cancel</button>
-          <button type="submit" class="btn btn-primary">Create appointment</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<!-- Cancel appointment modal -->
-<div
-  class="modal d-block cancel-appointment-modal"
-  tabindex="-1"
-  *ngIf="cancelModalOpen"
-  style="background: rgba(0, 0, 0, 0.45)"
->
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Cancel appointment</h5>
-        <button type="button" class="btn-close" (click)="closeCancelModal()"></button>
-      </div>
-      <div class="modal-body">
-        <p class="mb-0">
-          Are you sure you want to cancel appointment
-          <strong>#{{ cancelModalAppointment?.id }}</strong>?
-          This will free the time slot for other patients.
-        </p>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-soft-secondary" (click)="closeCancelModal()">
-          Keep appointment
-        </button>
-        <button type="button" class="btn btn-soft-danger" (click)="confirmCancelAppointment()">
-          Cancel appointment
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
+<app-appointment-drawers #drawers (changed)="load()" />

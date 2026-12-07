@@ -2,6 +2,7 @@ using FluentValidation;
 using HrmsH.Application.Abstractions;
 using HrmsH.Application.Common.Exceptions;
 using HrmsH.Application.Common.Interfaces;
+using HrmsH.Application.Common.Localization;
 using HrmsH.Domain.Appointments;
 using HrmsH.Domain.Queue;
 using MediatR;
@@ -190,9 +191,13 @@ public sealed class CheckInPatientCommandHandler : IRequestHandler<CheckInPatien
                 ?? throw new NotFoundException("Appointment not found.");
             if (appointment.PatientId != request.PatientId)
                 throw new InvalidOperationException("The appointment belongs to another patient.");
+            if (appointment.Status is AppointmentStatus.Cancelled or AppointmentStatus.Completed)
+                throw new InvalidOperationException(Tr.T("A completed or cancelled appointment can no longer be changed."));
+            if (appointment.ScheduledStart.Date != today)
+                throw new InvalidOperationException(Tr.T("The appointment is on another day."));
             departmentId ??= appointment.DepartmentId;
             doctorId ??= appointment.DoctorId;
-            if (appointment.Status == AppointmentStatus.Pending)
+            if (appointment.Status is AppointmentStatus.Pending or AppointmentStatus.NoShow)
                 appointment.Status = AppointmentStatus.Confirmed; // patient has arrived
         }
 
@@ -373,6 +378,18 @@ public sealed class ChangeQueueTicketCommandHandler : IRequestHandler<ChangeQueu
                 break;
             default:
                 throw new InvalidOperationException("Unknown action.");
+        }
+
+        // The appointment follows its ticket, so reception does not have to close it by hand.
+        if (t.AppointmentId is int aid && await _db.Appointments.FirstOrDefaultAsync(a => a.Id == aid, ct) is { } appointment)
+        {
+            if (request.Action == QueueTicketAction.NoShow && appointment.Status is (AppointmentStatus.Pending or AppointmentStatus.Confirmed))
+                appointment.Status = AppointmentStatus.NoShow;
+            else if (request.Action == QueueTicketAction.ReturnToQueue && appointment.Status == AppointmentStatus.NoShow)
+                appointment.Status = AppointmentStatus.Confirmed;
+            else if (request.Action == QueueTicketAction.Complete && appointment.Status == AppointmentStatus.Confirmed &&
+                     !await _db.Visits.AnyAsync(v => v.AppointmentId == aid && v.Status == HrmsH.Domain.Patients.VisitStatus.Open, ct))
+                appointment.Status = AppointmentStatus.Completed;
         }
 
         await _db.SaveChangesAsync(ct);

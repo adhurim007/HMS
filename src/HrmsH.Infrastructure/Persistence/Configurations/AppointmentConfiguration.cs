@@ -9,6 +9,7 @@ public sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appointm
     public void Configure(EntityTypeBuilder<Appointment> builder)
     {
         builder.Property(x => x.Reason).HasMaxLength(500);
+        builder.Property(x => x.StatusReason).HasMaxLength(300);
         builder.HasIndex(x => x.ScheduledStart);
         builder.HasIndex(x => new { x.DoctorId, x.ScheduledStart });
         builder.HasIndex(x => x.FacilityId);

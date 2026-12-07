@@ -2,6 +2,7 @@ import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { VisitClinicalV1 } from '../visit-clinical.models';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 /**
  * Gynecology visit form with three tabs: report, colposcopy and spermiogram.
@@ -9,7 +10,7 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
  */
 @Component({
     selector: 'app-visit-gynecology-form',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, TranslatePipe],
     template: `
 <ng-container [formGroup]="form">
 <ul class="nav nav-tabs mt-3">
@@ -20,7 +21,7 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
       [class.active]="gynTab === 'report'"
       (click)="gynTab = 'report'"
     >
-      Doctor report
+      {{ 'visitForm.report' | t }}
     </button>
   </li>
   <li class="nav-item">
@@ -30,7 +31,7 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
       [class.active]="gynTab === 'colposcopy'"
       (click)="gynTab = 'colposcopy'"
     >
-      Colposcopy
+      {{ 'visitForm.colposcopyTab' | t }}
     </button>
   </li>
   <li class="nav-item">
@@ -40,16 +41,16 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
       [class.active]="gynTab === 'spermiogram'"
       (click)="gynTab = 'spermiogram'"
     >
-      Spermiogram
+      {{ 'visitForm.spermiogram' | t }}
     </button>
   </li>
 </ul>
 <div class="tab-content border border-top-0 rounded-bottom p-3 mb-3">
   <ng-container *ngIf="gynTab === 'report'">
     <div class="row g-2">
-      <div class="col-12"><h6 class="mb-2">Vitals</h6></div>
+      <div class="col-12"><h6 class="mb-2">{{ 'visitForm.vitals' | t }}</h6></div>
       <div class="col-md-4">
-        <label class="form-label">Weight</label>
+        <label class="form-label">{{ 'visitForm.weight' | t }}</label>
         <div class="input-group">
           <input
             type="number"
@@ -72,7 +73,7 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
         </div>
       </div>
       <div class="col-md-4">
-        <label class="form-label">Height (cm)</label>
+        <label class="form-label">{{ 'visitForm.height' | t }}</label>
         <input
           type="number"
           step="0.1"
@@ -83,7 +84,7 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
         />
       </div>
       <div class="col-md-4">
-        <label class="form-label">Temp (°C)</label>
+        <label class="form-label">{{ 'visitForm.temp' | t }}</label>
         <input
           type="number"
           step="0.1"
@@ -94,7 +95,7 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
         />
       </div>
       <div class="col-md-4">
-        <label class="form-label">SpO₂ (%)</label>
+        <label class="form-label">{{ 'visitForm.spo2' | t }}</label>
         <input
           type="number"
           class="form-control"
@@ -104,7 +105,7 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
         />
       </div>
       <div class="col-md-4">
-        <label class="form-label">Pulse</label>
+        <label class="form-label">{{ 'visitForm.pulse' | t }}</label>
         <input
           type="number"
           class="form-control"
@@ -114,7 +115,7 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
         />
       </div>
       <div class="col-md-4">
-        <label class="form-label">BP sys / dia</label>
+        <label class="form-label">{{ 'visitForm.bp' | t }}</label>
         <div class="input-group">
           <input
             type="number"
@@ -135,7 +136,7 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
     </div>
     <div class="row g-3 mt-2">
       <div class="col-12">
-        <label class="form-label">Complaints</label>
+        <label class="form-label">{{ 'visitForm.complaints' | t }}</label>
         <textarea
           rows="2"
           class="form-control"
@@ -145,7 +146,7 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
         ></textarea>
       </div>
       <div class="col-12">
-        <label class="form-label">Examinations</label>
+        <label class="form-label">{{ 'visitForm.exams' | t }}</label>
         <textarea
           rows="2"
           class="form-control"
@@ -155,7 +156,7 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
         ></textarea>
       </div>
       <div class="col-12">
-        <label class="form-label">Diagnoses</label>
+        <label class="form-label">{{ 'visitForm.diagnoses' | t }}</label>
         <textarea
           rows="2"
           class="form-control"
@@ -165,7 +166,7 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
         ></textarea>
       </div>
       <div class="col-12">
-        <label class="form-label">Therapies</label>
+        <label class="form-label">{{ 'visitForm.therapies' | t }}</label>
         <textarea
           rows="2"
           class="form-control"
@@ -175,21 +176,21 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
         ></textarea>
       </div>
       <div class="col-12">
-        <label class="form-label">Summary — chief complaint</label>
+        <label class="form-label">{{ 'visitForm.complaint' | t }}</label>
         <input type="text" class="form-control" formControlName="chiefComplaint" />
       </div>
       <div class="col-12">
-        <label class="form-label">Summary — notes</label>
+        <label class="form-label">{{ 'visitForm.sumNotes' | t }}</label>
         <textarea rows="2" class="form-control" formControlName="notes"></textarea>
       </div>
       <div class="col-12">
-        <label class="form-label">Summary — diagnosis</label>
+        <label class="form-label">{{ 'visitForm.sumDiagnosis' | t }}</label>
         <input type="text" class="form-control" formControlName="diagnosis" />
       </div>
     </div>
   </ng-container>
   <ng-container *ngIf="gynTab === 'colposcopy'">
-    <label class="form-label">Colposcopic report</label>
+    <label class="form-label">{{ 'visitForm.colposcopy' | t }}</label>
     <textarea
       rows="8"
       class="form-control"
@@ -199,7 +200,7 @@ import { VisitClinicalV1 } from '../visit-clinical.models';
     ></textarea>
   </ng-container>
   <ng-container *ngIf="gynTab === 'spermiogram'">
-    <label class="form-label">Spermiogram</label>
+    <label class="form-label">{{ 'visitForm.spermiogram' | t }}</label>
     <textarea
       rows="8"
       class="form-control"

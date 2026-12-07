@@ -18,7 +18,7 @@ public sealed class SecurityHeadersMiddleware
             headers["X-Content-Type-Options"] = "nosniff";
             headers["X-Frame-Options"] = "DENY";
             headers["Referrer-Policy"] = "no-referrer";
-            headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+            headers["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=()";
 
             var path = context.Request.Path;
             if (path.StartsWithSegments("/api"))

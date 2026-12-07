@@ -37,7 +37,8 @@ public sealed class GetServiceItemsQueryHandler : IRequestHandler<GetServiceItem
                 Code = x.Code,
                 Name = x.Name,
                 Price = x.Price,
-                IsActive = x.IsActive
+                IsActive = x.IsActive,
+                DurationMinutes = x.DurationMinutes
             })
             .ToListAsync(cancellationToken);
 

@@ -26,6 +26,7 @@ const MODULE_OF_PATH: ReadonlyArray<[string, string]> = [
   ['queue-display', ''],
   ['queue', 'queue'],
   ['visits', 'visits'],
+  ['my-day', 'visits'],
   ['prescriptions', 'visits'],
   ['doctors', 'staff'],
   ['diagnostics/critical-values', ''],   // a critical value must always reach the doctor

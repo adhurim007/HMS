@@ -37,7 +37,19 @@ public sealed class GetVisitsQueryHandler : IRequestHandler<GetVisitsQuery, Page
         if (request.From.HasValue)
             query = query.Where(x => x.VisitDate >= request.From.Value);
         if (request.To.HasValue)
-            query = query.Where(x => x.VisitDate <= request.To.Value);
+        {
+            // A date without a time means the whole of that day.
+            var until = request.To.Value.TimeOfDay == TimeSpan.Zero ? request.To.Value.AddDays(1) : request.To.Value.AddTicks(1);
+            query = query.Where(x => x.VisitDate < until);
+        }
+        if (request.Status is { } status)
+            query = query.Where(x => x.Status == status);
+        if (!string.IsNullOrWhiteSpace(request.Search))
+        {
+            var term = request.Search.Trim();
+            query = query.Where(x => (x.Diagnosis != null && x.Diagnosis.Contains(term)) || (x.DiagnosisCode != null && x.DiagnosisCode.Contains(term)) ||
+                _db.Patients.Any(p => p.Id == x.PatientId && (p.FullName.Contains(term) || p.MedicalRecordNumber.Contains(term) || (p.Phone != null && p.Phone.Contains(term)))));
+        }
 
         query = (request.SortBy?.ToLowerInvariant()) switch
         {
@@ -55,7 +67,11 @@ public sealed class GetVisitsQueryHandler : IRequestHandler<GetVisitsQuery, Page
                 Id = x.Id,
                 FacilityId = x.FacilityId,
                 PatientId = x.PatientId,
+                PatientName = x.Patient.FullName,
+                MedicalRecordNumber = x.Patient.MedicalRecordNumber,
                 DoctorId = x.DoctorId,
+                DoctorName = _db.StaffMembers.Where(s => s.Id == x.DoctorId).Select(s => s.FullName).FirstOrDefault(),
+                Status = x.Status,
                 HasPrescription = _db.Prescriptions.Any(p => p.VisitId == x.Id),
                 VisitDate = x.VisitDate,
                 VisitFormTemplate = x.VisitFormTemplate,

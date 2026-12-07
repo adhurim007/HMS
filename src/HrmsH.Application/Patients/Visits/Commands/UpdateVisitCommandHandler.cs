@@ -1,6 +1,7 @@
 using HrmsH.Application.Abstractions;
 using HrmsH.Application.Common.Exceptions;
 using HrmsH.Application.Common.Interfaces;
+using HrmsH.Application.Common.Localization;
 using HrmsH.Application.Patients.Visits.Dtos;
 using HrmsH.Domain.Patients;
 using HrmsH.Application.Common.Security;
@@ -32,8 +33,11 @@ public sealed class UpdateVisitCommandHandler : IRequestHandler<UpdateVisitComma
         if (await _clinician.ScopeAsync(cancellationToken) is { } me)
             request = request with { DoctorId = me.StaffMemberId };
 
-        var facilityId = request.FacilityId ?? _facilityContext.ActiveFacilityId ?? entity.FacilityId;
-        if (request.DoctorId.HasValue && facilityId.HasValue)
+        if (entity.Status == VisitStatus.Completed)
+            throw new InvalidOperationException(Tr.T("The visit is finished. Reopen it to make changes."));
+
+        var facilityId = request.FacilityId ?? entity.FacilityId ?? _facilityContext.ActiveFacilityId;
+        if (request.DoctorId.HasValue && facilityId.HasValue && (request.DoctorId != entity.DoctorId || (entity.FacilityId.HasValue && facilityId != entity.FacilityId)))
         {
             var assignedToFacility = await _db.StaffFacilityAssignments
                 .AsNoTracking()
@@ -57,39 +61,9 @@ public sealed class UpdateVisitCommandHandler : IRequestHandler<UpdateVisitComma
 
         await _db.SaveChangesAsync(cancellationToken);
 
-        var existingServices = await _db.VisitServices
-            .Where(vs => vs.VisitId == entity.Id)
-            .ToListAsync(cancellationToken);
-
-        _db.VisitServices.RemoveRange(existingServices);
-
-        var inputs = request.Services ?? Array.Empty<VisitServiceInput>();
-        var newServices = new List<VisitService>();
-
-        foreach (var s in inputs)
-        {
-            if (s.Quantity <= 0) continue;
-
-            decimal unitPrice = s.UnitPrice ?? await _db.ServiceItems
-                .AsNoTracking()
-                .Where(x => x.Id == s.ServiceItemId)
-                .Select(x => x.Price)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            newServices.Add(new VisitService
-            {
-                VisitId = entity.Id,
-                ServiceItemId = s.ServiceItemId,
-                Quantity = s.Quantity,
-                UnitPrice = unitPrice,
-                Notes = s.Notes
-            });
-        }
-
-        if (newServices.Count > 0)
-            _db.VisitServices.AddRange(newServices);
-
-        await _db.SaveChangesAsync(cancellationToken);
+        // No list = services untouched (autosave of the notes only).
+        if (request.Services is not null)
+            await VisitServiceRules.ApplyAsync(_db, entity.Id, request.Services, cancellationToken);
 
         var persisted = await _db.Visits.AsNoTracking()
             .FirstAsync(x => x.Id == entity.Id, cancellationToken);

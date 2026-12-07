@@ -43,6 +43,7 @@ public sealed class ChangeAppointmentStatusCommandValidator : AbstractValidator<
 {
     public ChangeAppointmentStatusCommandValidator()
     {
+        RuleFor(x => x.Reason).MaximumLength(300);
         RuleFor(x => x.Id).GreaterThan(0);
         RuleFor(x => x.Status).IsInEnum();
     }

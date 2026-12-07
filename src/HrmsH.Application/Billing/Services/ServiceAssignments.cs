@@ -137,7 +137,7 @@ public sealed class GetMyServicesQueryHandler : IRequestHandler<GetMyServicesQue
                         (_db.DoctorServices.Any(d => d.StaffMemberId == me.StaffMemberId && d.ServiceItemId == x.Id) ||
                          (me.DepartmentId != null && _db.DepartmentServices.Any(d => d.DepartmentId == me.DepartmentId && d.ServiceItemId == x.Id))))
             .OrderBy(x => x.Name)
-            .Select(x => new ServiceItemListDto { Id = x.Id, Code = x.Code, Name = x.Name, Price = x.Price, IsActive = x.IsActive })
+            .Select(x => new ServiceItemListDto { Id = x.Id, Code = x.Code, Name = x.Name, Price = x.Price, IsActive = x.IsActive, DurationMinutes = x.DurationMinutes })
             .ToListAsync(ct);
     }
 }

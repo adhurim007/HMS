@@ -26,9 +26,9 @@ public sealed class DeleteVisitCommandHandler : IRequestHandler<DeleteVisitComma
 
         // Deleting a visit must not orphan what was billed or handed out from it.
         if (await _db.VisitServices.AnyAsync(s => s.VisitId == entity.Id && s.IsBilled, cancellationToken))
-            throw new InvalidOperationException("This visit has billed services and cannot be deleted. Cancel the invoice first.");
+            throw new InvalidOperationException(HrmsH.Application.Common.Localization.Tr.T("This visit has billed services and cannot be deleted."));
         if (await _db.Prescriptions.AnyAsync(p => p.VisitId == entity.Id && p.Status == HrmsH.Domain.Patients.PrescriptionStatus.Dispensed, cancellationToken))
-            throw new InvalidOperationException("This visit has a dispensed prescription and cannot be deleted.");
+            throw new InvalidOperationException(HrmsH.Application.Common.Localization.Tr.T("This visit has a dispensed prescription and cannot be deleted."));
         if (await _db.LaboratoryOrders.AnyAsync(o => o.VisitId == entity.Id && o.Status != HrmsH.Domain.Diagnostics.LaboratoryOrderStatus.Cancelled, cancellationToken))
             throw new InvalidOperationException("This visit has laboratory orders; cancel them before deleting the visit.");
 

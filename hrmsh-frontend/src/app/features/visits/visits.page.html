@@ -1,596 +1,99 @@
-<div *ngIf="showForm; else listTemplate" class="mb-3">
-  <div class="d-flex align-items-center justify-content-between mb-3">
-    <h4 class="mb-0">
-      {{ editingId == null ? 'New visit' : 'Edit visit' }}
-    </h4>
-    <div class="d-flex gap-2">
-      <a
-        *ngIf="editingId !== null"
-        class="btn btn-soft-success"
-        [routerLink]="['/visits', editingId, 'prescription']"
-      >
-        <i class="ri-prescription-line me-1"></i>
-        {{ editingHasPrescription ? 'Open prescription' : 'Add prescription' }}
-      </a>
-      <button type="button" class="btn btn-soft-secondary" (click)="closeForm()">
-        <i class="ri-arrow-left-line me-1"></i>
-        Back to list
-      </button>
-    </div>
-  </div>
-
-  <div class="row g-3">
-    <div class="col-lg-8">
-      <div class="card">
-        <form [formGroup]="form" (ngSubmit)="submit()">
-          <div class="card-body">
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-              <span class="text-muted small">Visit form</span>
-              <span class="badge bg-primary-subtle text-primary">{{
-                formatTemplateLabel(activeVisitTemplate)
-              }}</span>
-              <span class="text-muted small" *ngIf="editingId !== null"
-                >(locked for this visit)</span
-              >
-            </div>
-
-            <div class="row g-3">
-              <div class="col-md-6">
-                <label class="form-label">Patient</label>
-                <ng-container *ngIf="selectedPatientId; else mrnSearchBlock">
-                  <div class="form-control-plaintext fw-semibold">
-                    {{ selectedPatientName || getPatientName(selectedPatientId) }}
-                  </div>
-                </ng-container>
-                <ng-template #mrnSearchBlock>
-                  <div class="input-group">
-                    <input
-                      type="text"
-                      class="form-control"
-                      [(ngModel)]="patientMrnInput"
-                      name="patientMrnInput"
-                      [ngModelOptions]="{ standalone: true }"
-                      placeholder="Personal number / MRN"
-                    />
-                    <button
-                      type="button"
-                      class="btn btn-outline-primary"
-                      (click)="searchPatientByMrn()"
-                      [disabled]="patientLookupLoading"
-                    >
-                      <span *ngIf="!patientLookupLoading">Find</span>
-                      <span *ngIf="patientLookupLoading">…</span>
-                    </button>
-                  </div>
-                  <small class="text-muted d-block mt-1"
-                    >Create new patient if not found.</small
-                  >
-                  <div class="text-danger small mt-1" *ngIf="patientLookupError">
-                    {{ patientLookupError }}
-                  </div>
-                  <div class="mt-2">
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-soft-secondary"
-                      (click)="startNewPatient()"
-                      *ngIf="!showNewPatientForm"
-                    >
-                      Create new patient
-                    </button>
-                  </div>
-                  <div
-                    class="border rounded p-3 mt-2 bg-light"
-                    *ngIf="showNewPatientForm"
-                  >
-                    <div
-                      class="d-flex justify-content-between align-items-center mb-2"
-                    >
-                      <h6 class="mb-0">New patient</h6>
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-link text-danger"
-                        (click)="cancelNewPatient()"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                    <div class="mb-2">
-                      <label class="form-label">MRN</label>
-                      <input
-                        type="text"
-                        class="form-control"
-                        [(ngModel)]="patientMrnInput"
-                        name="newPatientMrn"
-                        [ngModelOptions]="{ standalone: true }"
-                      />
-                    </div>
-                    <div class="mb-2">
-                      <label class="form-label">Full name</label>
-                      <input
-                        type="text"
-                        class="form-control"
-                        [(ngModel)]="newPatientFullName"
-                        name="newPatientFullName"
-                        [ngModelOptions]="{ standalone: true }"
-                      />
-                    </div>
-                    <div class="mb-2">
-                      <label class="form-label">Gender</label>
-                      <select
-                        class="form-select"
-                        [(ngModel)]="newPatientGender"
-                        name="newPatientGender"
-                        [ngModelOptions]="{ standalone: true }"
-                      >
-                        <option [ngValue]="0">Unknown</option>
-                        <option [ngValue]="1">Male</option>
-                        <option [ngValue]="2">Female</option>
-                      </select>
-                    </div>
-                    <div class="mb-2">
-                      <label class="form-label">Phone</label>
-                      <input
-                        type="text"
-                        class="form-control"
-                        [(ngModel)]="newPatientPhone"
-                        name="newPatientPhone"
-                        [ngModelOptions]="{ standalone: true }"
-                      />
-                    </div>
-                    <div class="mb-2">
-                      <label class="form-label">Email</label>
-                      <input
-                        type="email"
-                        class="form-control"
-                        [(ngModel)]="newPatientEmail"
-                        name="newPatientEmail"
-                        [ngModelOptions]="{ standalone: true }"
-                      />
-                    </div>
-                    <div class="text-danger small mb-2" *ngIf="newPatientError">
-                      {{ newPatientError }}
-                    </div>
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-primary"
-                      (click)="createNewPatientFromVisit()"
-                      [disabled]="newPatientSaving"
-                    >
-                      <span *ngIf="!newPatientSaving">Save patient</span>
-                      <span *ngIf="newPatientSaving">Saving…</span>
-                    </button>
-                  </div>
-                  <div
-                    class="invalid-feedback d-block"
-                    *ngIf="
-                      form.controls.patientId.invalid &&
-                      form.controls.patientId.touched
-                    "
-                  >
-                    Patient is required.
-                  </div>
-                </ng-template>
-              </div>
-              <div class="col-md-3" *ngIf="!isDoctorView">
-                <label class="form-label">Doctor</label>
-                <select
-                  class="form-select"
-                  formControlName="doctorId"
-                  (change)="onDoctorSelectionChanged()"
-                >
-                  <option [ngValue]="null">No doctor</option>
-                  <option *ngFor="let d of doctors" [ngValue]="d.staffMemberId">
-                    {{ d.fullName }}
-                  </option>
-                </select>
-              </div>
-              <div class="col-md-3" *ngIf="isDoctorView">
-                <label class="form-label">Doctor</label>
-                <div class="form-control-plaintext fw-semibold">
-                  {{ currentDoctor?.fullName ?? '—' }}
-                </div>
-              </div>
-              <div class="col-md-3">
-                <label class="form-label">Visit date</label>
-                <input type="date" class="form-control" formControlName="visitDate" />
-              </div>
-            </div>
-
-            <app-visit-quick-fill [form]="form" />
-
-            <ng-container [ngSwitch]="activeVisitTemplate">
-              <ng-container *ngSwitchCase="VisitFormTemplate.General">
-                <app-visit-summary-fields [form]="form" />
-              </ng-container>
-
-              <ng-container *ngSwitchCase="VisitFormTemplate.Pediatrics">
-                <app-visit-pediatrics-form [form]="form" [draft]="clinicalDraft" />
-              </ng-container>
-
-              <ng-container *ngSwitchCase="VisitFormTemplate.Gynecology">
-                <app-visit-gynecology-form [form]="form" [draft]="clinicalDraft" />
-              </ng-container>
-
-              <ng-container *ngSwitchCase="VisitFormTemplate.Dentistry">
-                <div class="alert alert-info mt-3 mb-0">
-                  Dental chart and per-tooth procedures will plug in here. For now, use the
-                  general fields below; clinical JSON is still versioned for future use.
-                </div>
-                <app-visit-summary-fields [form]="form" />
-              </ng-container>
-
-              <ng-container *ngSwitchDefault>
-                <app-visit-summary-fields [form]="form" />
-              </ng-container>
-            </ng-container>
-
-            <div class="col-12 mt-3 px-0">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <h5 class="mb-0">Services / procedures</h5>
-                <button
-                  type="button"
-                  class="btn btn-soft-primary btn-sm"
-                  (click)="addServiceRow()"
-                >
-                  <i class="ri-add-line me-1"></i>
-                  Add service
-                </button>
-              </div>
-              <div
-                class="table-responsive"
-                *ngIf="servicesArray.controls.length > 0"
-                formArrayName="services"
-              >
-                <table class="table table-sm align-middle mb-0">
-                  <thead class="table-light">
-                    <tr>
-                      <th>Service</th>
-                      <th style="width: 90px">Qty</th>
-                      <th style="width: 130px">Unit price</th>
-                      <th>Notes</th>
-                      <th style="width: 40px"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr
-                      *ngFor="let s of servicesArray.controls; let i = index"
-                      [formGroupName]="i"
-                    >
-                      <td>
-                        <select class="form-select" formControlName="serviceItemId">
-                          <option [ngValue]="null">Select service</option>
-                          <option *ngFor="let item of serviceItems" [ngValue]="item.id">
-                            {{ item.name }}
-                          </option>
-                        </select>
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          min="1"
-                          class="form-control"
-                          formControlName="quantity"
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          step="0.01"
-                          class="form-control"
-                          formControlName="unitPrice"
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="text"
-                          class="form-control"
-                          formControlName="notes"
-                          placeholder="Optional note"
-                        />
-                      </td>
-                      <td class="text-end">
-                        <button
-                          type="button"
-                          class="btn btn-link text-danger btn-sm"
-                          (click)="removeServiceRow(i)"
-                        >
-                          <i class="ri-delete-bin-line"></i>
-                        </button>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-          <div class="card-footer d-flex justify-content-end gap-2">
-            <button type="button" class="btn btn-soft-secondary" (click)="closeForm()">
-              Cancel
-            </button>
-            <button type="submit" class="btn btn-primary">Save</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <div class="col-lg-4" *ngIf="selectedPatientDetail as p">
-      <div class="card sticky-lg-top" style="top: 1rem">
-        <div class="card-header py-2">
-          <h6 class="mb-0">Patient</h6>
-        </div>
-        <div class="card-body small">
-          <div><span class="text-muted">MRN</span> {{ p.medicalRecordNumber }}</div>
-          <div class="fw-semibold mt-1">{{ p.fullName }}</div>
-          <div *ngIf="p.parentGuardianName" class="mt-1">
-            <span class="text-muted">Parent / guardian</span>
-            {{ p.parentGuardianName }}
-          </div>
-          <div class="mt-1" *ngIf="p.dateOfBirth">
-            <span class="text-muted">DOB</span>
-            {{ p.dateOfBirth | date: 'mediumDate' }}
-          </div>
-          <div class="mt-1">
-            <span class="text-muted">Gender</span>
-            {{ p.gender }}
-          </div>
-          <div class="mt-1" *ngIf="p.bloodGroup">
-            <span class="text-muted">Blood</span> {{ p.bloodGroup }}
-          </div>
-          <div class="mt-1" *ngIf="p.phone">
-            <span class="text-muted">Phone</span> {{ p.phone }}
-          </div>
-          <div
-            class="mt-2"
-            *ngIf="
-              p.pediatricMtl != null || p.pediatricGjtl != null || p.pediatricPkl != null
-            "
-          >
-            <span class="text-muted">Mtl / Gjtl / Pkl</span>
-            {{ p.pediatricMtl ?? '—' }} / {{ p.pediatricGjtl ?? '—' }} /
-            {{ p.pediatricPkl ?? '—' }}
-          </div>
-          <div class="mt-2" *ngIf="p.priorLiveBirth != null || p.priorAbortion != null">
-            <div *ngIf="p.priorLiveBirth != null">
-              <span class="text-muted">Prior live birth</span>
-              {{ p.priorLiveBirth ? 'Yes' : 'No' }}
-            </div>
-            <div *ngIf="p.priorAbortion != null">
-              <span class="text-muted">Prior abortion</span>
-              {{ p.priorAbortion ? 'Yes' : 'No' }}
-            </div>
-          </div>
-          <div class="mt-2" *ngIf="p.address">
-            <span class="text-muted">Address</span> {{ p.address }}
-          </div>
-          <div class="mt-2" *ngIf="p.allergies">
-            <span class="text-danger">Allergies</span> {{ p.allergies }}
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <h4 class="mb-0 me-auto">{{ 'visits.title' | t }}</h4>
+  @if (canStart) {
+    <button type="button" class="btn btn-primary btn-sm" [disabled]="starting" (click)="openStart()"><i class="ri-add-line me-1"></i>{{ 'visits.new' | t }}</button>
+  }
 </div>
 
-<ng-template #listTemplate>
-  <div class="row mb-3">
-    <div class="col">
-      <div class="d-flex flex-wrap gap-2 align-items-center">
-        <h4 class="mb-0 me-3">Visits</h4>
-        <button
-          *ngIf="canCreateVisit"
-          type="button"
-          class="btn btn-primary btn-sm"
-          (click)="openCreate()"
-        >
-          <i class="ri-add-line me-1"></i>
-          New visit
-        </button>
+<div class="card mb-3"><div class="card-body">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label" for="v-search">{{ 'common.search' | t }}</label>
+      <input id="v-search" type="search" class="form-control" [(ngModel)]="search" (ngModelChange)="search$.next()" [placeholder]="'visits.searchHint' | t" />
+    </div>
+    @if (!isDoctorOnly) {
+      <div class="col-md-2">
+        <label class="form-label" for="v-doctor">{{ 'visits.doctor' | t }}</label>
+        <select id="v-doctor" class="form-select" [(ngModel)]="doctorId" (ngModelChange)="reload()">
+          <option [ngValue]="null">{{ 'common.all' | t }}</option>
+          @for (d of doctors; track d.staffMemberId) { <option [ngValue]="d.staffMemberId">{{ d.fullName }}</option> }
+        </select>
       </div>
+    }
+    <div class="col-md-2">
+      <label class="form-label" for="v-status">{{ 'visits.status' | t }}</label>
+      <select id="v-status" class="form-select" [(ngModel)]="status" (ngModelChange)="reload()">
+        <option [ngValue]="null">{{ 'common.all' | t }}</option>
+        <option [ngValue]="Status.Open">{{ 'visit.status.open' | t }}</option>
+        <option [ngValue]="Status.Completed">{{ 'visit.status.completed' | t }}</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label" for="v-from">{{ 'visits.from' | t }}</label>
+      <input id="v-from" type="date" class="form-control" [(ngModel)]="from" (ngModelChange)="reload()" />
+    </div>
+    <div class="col-md-2">
+      <label class="form-label" for="v-to">{{ 'visits.to' | t }}</label>
+      <input id="v-to" type="date" class="form-control" [(ngModel)]="to" (ngModelChange)="reload()" />
+    </div>
+    <div class="col-md-1"><button type="button" class="btn btn-soft-secondary btn-sm" (click)="clearFilters()">{{ 'visits.clear' | t }}</button></div>
+  </div>
+  @if (patient) {
+    <div class="mt-2"><span class="badge bg-primary-subtle text-primary fs-12">{{ patient.name }}
+      <button type="button" class="btn btn-link btn-sm p-0 ms-1" (click)="patient = null; reload()" [attr.aria-label]="'visits.clear' | t"><i class="ri-close-line"></i></button></span></div>
+  }
+</div></div>
+
+@if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
+
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table align-middle table-hover mb-0" [class.opacity-50]="loading">
+      <thead class="table-light"><tr>
+        <th role="button" (click)="sort('VisitDate')">{{ 'visits.date' | t }} <i class="ri-arrow-up-down-line"></i></th>
+        <th>{{ 'visits.patient' | t }}</th>
+        <th>{{ 'visits.doctor' | t }}</th>
+        <th>{{ 'visits.complaint' | t }}</th>
+        <th>{{ 'visits.diagnosis' | t }}</th>
+        <th>{{ 'visits.status' | t }}</th>
+        <th class="text-end">{{ 'common.actions' | t }}</th>
+      </tr></thead>
+      <tbody>
+        @for (v of visits; track v.id) {
+          <tr>
+            <td class="text-nowrap">{{ v.visitDate | date: 'dd.MM.yyyy' }}</td>
+            <td><a [routerLink]="['/visits', v.id]" class="fw-medium">{{ v.patientName }}</a><div class="small text-muted">{{ v.medicalRecordNumber }}</div></td>
+            <td>{{ v.doctorName || '–' }}</td>
+            <td>{{ v.chiefComplaint || '–' }}</td>
+            <td>@if (v.diagnosisCode) { <span class="badge bg-light text-body border me-1">{{ v.diagnosisCode }}</span> }{{ v.diagnosis || (v.diagnosisCode ? '' : '–') }}
+              @if (v.hasPrescription) { <i class="ri-capsule-line text-success ms-1" [title]="'visits.hasPrescription' | t"></i> }</td>
+            <td><span class="badge" [ngClass]="v.status === Status.Completed ? 'bg-success-subtle text-success' : 'bg-info-subtle text-info'">{{ (v.status === Status.Completed ? 'visit.status.completed' : 'visit.status.open') | t }}</span></td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-sm btn-soft-primary" [routerLink]="['/visits', v.id]">{{ 'visits.open' | t }}</a>
+              @if (canDelete) { <button type="button" class="btn btn-sm btn-soft-danger ms-1" (click)="remove(v)" [attr.aria-label]="'common.delete' | t"><i class="ri-delete-bin-line"></i></button> }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="text-center py-4 text-muted">{{ (loading ? 'common.loading' : 'visits.none') | t }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="d-flex justify-content-between align-items-center mt-3">
+    <span class="text-muted">{{ 'common.rangeOf' | t: { from: visits.length ? (page - 1) * pageSize + 1 : 0, to: (page - 1) * pageSize + visits.length, total: totalCount } }}</span>
+    <div class="btn-group btn-group-sm">
+      <button type="button" class="btn btn-soft-secondary" [disabled]="page <= 1" (click)="go(-1)" [attr.aria-label]="'common.previous' | t"><i class="ri-arrow-left-s-line"></i></button>
+      <button type="button" class="btn btn-soft-secondary disabled">{{ page }} / {{ lastPage }}</button>
+      <button type="button" class="btn btn-soft-secondary" [disabled]="page >= lastPage" (click)="go(1)" [attr.aria-label]="'common.next' | t"><i class="ri-arrow-right-s-line"></i></button>
     </div>
   </div>
+</div></div>
 
-  <div class="card mb-3">
-    <div class="card-body">
-      <div class="row g-2 align-items-end">
-        <div class="col-md-3">
-          <label class="form-label">Patient</label>
-          <select
-            class="form-select"
-            [(ngModel)]="patientFilter"
-            (change)="applyFilters()"
-          >
-            <option [ngValue]="null">All patients</option>
-            <option *ngFor="let p of patients" [ngValue]="p.id">
-              {{ p.fullName }}
-            </option>
-          </select>
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">Doctor</label>
-          <select
-            class="form-select"
-            [(ngModel)]="doctorFilter"
-            (change)="applyFilters()"
-          >
-            <option [ngValue]="null">All doctors</option>
-            <option *ngFor="let d of doctors" [ngValue]="d.staffMemberId">
-              {{ d.fullName }}
-            </option>
-          </select>
-        </div>
-        <div class="col-md-2">
-          <label class="form-label">From</label>
-          <input
-            type="date"
-            class="form-control"
-            [(ngModel)]="fromFilter"
-            (change)="applyFilters()"
-          />
-        </div>
-        <div class="col-md-2">
-          <label class="form-label">To</label>
-          <input
-            type="date"
-            class="form-control"
-            [(ngModel)]="toFilter"
-            (change)="applyFilters()"
-          />
-        </div>
-        <div class="col-md-2 text-end">
-          <button
-            type="button"
-            class="btn btn-soft-secondary btn-sm"
-            (click)="clearFilters()"
-          >
-            Clear
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-body">
-      <div class="table-responsive">
-        <table class="table align-middle table-hover mb-0">
-          <thead class="table-light">
-            <tr>
-              <th scope="col">ID</th>
-              <th scope="col" (click)="sort('PatientId')" role="button">
-                Patient
-                <i class="ri-arrow-up-down-line ms-1"></i>
-              </th>
-              <th scope="col" (click)="sort('DoctorId')" role="button">
-                Doctor
-                <i class="ri-arrow-up-down-line ms-1"></i>
-              </th>
-              <th scope="col" (click)="sort('VisitDate')" role="button">
-                Visit date
-                <i class="ri-arrow-up-down-line ms-1"></i>
-              </th>
-              <th scope="col">Form</th>
-              <th scope="col">Prescription</th>
-              <th scope="col">Chief complaint</th>
-              <th scope="col">Diagnosis</th>
-              <th scope="col" class="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngIf="loading">
-              <td colspan="9" class="text-center py-4">
-                <div class="spinner-border text-primary" role="status">
-                  <span class="visually-hidden">Loading...</span>
-                </div>
-              </td>
-            </tr>
-            <tr *ngIf="!loading && visits.length === 0">
-              <td colspan="9" class="text-center py-4 text-muted">
-                No visits found.
-              </td>
-            </tr>
-            <tr *ngFor="let v of visits">
-              <td>#{{ v.id }}</td>
-              <td>{{ getPatientName(v.patientId) }}</td>
-              <td>{{ getDoctorName(v.doctorId) }}</td>
-              <td>{{ v.visitDate | date: 'mediumDate' }}</td>
-              <td>
-                <span class="badge bg-secondary-subtle text-secondary">{{
-                  formatTemplateLabel(v.visitFormTemplate)
-                }}</span>
-              </td>
-              <td>
-                <span
-                  class="badge"
-                  [ngClass]="
-                    v.hasPrescription
-                      ? 'bg-success-subtle text-success'
-                      : 'bg-secondary-subtle text-secondary'
-                  "
-                >
-                  {{ v.hasPrescription ? 'Attached' : 'Not added' }}
-                </span>
-              </td>
-              <td>{{ v.chiefComplaint || '-' }}</td>
-              <td>{{ v.diagnosis || '-' }}</td>
-              <td class="text-end">
-                <div class="btn-group btn-group-sm">
-                  <a
-                    class="btn btn-soft-success"
-                    [routerLink]="['/visits', v.id, 'prescription']"
-                    title="Prescription"
-                  >
-                    <i class="ri-prescription-line"></i>
-                  </a>
-                  <button
-                    type="button"
-                    class="btn btn-soft-primary"
-                    (click)="openEdit(v)"
-                  >
-                    <i class="ri-edit-line"></i>
-                  </button>
-                  <button
-                    *ngIf="canDeleteVisit"
-                    type="button"
-                    class="btn btn-soft-danger"
-                    (click)="deleteVisit(v)"
-                    aria-label="Delete visit"
-                  >
-                    <i class="ri-delete-bin-line"></i>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="row align-items-center mt-3">
-        <div class="col-sm">
-          <div class="text-muted">
-            Showing
-            <span class="fw-semibold">
-              {{ visits.length === 0 ? 0 : (page - 1) * pageSize + 1 }}
-              -
-              {{ (page - 1) * pageSize + visits.length }}
-            </span>
-            of
-            <span class="fw-semibold">{{ totalCount }}</span>
-            results
-          </div>
-        </div>
-        <div class="col-sm-auto">
-          <div class="d-flex align-items-center gap-2">
-            <select
-              class="form-select form-select-sm w-auto"
-              [ngModel]="pageSize"
-              (ngModelChange)="changePageSize($event)"
-            >
-              <option [ngValue]="10">10 / page</option>
-              <option [ngValue]="20">20 / page</option>
-              <option [ngValue]="50">50 / page</option>
-            </select>
-            <div class="btn-group btn-group-sm ms-2">
-              <button
-                type="button"
-                class="btn btn-soft-secondary"
-                (click)="changePage(-1)"
-              >
-                <i class="ri-arrow-left-s-line"></i>
-              </button>
-              <button type="button" class="btn btn-soft-secondary disabled">
-                Page {{ page }}
-              </button>
-              <button
-                type="button"
-                class="btn btn-soft-secondary"
-                (click)="changePage(1)"
-              >
-                <i class="ri-arrow-right-s-line"></i>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</ng-template>
+<hms-drawer [open]="startOpen" [title]="'visits.new' | t" (closed)="startOpen = false">
+  <label class="form-label">{{ 'visits.patient' | t }}</label>
+  <app-patient-picker [(text)]="pickerText" [placeholder]="'appt.patientSearch' | t" (picked)="picked = $event" (cleared)="picked = null" />
+  <ng-container drawer-footer>
+    <button type="button" class="btn btn-light" (click)="startOpen = false">{{ 'common.cancel' | t }}</button>
+    <button type="button" class="btn btn-primary" [disabled]="!picked || starting" (click)="start(picked!.id)">{{ 'myDay.start' | t }}</button>
+  </ng-container>
+</hms-drawer>

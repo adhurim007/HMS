@@ -280,8 +280,8 @@ export interface AdmissionDetailDto {
 }
 
 export const NEWS2_META: Record<News2Risk, { label: string; css: string }> = {
-  [News2Risk.Low]: { label: 'Low', css: 'bg-success-subtle text-success' },
-  [News2Risk.LowMedium]: { label: 'Low–medium', css: 'bg-warning-subtle text-warning' },
-  [News2Risk.Medium]: { label: 'Medium', css: 'bg-warning text-dark' },
-  [News2Risk.High]: { label: 'High', css: 'bg-danger text-white' },
+  [News2Risk.Low]: { label: 'news2.low', css: 'bg-success-subtle text-success' },
+  [News2Risk.LowMedium]: { label: 'news2.lowMedium', css: 'bg-warning-subtle text-warning' },
+  [News2Risk.Medium]: { label: 'news2.medium', css: 'bg-warning text-dark' },
+  [News2Risk.High]: { label: 'news2.high', css: 'bg-danger text-white' },
 };

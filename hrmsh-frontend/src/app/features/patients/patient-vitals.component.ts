@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { map } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { NEWS2_META, News2Risk } from '../inpatient/inpatient.api';
 
@@ -62,7 +63,7 @@ const EMPTY_FORM = {
  */
 @Component({
     selector: 'app-patient-vitals',
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, TranslatePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './patient-vitals.component.html',
     styles: [
@@ -83,11 +84,11 @@ export class PatientVitalsComponent implements OnChanges {
 
   readonly news2Meta = NEWS2_META;
   readonly consciousnessOptions = [
-    { value: 0, label: 'Alert' },
-    { value: 1, label: 'New confusion' },
-    { value: 2, label: 'Responds to voice' },
-    { value: 3, label: 'Responds to pain' },
-    { value: 4, label: 'Unresponsive' },
+    { value: 0, label: 'vitals.alert' },
+    { value: 1, label: 'vitals.confusion' },
+    { value: 2, label: 'vitals.voice' },
+    { value: 3, label: 'vitals.toPain' },
+    { value: 4, label: 'vitals.unresponsive' },
   ];
   readonly canRecord = ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Doctor', 'Nurse'].some((r) => this.auth.hasRole(r));
 
@@ -102,12 +103,12 @@ export class PatientVitalsComponent implements OnChanges {
   readonly charts = computed<Chart[]>(() => {
     const data = [...this.rows()].reverse();
     const defs: { key: keyof VitalSigns; label: string; unit: string }[] = [
-      { key: 'news2Score', label: 'NEWS2', unit: '' },
-      { key: 'heartRate', label: 'Heart rate', unit: 'bpm' },
-      { key: 'systolicBp', label: 'Systolic BP', unit: 'mmHg' },
-      { key: 'spO2', label: 'SpO₂', unit: '%' },
-      { key: 'temperature', label: 'Temperature', unit: '°C' },
-      { key: 'respiratoryRate', label: 'Resp. rate', unit: '/min' },
+      { key: 'news2Score', label: 'vitals.news2', unit: '' },
+      { key: 'heartRate', label: 'vitals.chartHr', unit: 'bpm' },
+      { key: 'systolicBp', label: 'vitals.chartBp', unit: 'mmHg' },
+      { key: 'spO2', label: 'vitals.chartSpo2', unit: '%' },
+      { key: 'temperature', label: 'vitals.chartTemp', unit: '°C' },
+      { key: 'respiratoryRate', label: 'vitals.chartRr', unit: '/min' },
     ];
     return defs.map((d) => {
       const values = data.map((r) => r[d.key] as number | null | undefined).filter((v): v is number => typeof v === 'number');

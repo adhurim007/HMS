@@ -170,6 +170,7 @@ public sealed class MergePatientsCommandHandler : IRequestHandler<MergePatientsC
 
         int from = merge.Id, to = keep.Id, moved = 0;
         moved += await MoveAsync(_db.Visits, x => x.PatientId == from, x => x.PatientId = to, ct);
+        moved += await MoveAsync(_db.AppointmentWaitlist, x => x.PatientId == from, x => x.PatientId = to, ct);
         moved += await MoveAsync(_db.Appointments, x => x.PatientId == from, x => x.PatientId = to, ct);
         moved += await MoveAsync(_db.Prescriptions, x => x.PatientId == from, x => x.PatientId = to, ct);
         moved += await MoveAsync(_db.Invoices, x => x.PatientId == from, x => x.PatientId = to, ct);

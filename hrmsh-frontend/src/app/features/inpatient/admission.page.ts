@@ -20,6 +20,7 @@ import {
 import { PatientVitalsComponent } from '../patients/patient-vitals.component';
 import { PdfService } from '../../core/services/pdf.service';
 import { AuthService } from '../../core/services/auth.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { apiErrorMessage } from '../../core/utils/api-error';
 
 type Tab = 'mar' | 'notes' | 'vitals' | 'history';
@@ -30,7 +31,7 @@ type Tab = 'mar' | 'notes' | 'vitals' | 'history';
  */
 @Component({
     selector: 'app-admission-page',
-    imports: [CommonModule, FormsModule, RouterLink, PatientVitalsComponent],
+    imports: [CommonModule, FormsModule, RouterLink, PatientVitalsComponent, TranslatePipe],
     templateUrl: './admission.page.html',
     styleUrl: './admission.page.scss',
     changeDetection: ChangeDetectionStrategy.OnPush

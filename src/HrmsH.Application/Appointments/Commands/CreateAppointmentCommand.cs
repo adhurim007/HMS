@@ -11,5 +11,7 @@ public sealed record CreateAppointmentCommand(
     int? DepartmentId,
     DateTime ScheduledStart,
     DateTime? ScheduledEnd,
-    string? Reason) : IFacilityScopedRequest, IRequest<AppointmentDto>;
+    string? Reason,
+    int? ServiceItemId = null,
+    int? WaitlistEntryId = null) : IFacilityScopedRequest, IRequest<AppointmentDto>;
 

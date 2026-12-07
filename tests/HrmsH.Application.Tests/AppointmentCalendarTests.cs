@@ -20,7 +20,7 @@ public sealed class AppointmentCalendarTests
         public UpdateSender(TestDb t) => _t = t;
         public Task<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken ct = default) => request switch
         {
-            UpdateAppointmentCommand c => (Task<TResponse>)(object)new UpdateAppointmentCommandHandler(_t.Db, _t.Facility, new CurrentClinician(_t.User, _t.Db)).Handle(c, ct),
+            UpdateAppointmentCommand c => (Task<TResponse>)(object)new UpdateAppointmentCommandHandler(_t.Db, _t.Facility, new CurrentClinician(_t.User, _t.Db), _t.Clock).Handle(c, ct),
             _ => throw new NotSupportedException(),
         };
         public Task Send<TRequest>(TRequest request, CancellationToken ct = default) where TRequest : IRequest => throw new NotSupportedException();

@@ -1,4 +1,3 @@
-using System.Globalization;
 using HrmsH.Application.Abstractions;
 using HrmsH.Application.Common.Interfaces;
 using HrmsH.Domain.Appointments;
@@ -69,18 +68,10 @@ public sealed class AppointmentReminderProcessor
 
         // Texts come from the hospital's notification templates (built-in ones when it has none);
         // e-mail and/or SMS depending on which are switched on and what contact the patient has.
-        var sq = CultureInfo.GetCultureInfo("sq-AL");
         var count = 0;
         foreach (var a in candidates)
         {
-            var values = new Dictionary<string, string?>
-            {
-                ["date"] = a.ScheduledStart.ToString("dddd, d MMMM yyyy", sq),
-                ["time"] = a.ScheduledStart.ToString("HH:mm", CultureInfo.InvariantCulture),
-                ["doctor"] = a.Doctor,
-                ["facility"] = a.Facility?.Name,
-                ["address"] = a.Facility?.Address,
-            };
+            var values = HrmsH.Application.Appointments.AppointmentNotices.Values(a.ScheduledStart, a.Doctor, a.Facility?.Name, a.Facility?.Address);
             count += await PatientNotifications.QueueAsync(_db, NotificationKind.AppointmentReminder, a.PatientId, a.Id, values, ct);
         }
 

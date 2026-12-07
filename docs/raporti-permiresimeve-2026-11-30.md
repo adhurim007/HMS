@@ -1470,3 +1470,28 @@ Përveç kësaj, raporti `daily-payments` (të dhëna financiare) u hiqet mjekë
   - API-ja niset dhe endpoint-et e reja kërkojnë hyrje; build-i i Angular kaloi; faqet nuk u provuan në browser.
 
 Me këtë fazë përfundojnë modulet **P2** të planit. Mbeten ato P3.
+
+## 49. Terminet dhe vizitat (Faza 42)
+
+**Rrjedha:** termini → *Erdhi* (hyn në radhë) → *Fillo vizitën* → *Përfundo vizitën* → *Faturo*. Termini dhe numri i radhës përditësohen vetë.
+
+- **Dita ime** (`/my-day`, për mjekët): kush është brenda, kush pret dhe sa, triazhi, alergjitë, vizitat e papërfunduara.
+- **Ekrani i vizitës** (`/visits/:id`): ekzaminimi, shërbimet, receta, laboratori, shenjat vitale, dokumentet dhe termini i radhës, me historikun anash. Ekzaminimi dhe shërbimet ruhen automatikisht; receta dhe laboratori kanë butonin e vet. Vizita e përfunduar ndryshohet vetëm pasi rihapet.
+- **Rezervimi** nga lista ose kalendari në një panel, me oraret e lira. Kohëzgjatja vjen nga shërbimi (katalogu i shërbimeve).
+- **Mosardhjet:** arsyeja e anulimit, numri i mosardhjeve, lista e pritjes. Kur anulohet një termin, shfaqen pacientët që mund ta marrin orarin.
+- **Njoftimet** për rezervim dhe anulim (email/SMS) janë **të fikura**; ndizen te shabllonet e njoftimeve.
+
+**Gabime të rregulluara:** ndryshimi i vizitës nuk i kthen shërbimet e faturuara në të pafaturuara; çmimi merret nga katalogu; nuk rezervohet në të kaluarën ose kur mjeku është me pushim; filtri "Deri" e përfshin ditën e fundit; kërkimi sipas emrit; gabimet e serverit shfaqen; kujtesa dërgohet sërish kur termini zhvendoset.
+
+**Të drejtat:** vizitën e shkruajnë vetëm mjeku dhe SuperAdmin; infermieret shtojnë shenjat vitale.
+
+**Databaza:** migrimi `VisitFlowAndWaitlist` (në `migrate-2026-12-05.sql`). Vizitat ekzistuese bëhen "Përfunduar".
+
+**Prova në shfletues (07.12.2026, databazë prove):** rezervimi → *Erdhi* → *Fillo vizitën* → kërkesë laboratori → *Përfundo* → *Faturo* punon. U ndreqën:
+
+- kërkimi i pacientit te rezervimi ngecte te "Duke u ngarkuar"; kur kërkimi dështon, nuk ofrohet më regjistrimi i pacientit të ri (sillte dyfishime);
+- menyja shfaq vetëm faqet që i hapen përdoruesit (mjekut i dilte "Administrimi");
+- te receta brenda vizitës nuk shihej emri i barit;
+- shenjat vitale dhe kërkimi i diagnozës ishin në anglisht.
+
+**Publikimi online (demo):** `publish-demo.ps1` ndërton faqen dhe API-në në një paketë; `fix-demo-db.ps1` dhe `new-demo-admin.ps1` ndreqin fjalëkalimet. `web.config` nuk mban më fjalëkalime.

@@ -25,7 +25,7 @@ public static class NotificationCatalog
 
     public static IReadOnlyList<string> Placeholders(NotificationKind kind) => kind switch
     {
-        NotificationKind.AppointmentReminder => [.. Common, "date", "time", "doctor", "facility", "address"],
+        NotificationKind.AppointmentReminder or NotificationKind.AppointmentBooked or NotificationKind.AppointmentCancelled => [.. Common, "date", "time", "doctor", "facility", "address"],
         NotificationKind.ResultReady => [.. Common, "orderNumber", "date"],
         NotificationKind.InvoiceIssued => [.. Common, "invoiceNumber", "amount", "date"],
         NotificationKind.PortalMessage => [.. Common, "subject"],
@@ -42,6 +42,19 @@ public static class NotificationCatalog
             true),
         (NotificationKind.AppointmentReminder, MessageChannel.Sms) => new(null,
             "{{hospital}}: Kujtese per terminin tuaj neser {{date}} ne {{time}}. Per anulim: {{hospitalPhone}}", false),
+        (NotificationKind.AppointmentBooked, MessageChannel.Email) => new(
+            "Termini juaj: {{date}}, {{time}}",
+            "I/E nderuar {{patient}},\n\nTermini juaj është {{date}} në {{time}}.\nMjeku: {{doctor}}\nVendi: {{facility}} {{address}}\n\n" +
+            "Për ndryshim ose anulim: {{hospitalPhone}}.\n\nFaleminderit.\n{{hospital}}",
+            false),
+        (NotificationKind.AppointmentBooked, MessageChannel.Sms) => new(null,
+            "{{hospital}}: Termini juaj eshte {{date}} ne {{time}}. Per anulim: {{hospitalPhone}}", false),
+        (NotificationKind.AppointmentCancelled, MessageChannel.Email) => new(
+            "Termini juaj u anulua",
+            "I/E nderuar {{patient}},\n\nTermini juaj {{date}} në {{time}} u anulua. Për një termin të ri: {{hospitalPhone}}.\n\nFaleminderit.\n{{hospital}}",
+            false),
+        (NotificationKind.AppointmentCancelled, MessageChannel.Sms) => new(null,
+            "{{hospital}}: Termini juaj {{date}} ne {{time}} u anulua. Info: {{hospitalPhone}}", false),
         (NotificationKind.ResultReady, MessageChannel.Email) => new(
             "Rezultatet tuaja janë gati",
             "I/E nderuar {{patient}},\n\nRezultatet e analizave (porosia {{orderNumber}}, {{date}}) janë gati. " +

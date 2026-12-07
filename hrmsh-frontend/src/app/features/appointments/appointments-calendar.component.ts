@@ -1,7 +1,8 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { AppointmentDto } from './appointments.api';
-import { DoctorCalendarSlotDto } from '../doctors/doctors.api';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 export interface CalendarDay {
   date: Date;
@@ -46,29 +47,26 @@ const STATUS_CLASS: Record<string, string> = {
 const STATUS_BY_NUMBER = ['', 'Pending', 'Confirmed', 'Completed', 'Cancelled', 'NoShow'];
 
 /**
- * Month grid for the appointments page. Doctors see their own appointments per day; reception sees the
- * selected doctor's bookable slots. Presentational only: the page loads data and handles the events.
+ * Month grid for the appointments page. Presentational only: the page loads data and handles the events.
  */
 @Component({
     selector: 'app-appointments-calendar',
-    imports: [CommonModule],
+    imports: [CommonModule, TranslatePipe],
     styles: [
-        `.calendar-slot-list { display: flex; flex-wrap: wrap; align-items: center; }
-     .calendar-slot-btn { min-width: 58px; white-space: nowrap; padding: 0.15rem 0.35rem; }
-     .cursor-pointer { cursor: pointer; }`,
+        `.cursor-pointer { cursor: pointer; }`,
     ],
     template: `
     <div class="d-flex justify-content-between align-items-center mb-3">
       <div class="btn-group btn-group-sm">
-        <button type="button" class="btn btn-soft-secondary" (click)="previous.emit()" aria-label="Previous month">
+        <button type="button" class="btn btn-soft-secondary" (click)="previous.emit()" [attr.aria-label]="'cal.previous' | t">
           <i class="ri-arrow-left-s-line"></i>
         </button>
-        <button type="button" class="btn btn-soft-secondary" (click)="today.emit()">Today</button>
-        <button type="button" class="btn btn-soft-secondary" (click)="next.emit()" aria-label="Next month">
+        <button type="button" class="btn btn-soft-secondary" (click)="today.emit()">{{ 'cal.today' | t }}</button>
+        <button type="button" class="btn btn-soft-secondary" (click)="next.emit()" [attr.aria-label]="'cal.next' | t">
           <i class="ri-arrow-right-s-line"></i>
         </button>
       </div>
-      <h5 class="mb-0">{{ month | date: 'MMMM yyyy' }}</h5>
+      <h5 class="mb-0">{{ monthLabel }}</h5>
       <span></span>
     </div>
 
@@ -89,49 +87,20 @@ const STATUS_BY_NUMBER = ['', 'Pending', 'Confirmed', 'Completed', 'Cancelled', 
               <div
                 class="small fw-semibold mb-1 cursor-pointer"
                 [class.text-muted]="!day.inMonth"
-                (click)="dayClick.emit({ date: day.date })"
-                title="Create appointment on this day"
+                (click)="dayClick.emit(day.date)"
+                [title]="'appt.newTitle' | t"
               >
                 {{ day.date.getDate() }}
               </div>
 
-              <ng-container *ngIf="doctorView">
-                <div
-                  class="calendar-event badge rounded-pill text-start w-100 mb-1"
-                  *ngFor="let ap of appointmentsByDay[day.key] ?? []"
-                  [ngClass]="statusClass(ap.status)"
-                >
-                  <div class="d-flex align-items-center justify-content-between gap-1">
-                    <div class="d-block text-truncate">{{ ap.scheduledStart | date: 'HH:mm' }} · {{ patientName(ap.patientId) }}</div>
-                    <button
-                      type="button"
-                      class="btn btn-link btn-sm p-0 text-danger"
-                      title="Cancel appointment"
-                      [attr.aria-label]="'Cancel appointment of ' + patientName(ap.patientId)"
-                      [disabled]="isCancelled(ap.status)"
-                      (click)="cancel.emit(ap); $event.stopPropagation()"
-                    >
-                      <i class="ri-close-circle-line"></i>
-                    </button>
-                  </div>
-                </div>
-              </ng-container>
-
-              <ng-container *ngIf="!doctorView">
-                <div class="calendar-slot-list">
-                  <button
-                    type="button"
-                    class="btn btn-sm calendar-slot-btn me-1 mb-1"
-                    *ngFor="let s of slotsByDate[day.key] ?? []"
-                    [ngClass]="s.isAvailable ? 'btn-soft-success' : 'btn-soft-secondary'"
-                    [disabled]="!s.isAvailable"
-                    [title]="s.isAvailable ? 'Available' : 'Booked'"
-                    (click)="dayClick.emit({ date: day.date, slot: s })"
-                  >
-                    {{ s.slotStart | date: 'HH:mm' }}
-                  </button>
-                </div>
-              </ng-container>
+              <button
+                type="button"
+                class="calendar-event badge rounded-pill text-start w-100 mb-1 border-0 text-truncate d-block"
+                *ngFor="let ap of appointmentsByDay[day.key] ?? []"
+                [ngClass]="statusClass(ap.status)"
+                [title]="(ap.patientName ?? '') + ' · ' + (ap.doctorName ?? '')"
+                (click)="open.emit(ap)"
+              >{{ ap.scheduledStart | date: 'HH:mm' }} · {{ ap.patientName }}</button>
             </td>
           </tr>
         </tbody>
@@ -142,20 +111,18 @@ const STATUS_BY_NUMBER = ['', 'Pending', 'Confirmed', 'Completed', 'Cancelled', 
 export class AppointmentsCalendarComponent implements OnChanges {
   @Input({ required: true }) month!: Date;
   @Input() loading = false;
-  /** Doctor: show own appointments. Otherwise: show the selected doctor's slots. */
-  @Input() doctorView = false;
   @Input() appointments: AppointmentDto[] = [];
-  /** Slots keyed by local "yyyy-MM-dd". */
-  @Input() slotsByDate: Record<string, DoctorCalendarSlotDto[]> = {};
-  @Input() patientName: (patientId: number) => string = (id) => `#${id}`;
 
   @Output() readonly previous = new EventEmitter<void>();
   @Output() readonly next = new EventEmitter<void>();
   @Output() readonly today = new EventEmitter<void>();
-  @Output() readonly dayClick = new EventEmitter<{ date: Date; slot?: DoctorCalendarSlotDto }>();
-  @Output() readonly cancel = new EventEmitter<AppointmentDto>();
+  @Output() readonly dayClick = new EventEmitter<Date>();
+  @Output() readonly open = new EventEmitter<AppointmentDto>();
 
-  readonly dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  private readonly locale = inject(I18nService).lang === 'sq' ? 'sq' : 'en-GB';
+  /** 2024-01-01 was a Monday. */
+  readonly dayNames = [1, 2, 3, 4, 5, 6, 7].map((d) => new Date(2024, 0, d).toLocaleDateString(this.locale, { weekday: 'short' }));
+  get monthLabel(): string { return this.month.toLocaleDateString(this.locale, { month: 'long', year: 'numeric' }); }
   readonly todayKey = localDateKey(new Date());
   weeks: CalendarDay[][] = [];
   appointmentsByDay: Record<string, AppointmentDto[]> = {};
@@ -178,9 +145,5 @@ export class AppointmentsCalendarComponent implements OnChanges {
   statusClass(status: string | number): string {
     const name = typeof status === 'number' ? STATUS_BY_NUMBER[status] : status;
     return STATUS_CLASS[name] ?? 'bg-secondary-subtle text-secondary';
-  }
-
-  isCancelled(status: string | number): boolean {
-    return status === 'Cancelled' || status === 4;
   }
 }

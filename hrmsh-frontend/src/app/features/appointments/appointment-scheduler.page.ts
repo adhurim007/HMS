@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AppointmentsService } from './appointments.service';
-import { AppointmentCalendarDto, AppointmentStatus, CalendarAppointmentDto, CalendarDoctorDto } from './appointments.api';
+import { AppointmentCalendarDto, CalendarAppointmentDto, CalendarDoctorDto, localInput, parseLocal, statusName } from './appointments.api';
+import { AppointmentDrawersComponent } from './appointment-drawers.component';
 import { localDateKey } from './appointments-calendar.component';
 import { EmptyStateComponent, FeedbackService } from '../../shared/ui';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -41,7 +42,7 @@ interface Column {
 /** Pixels per minute of the grid: an hour is 84 px, a 15-minute row 21 px. */
 const PX = 1.4;
 const SNAP = 5;
-const STATUS = ['', 'Pending', 'Confirmed', 'Completed', 'Cancelled', 'NoShow'];
+const parse = parseLocal;
 
 /**
  * Day and week appointment calendar. Day: one column per doctor. Week: one doctor, one column per day.
@@ -49,7 +50,7 @@ const STATUS = ['', 'Pending', 'Confirmed', 'Completed', 'Cancelled', 'NoShow'];
  */
 @Component({
   selector: 'app-appointment-scheduler-page',
-  imports: [CommonModule, FormsModule, RouterLink, EmptyStateComponent, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, EmptyStateComponent, TranslatePipe, AppointmentDrawersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .cal-wrap { overflow: auto; max-height: calc(100vh - 260px); border: 1px solid var(--bs-border-color); border-radius: .375rem; background: var(--bs-body-bg); }
@@ -110,6 +111,8 @@ const STATUS = ['', 'Pending', 'Confirmed', 'Completed', 'Cancelled', 'NoShow'];
             @for (d of allDoctors(); track d.id) { <option [ngValue]="d.id">{{ d.fullName }}</option> }
           </select>
         }
+        <button type="button" class="btn btn-sm btn-soft-secondary" (click)="drawers().openWaitlist()"><i class="ri-time-line me-1"></i>{{ 'wait.title' | t }}</button>
+        <button type="button" class="btn btn-sm btn-primary" (click)="drawers().book({ doctorId: mode() === 'week' ? weekDoctorId() : null, start: dateKey() })"><i class="ri-add-line me-1"></i>{{ 'appt.newTitle' | t }}</button>
         <button type="button" class="btn btn-sm btn-light" (click)="load()" [disabled]="loading()" [attr.aria-label]="'cal.refresh' | t"><i class="ri-refresh-line"></i></button>
       </div>
       @if (mode() === 'day' && allDoctors().length > 1) {
@@ -168,7 +171,7 @@ const STATUS = ['', 'Pending', 'Confirmed', 'Completed', 'Cancelled', 'NoShow'];
               @for (b of c.blocks; track b.appt.id) {
                 <div class="cal-appt st-{{ b.status }}" [class.movable]="b.appt.canMove" [class.dragging]="dragging()?.id === b.appt.id"
                      [style.top.px]="b.top" [style.height.px]="b.height" [attr.draggable]="b.appt.canMove"
-                     (dragstart)="dragStart($event, b)" (dragend)="dragEnd()" [title]="tooltip(b)">
+                     (dragstart)="dragStart($event, b)" (dragend)="dragEnd()" [title]="tooltip(b)" role="button" tabindex="0" (click)="drawers().show(b.appt.id)" (keydown.enter)="drawers().show(b.appt.id)">
                   <div class="fw-semibold text-truncate">{{ time(parse(b.appt.start)) }} {{ b.appt.patientName }}</div>
                   @if (b.height > 34 && b.appt.reason) { <div class="text-truncate text-muted">{{ b.appt.reason }}</div> }
                 </div>
@@ -184,6 +187,8 @@ const STATUS = ['', 'Pending', 'Confirmed', 'Completed', 'Cancelled', 'NoShow'];
         </div>
       </div>
     }
+
+    <app-appointment-drawers (changed)="load()" />
   `,
 })
 export class AppointmentSchedulerPage implements OnInit {
@@ -193,6 +198,7 @@ export class AppointmentSchedulerPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
+  readonly drawers = viewChild.required(AppointmentDrawersComponent);
   readonly mode = signal<Mode>('day');
   readonly date = signal<Date>(startOfDay(new Date()));
   readonly data = signal<AppointmentCalendarDto | null>(null);
@@ -340,17 +346,8 @@ export class AppointmentSchedulerPage implements OnInit {
     this.hidden.set(next);
   }
 
-  /** A free slot opens the booking form of the appointments page, already filled in. */
   book(c: Column, f: FreeSlot): void {
-    this.router.navigate(['/appointments'], {
-      queryParams: {
-        book: 1,
-        doctorId: c.doctor.id,
-        departmentId: c.doctor.departmentId ?? undefined,
-        start: localInput(f.start),
-        end: localInput(f.end),
-      },
-    });
+    this.drawers().book({ doctorId: c.doctor.id, start: localInput(f.start) });
   }
 
   // ───────── drag and drop ─────────
@@ -519,22 +516,7 @@ function minutesOf(d: Date): number {
   return d.getHours() * 60 + d.getMinutes();
 }
 
-/** Server times carry no zone and are local: "2026-12-01T09:00:00". */
-function parse(s: string): Date {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s);
-  return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : new Date(s);
-}
-
 function parseDateKey(k: string): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k);
   return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
-}
-
-/** Local "yyyy-MM-ddTHH:mm", the format of datetime-local inputs and of the API. */
-function localInput(d: Date): string {
-  return `${localDateKey(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function statusName(s: AppointmentStatus): string {
-  return typeof s === 'number' ? (STATUS[s] ?? 'Pending') : s;
 }

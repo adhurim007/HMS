@@ -181,7 +181,7 @@
                   <div class="col-sm-4"><span class="text-muted d-block">Doctor</span>{{ o.doctorName || '—' }}</div>
                   <div class="col-sm-4"><span class="text-muted d-block">Latest NEWS2</span>
                     @if (o.latestNews2 != null) {
-                      <span class="badge" [class]="news2Meta[o.latestNews2Risk!].css">{{ o.latestNews2 }} · {{ news2Meta[o.latestNews2Risk!].label }}</span>
+                      <span class="badge" [class]="news2Meta[o.latestNews2Risk!].css">{{ o.latestNews2 }} · {{ news2Meta[o.latestNews2Risk!].label | t }}</span>
                       <small class="text-muted d-block">{{ o.latestVitalsAt | date: 'dd.MM HH:mm' }}</small>
                     } @else { No observations yet }
                   </div>

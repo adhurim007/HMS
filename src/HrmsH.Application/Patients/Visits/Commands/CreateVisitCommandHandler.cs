@@ -61,34 +61,7 @@ public sealed class CreateVisitCommandHandler : IRequestHandler<CreateVisitComma
         _db.Visits.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
 
-        var serviceInputs = request.Services ?? Array.Empty<VisitServiceInput>();
-        var visitServices = new List<VisitService>();
-
-        foreach (var s in serviceInputs)
-        {
-            if (s.Quantity <= 0) continue;
-
-            decimal unitPrice = s.UnitPrice ?? await _db.ServiceItems
-                .AsNoTracking()
-                .Where(x => x.Id == s.ServiceItemId)
-                .Select(x => x.Price)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            visitServices.Add(new VisitService
-            {
-                VisitId = entity.Id,
-                ServiceItemId = s.ServiceItemId,
-                Quantity = s.Quantity,
-                UnitPrice = unitPrice,
-                Notes = s.Notes
-            });
-        }
-
-        if (visitServices.Count > 0)
-        {
-            _db.VisitServices.AddRange(visitServices);
-            await _db.SaveChangesAsync(cancellationToken);
-        }
+        await VisitServiceRules.ApplyAsync(_db, entity.Id, request.Services ?? [], cancellationToken);
 
         var persisted = await _db.Visits.AsNoTracking()
             .FirstAsync(x => x.Id == entity.Id, cancellationToken);

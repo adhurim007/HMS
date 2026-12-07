@@ -22,3 +22,7 @@ coverage/
 
 # Vendor theme source (keep locally, do not commit)
 velzon-extracted/
+
+# Online demo package (contains passwords)
+publish/
+appsettings.Production.json

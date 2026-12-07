@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { ApiService } from '../../core/services/api.service';
-import { AppointmentCalendarDto, AppointmentDto, PagedApiResponse } from './appointments.api';
+import { AppointmentCalendarDto, AppointmentDto, PagedApiResponse, WaitlistEntryDto } from './appointments.api';
 
 export interface AppointmentsQuery {
   pageNumber: number;
@@ -61,6 +61,8 @@ export class AppointmentsService {
     scheduledStart: string;
     scheduledEnd?: string | null;
     reason?: string | null;
+    serviceItemId?: number | null;
+    waitlistEntryId?: number | null;
   }): Observable<AppointmentDto> {
     return this.api
       .post<{ success: boolean; data: AppointmentDto }>('Appointments', payload)
@@ -76,6 +78,7 @@ export class AppointmentsService {
       scheduledStart: string;
       scheduledEnd?: string | null;
       reason?: string | null;
+      serviceItemId?: number | null;
     },
   ): Observable<AppointmentDto> {
     return this.api
@@ -86,16 +89,28 @@ export class AppointmentsService {
       .pipe(map((x) => x.data));
   }
 
-  changeStatus(id: number, status: string): Observable<void> {
+  changeStatus(id: number, status: string, reason: string | null = null): Observable<void> {
     return this.api
-      .patch<{ success: boolean }>(`Appointments/${id}/status?status=${status}`, {})
+      .patch<{ success: boolean }>(`Appointments/${id}/status?status=${status}${reason ? '&reason=' + encodeURIComponent(reason) : ''}`, {})
       .pipe(map(() => void 0));
   }
 
-  deleteAppointment(id: number): Observable<void> {
-    // No delete endpoint defined; appointments can be "cancelled" via status
-    return this.changeStatus(id, 'Cancelled');
+  /** Patients waiting for a free appointment; with a date, those whom that day suits. */
+  getWaitlist(doctorId?: number | null, date?: string | null): Observable<WaitlistEntryDto[]> {
+    const params: Record<string, string> = {};
+    if (doctorId) params['doctorId'] = String(doctorId);
+    if (date) params['date'] = date;
+    return this.api.get<{ data: WaitlistEntryDto[] }>('Appointments/waitlist', params).pipe(map((x) => x.data));
   }
+
+  addToWaitlist(payload: { patientId: number; doctorId: number | null; preferredFrom: string | null; preferredTo: string | null; notes: string | null; isUrgent: boolean }): Observable<WaitlistEntryDto> {
+    return this.api.post<{ data: WaitlistEntryDto }>('Appointments/waitlist', payload).pipe(map((x) => x.data));
+  }
+
+  removeFromWaitlist(id: number): Observable<void> {
+    return this.api.post<{ success: boolean }>(`Appointments/waitlist/${id}/remove`, {}).pipe(map(() => void 0));
+  }
+
   /** Day / week grid (at most 14 days). Dates are local yyyy-MM-dd. */
   getCalendar(from: string, to: string, doctorIds: number[] = []): Observable<AppointmentCalendarDto> {
     const params: Record<string, string> = { from, to };

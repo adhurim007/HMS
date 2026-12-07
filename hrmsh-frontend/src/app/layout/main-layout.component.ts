@@ -1,7 +1,9 @@
-import { Component, HostListener, OnInit } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, HostListener, OnInit, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { PermissionsService, MyPermissions, moduleOfPath } from '../core/services/permissions.service';
 import { AuthService } from '../core/services/auth.service';
 import { I18nService, SUPPORTED_LANGS } from '../core/i18n/i18n.service';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
@@ -118,6 +120,9 @@ export class MainLayoutComponent implements OnInit {
     this.facilityContext.setActiveFacilityId(facilityId);
   }
 
+  private readonly router = inject(Router);
+  private readonly permissions = inject(PermissionsService);
+
   constructor(
     private readonly auth: AuthService,
     public readonly i18n: I18nService,
@@ -229,10 +234,12 @@ export class MainLayoutComponent implements OnInit {
   private loadNavigationMenus(): void {
     this.loadingMenus = true;
     // Use my-menus so any role (e.g. Doctor) can load their assigned menus without needing admin APIs.
-    this.menusService.getMyMenus().subscribe({
-      next: (menus) => {
+    forkJoin([this.menusService.getMyMenus(), this.permissions.mine()]).subscribe({
+      next: ([menus, permissions]) => {
         this.loadingMenus = false;
-        this.buildNavTree(menus.filter((m) => m.isActive));
+        this.buildNavTree(menus.filter((m) => m.isActive && (!m.url || this.canOpen(m.url, permissions))));
+        // A heading left without pages.
+        this.navItems = this.navItems.filter((n) => n.url || n.children.length > 0);
       },
       error: () => {
         this.loadingMenus = false;
@@ -241,7 +248,21 @@ export class MainLayoutComponent implements OnInit {
     });
   }
 
+  /** The same rule as the route guards: the menu offers only pages that would open. */
+  private canOpen(url: string, p: MyPermissions): boolean {
+    if (this.auth.hasRole('SuperAdmin')) return true;
+    const path = url.replace(/^\//, '').split(/[?#]/)[0];
+    const module = moduleOfPath(path);
+    if (module && p.grantedViews.includes(module)) return true;
+    if (module && p.deniedViews.includes(module)) return false;
+    const layout = this.router.config.find((r) => r.path === '' && r.children);
+    const roles = layout?.children?.find((r) => r.path === path)?.data?.['roles'] as string[] | undefined;
+    return !roles?.length || roles.some((r) => this.auth.hasRole(r));
+  }
+
   private loadFacilities(): void {
+    // Only administrators may list (and switch) facilities.
+    if (!['SuperAdmin', 'HospitalAdmin', 'Manager'].some((r) => this.auth.hasRole(r))) return;
     this.facilitiesService
       .getFacilities({
         pageNumber: 1,
