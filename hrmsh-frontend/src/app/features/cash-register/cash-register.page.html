@@ -107,13 +107,13 @@
                   </span>
                 </div>
                 <div class="mb-3">
-                  <label class="form-label" for="closeNotes">{{ 'ui.notes' | t }}</label>
+                  <label class="form-label" for="closeNotes">{{ 'ui.notes' | t }}@if (differs()) { * }</label>
                   <textarea id="closeNotes" rows="2" class="form-control" formControlName="notes"
                             [placeholder]="'ui.explainAnyDifference' | t"></textarea>
                 </div>
                 <div class="d-flex gap-2">
                   <button type="button" class="btn btn-light flex-fill" (click)="showCloseForm.set(false)">{{ 'ui.cancel' | t }}</button>
-                  <button type="submit" class="btn btn-danger flex-fill" [disabled]="saving()">
+                  <button type="submit" class="btn btn-danger flex-fill" [disabled]="saving() || (differs() && !closeForm.value.notes?.trim())">
                     {{ saving() ? ('ui.closing' | t) : ('ui.closeShift' | t) }}
                   </button>
                 </div>

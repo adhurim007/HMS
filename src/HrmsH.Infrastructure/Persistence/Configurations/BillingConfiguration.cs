@@ -78,6 +78,10 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(x => x.Reference).HasMaxLength(200);
         builder.HasIndex(x => x.FacilityId);
         builder.HasIndex(x => x.PaymentDate);
+        builder.Property(x => x.ReversalReason).HasMaxLength(300);
+        // A payment is reversed at most once, even when two people click at the same time.
+        builder.HasIndex(x => x.ReversesPaymentId).IsUnique().HasFilter("[ReversesPaymentId] IS NOT NULL");
+        builder.HasOne<Payment>().WithMany().HasForeignKey(x => x.ReversesPaymentId).OnDelete(DeleteBehavior.NoAction);
 
         builder.HasOne(x => x.Invoice)
             .WithMany(x => x.Payments)

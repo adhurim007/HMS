@@ -1,35 +1,37 @@
-import { FIELD_ERRORS } from '../../shared/forms/field-errors';
-import { PageHeaderComponent, StatCardComponent, StatusBadgeComponent } from '../../shared/ui';
-import { invoiceStatusKey, invoiceTone } from '../billing/billing.api';
+import { FIELD_ERRORS, localDay, notPastValidator } from '../../shared/forms/field-errors';
+import { DrawerComponent, FeedbackService, PageHeaderComponent, StatCardComponent, StatusBadgeComponent } from '../../shared/ui';
 import { tr } from '../../core/i18n/i18n.service';
+import { apiErrorMessage } from '../../core/utils/api-error';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import {
-  ReactiveFormsModule,
-  FormBuilder,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BillingService } from '../billing/billing.service';
+import { InvoicePaymentsComponent } from '../billing/payments/invoice-payments.component';
 import { PatientsService } from './patients.service';
 import { PatientDto } from './patients.api';
 import {
+  InstallmentItemDto,
   InstallmentPlanDto,
   InvoiceListDto,
-  InstallmentItemDto,
   PaymentHistoryRowDto,
+  invoiceStatusKey,
+  invoiceTone,
+  paymentMethodLabel,
 } from '../billing/billing.api';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-patient-billing-page',
-    imports: [CommonModule, RouterLink, ReactiveFormsModule, FIELD_ERRORS, TranslatePipe, PageHeaderComponent, StatCardComponent, StatusBadgeComponent],
+    imports: [CommonModule, RouterLink, FormsModule, ReactiveFormsModule, FIELD_ERRORS, TranslatePipe, DrawerComponent, InvoicePaymentsComponent, PageHeaderComponent, StatCardComponent, StatusBadgeComponent],
     templateUrl: './patient-billing.page.html',
     styleUrl: './patient-billing.page.scss'
 })
 export class PatientBillingPage implements OnInit {
   readonly invTone = invoiceTone;
   readonly invKey = invoiceStatusKey;
+  readonly methodLabel = paymentMethodLabel;
+  readonly today = localDay;
   patientId!: number;
   patient: PatientDto | null = null;
 
@@ -37,313 +39,179 @@ export class PatientBillingPage implements OnInit {
   totalInvoicesAmount = 0;
   totalPaidAmount = 0;
   outstandingAmount = 0;
-
   loading = false;
-  creatingPlanForInvoiceId: number | null = null;
+  saving = false;
+
   installmentPlans: InstallmentPlanDto[] = [];
   paymentHistoryRows: PaymentHistoryRowDto[] = [];
-  selectedInstallmentItem: {
-    planId: number;
-    planInvoiceId: number;
-    item: InstallmentItemDto;
-  } | null = null;
 
-  selectedInvoice: InvoiceListDto | null = null;
-  readonly paymentMethodOptions: string[] = ['Cash', 'Card', 'Bank Transfer', 'Insurance', 'POS'];
-  paymentForm = this.fb.group({
-    amount: [0, [Validators.required, Validators.min(0.01)]],
-    method: ['Cash'],
-    reference: [''],
-    paymentDate: [''],
-  });
-  submittingPayment = false;
-  paymentError: string | null = null;
-  installmentError: string | null = null;
+  /** Payment drawer: an invoice, or one installment of it. */
+  paying: { invoiceId: number; title: string; installment: { id: number; remaining: number } | null } | null = null;
 
-  installmentForm = this.fb.group({
+  /** Installment plan drawer. */
+  planFor: { invoice: InvoiceListDto; remaining: number } | null = null;
+  installmentForm = this.fb.nonNullable.group({
     installmentsCount: [3, [Validators.required, Validators.min(2), Validators.max(24)]],
-    firstDueDate: [''],
+    firstDueDate: ['', [Validators.required, notPastValidator]],
   });
-  installmentPaymentForm = this.fb.group({
-    amount: [0, [Validators.required, Validators.min(0.01)]],
-    method: ['Cash'],
-    reference: [''],
-    paymentDate: [''],
-  });
+
+  /** Plan being cancelled. */
+  cancelling: InstallmentPlanDto | null = null;
+  cancelReason = '';
 
   constructor(
     private readonly route: ActivatedRoute,
     private readonly billing: BillingService,
     private readonly patientsService: PatientsService,
     private readonly fb: FormBuilder,
+    private readonly feedback: FeedbackService,
   ) {}
 
   ngOnInit(): void {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    this.patientId = Number(idParam);
-    if (!this.patientId) {
-      return;
-    }
-    this.loadPatient();
+    this.patientId = Number(this.route.snapshot.paramMap.get('id'));
+    if (!this.patientId) return;
+    this.patientsService.getPatient(this.patientId).subscribe({ next: (p) => (this.patient = p) });
+    this.reload();
+  }
+
+  reload(): void {
     this.loadInvoices();
-    this.loadPaymentHistory();
-  }
-
-  loadPatient(): void {
-    this.patientsService.getPatient(this.patientId).subscribe({
-      next: (p) => (this.patient = p),
-    });
-  }
-
-  loadInvoices(): void {
-    this.loading = true;
-    this.billing
-      .getInvoices({
-        patientId: this.patientId,
-        status: null,
-        from: null,
-        to: null,
-        page: 1,
-        pageSize: 100,
-        sortBy: 'InvoiceDate',
-        sortDescending: true,
-      })
-      .subscribe({
-        next: (res) => {
-          this.loading = false;
-          this.invoices = res.items;
-          this.computeTotals();
-        },
-        error: () => {
-          this.loading = false;
-          this.invoices = [];
-          this.totalInvoicesAmount = 0;
-          this.totalPaidAmount = 0;
-          this.outstandingAmount = 0;
-        },
-      });
-  }
-
-  loadPaymentHistory(): void {
     this.billing.getPatientPaymentHistory(this.patientId).subscribe({
       next: (h) => {
         this.installmentPlans = h.installmentPlans ?? [];
         this.paymentHistoryRows = h.payments ?? [];
       },
-      error: () => {
-        this.installmentPlans = [];
-        this.paymentHistoryRows = [];
+    });
+  }
+
+  private loadInvoices(): void {
+    this.loading = true;
+    this.billing
+      .getInvoices({ patientId: this.patientId, status: null, from: null, to: null, page: 1, pageSize: 100, sortBy: 'InvoiceDate', sortDescending: true })
+      .subscribe({
+        next: (res) => {
+          this.loading = false;
+          this.invoices = res.items;
+          this.totalInvoicesAmount = res.items.reduce((s, i) => s + i.totalAmount, 0);
+          this.totalPaidAmount = res.items.reduce((s, i) => s + i.paidAmount, 0);
+          this.outstandingAmount = this.totalInvoicesAmount - this.totalPaidAmount;
+        },
+        error: () => (this.loading = false),
+      });
+  }
+
+  getOutstanding(inv: InvoiceListDto): number {
+    return Math.max(0, inv.totalAmount - inv.paidAmount);
+  }
+
+  invoiceNumber(id: number): string {
+    return this.invoices.find((i) => i.id === id)?.invoiceNumber ?? '#' + id;
+  }
+
+  isPlan(plan: InstallmentPlanDto, name: 'Active' | 'Completed' | 'Cancelled'): boolean {
+    return plan.status === name || plan.status === { Active: 1, Completed: 2, Cancelled: 3 }[name];
+  }
+
+  hasActivePlan(invoiceId: number): boolean {
+    return this.installmentPlans.some((p) => p.invoiceId === invoiceId && this.isPlan(p, 'Active'));
+  }
+
+  planPaid(plan: InstallmentPlanDto): number {
+    return plan.items.reduce((s, i) => s + i.paidAmount, 0);
+  }
+
+  isOverdue(plan: InstallmentPlanDto, item: InstallmentItemDto): boolean {
+    return this.isPlan(plan, 'Active') && item.remainingAmount > 0 && item.dueDate.slice(0, 10) < localDay();
+  }
+
+  // ── payments ──
+
+  openPayment(inv: InvoiceListDto): void {
+    this.paying = { invoiceId: inv.id, title: inv.invoiceNumber, installment: null };
+  }
+
+  openInstallmentPayment(plan: InstallmentPlanDto, item: InstallmentItemDto): void {
+    this.paying = { invoiceId: plan.invoiceId, title: this.invoiceNumber(plan.invoiceId), installment: { id: item.id, remaining: item.remainingAmount } };
+  }
+
+  onPaid(): void {
+    // A paid installment is done; further payments go through its row or the invoice.
+    if (this.paying?.installment) this.paying = null;
+    this.reload();
+  }
+
+  // ── installment plans ──
+
+  openInstallmentPlan(inv: InvoiceListDto): void {
+    // The server knows what the patient owes without the insurer's share.
+    this.billing.getInvoicePayments(inv.id).subscribe({
+      next: (d) => {
+        if (d.blockedReason) {
+          this.feedback.warning(d.blockedReason);
+          return;
+        }
+        this.installmentForm.reset({ installmentsCount: 3, firstDueDate: localDay() });
+        this.planFor = { invoice: inv, remaining: d.outstanding };
+      },
+      error: (e) => this.feedback.error(apiErrorMessage(e)),
+    });
+  }
+
+  /** The installments as they will be made: equal amounts, one a month; the last one takes the rounding. */
+  planPreview(): { dueDate: string; amount: number }[] {
+    const { installmentsCount, firstDueDate } = this.installmentForm.getRawValue();
+    const count = Number(installmentsCount);
+    if (!this.planFor || this.installmentForm.invalid || !Number.isInteger(count)) return [];
+    const cents = Math.round(this.planFor.remaining * 100);
+    const base = Math.floor(cents / count);
+    const [y, m, d] = firstDueDate.split('-').map(Number);
+    return Array.from({ length: count }, (_, i) => {
+      const lastDay = new Date(y, m + i, 0).getDate();   // month is 1-based, so this is the last day of the i-th month
+      const due = new Date(y, m - 1 + i, Math.min(d, lastDay));
+      return { dueDate: localDay(due), amount: (i === count - 1 ? cents - base * (count - 1) : base) / 100 };
+    });
+  }
+
+  submitInstallmentPlan(): void {
+    const items = this.planPreview();
+    if (!this.planFor || this.saving || !items.length) {
+      this.installmentForm.markAllAsTouched();
+      return;
+    }
+    this.saving = true;
+    this.billing.createInstallmentPlan({ invoiceId: this.planFor.invoice.id, startDate: localDay(), items }).subscribe({
+      next: () => {
+        this.saving = false;
+        this.planFor = null;
+        this.feedback.success(tr('pmt.planCreated'));
+        this.reload();
+      },
+      error: (e) => {
+        this.saving = false;
+        this.feedback.error(apiErrorMessage(e));
       },
     });
   }
 
-  computeTotals(): void {
-    let total = 0;
-    let paid = 0;
-    for (const inv of this.invoices) {
-      total += inv.totalAmount;
-      paid += inv.paidAmount;
-    }
-    this.totalInvoicesAmount = total;
-    this.totalPaidAmount = paid;
-    this.outstandingAmount = total - paid;
+  startCancelPlan(plan: InstallmentPlanDto): void {
+    this.cancelReason = '';
+    this.cancelling = plan;
   }
 
-  getOutstanding(inv: InvoiceListDto): number {
-    return inv.totalAmount - inv.paidAmount;
-  }
-
-  openPayment(inv: InvoiceListDto): void {
-    const outstanding = this.getOutstanding(inv);
-    this.selectedInvoice = inv;
-    this.paymentError = null;
-    const today = new Date().toISOString().substring(0, 10);
-    this.paymentForm.reset({
-      amount:
-        outstanding > 0
-          ? outstanding
-          : inv.totalAmount,
-      method: this.paymentMethodOptions[0],
-      reference: '',
-      paymentDate: today,
+  cancelPlan(): void {
+    if (!this.cancelling || this.saving || !this.cancelReason.trim()) return;
+    this.saving = true;
+    this.billing.cancelInstallmentPlan(this.cancelling.id, this.cancelReason.trim()).subscribe({
+      next: () => {
+        this.saving = false;
+        this.cancelling = null;
+        this.feedback.success(tr('pmt.planCancelled'));
+        this.reload();
+      },
+      error: (e) => {
+        this.saving = false;
+        this.feedback.error(apiErrorMessage(e));
+      },
     });
-  }
-
-  cancelPayment(): void {
-    this.selectedInvoice = null;
-    this.paymentError = null;
-    this.submittingPayment = false;
-  }
-
-  openInstallmentPlan(inv: InvoiceListDto): void {
-    this.creatingPlanForInvoiceId = inv.id;
-    this.installmentError = null;
-    const today = new Date().toISOString().substring(0, 10);
-    this.installmentForm.reset({
-      installmentsCount: 3,
-      firstDueDate: today,
-    });
-  }
-
-  cancelInstallmentPlan(): void {
-    this.creatingPlanForInvoiceId = null;
-    this.installmentError = null;
-  }
-
-  openInstallmentPayment(plan: InstallmentPlanDto, item: InstallmentItemDto): void {
-    if (item.remainingAmount <= 0) return;
-    this.selectedInstallmentItem = { planId: plan.id, planInvoiceId: plan.invoiceId, item };
-    this.paymentError = null;
-    this.installmentError = null;
-    const today = new Date().toISOString().substring(0, 10);
-    this.installmentPaymentForm.reset({
-      amount: item.remainingAmount,
-      method: this.paymentMethodOptions[0],
-      reference: '',
-      paymentDate: today,
-    });
-  }
-
-  cancelInstallmentPayment(): void {
-    this.selectedInstallmentItem = null;
-  }
-
-  submitInstallmentPayment(): void {
-    if (!this.selectedInstallmentItem) return;
-    if (this.installmentPaymentForm.invalid) {
-      this.installmentPaymentForm.markAllAsTouched();
-      return;
-    }
-    const v = this.installmentPaymentForm.value;
-    this.submittingPayment = true;
-    this.installmentError = null;
-    this.billing
-      .addInstallmentPayment({
-        installmentItemId: this.selectedInstallmentItem.item.id,
-        amount: Number(v.amount),
-        method: v.method || null,
-        reference: v.reference || null,
-        paymentDate: (v.paymentDate as string) || null,
-      })
-      .subscribe({
-        next: () => {
-          this.submittingPayment = false;
-          this.selectedInstallmentItem = null;
-          this.loadInvoices();
-          this.loadPaymentHistory();
-        },
-        error: (err) => {
-          this.submittingPayment = false;
-          const body = err?.error;
-          this.installmentError = body?.message || err?.message || 'Failed to record installment payment.';
-        },
-      });
-  }
-
-  isInstallmentOverdue(item: InstallmentItemDto): boolean {
-    if (item.remainingAmount <= 0) return false;
-    const due = new Date(item.dueDate);
-    const today = new Date();
-    const dueDate = new Date(due.getFullYear(), due.getMonth(), due.getDate());
-    const nowDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    return dueDate < nowDate;
-  }
-
-  getOverdueInstallmentsCount(plan: InstallmentPlanDto): number {
-    return (plan.items ?? []).filter((i) => this.isInstallmentOverdue(i)).length;
-  }
-
-  submitInstallmentPlan(): void {
-    if (!this.creatingPlanForInvoiceId) return;
-    if (this.installmentForm.invalid) {
-      this.installmentForm.markAllAsTouched();
-      return;
-    }
-    const inv = this.invoices.find((x) => x.id === this.creatingPlanForInvoiceId);
-    if (!inv) return;
-    const remaining = this.getOutstanding(inv);
-    if (remaining <= 0) {
-      this.installmentError = tr('ui.invoiceIsAlreadyPaid');
-      return;
-    }
-
-    const count = Number(this.installmentForm.value.installmentsCount || 0);
-    const firstDueDate = (this.installmentForm.value.firstDueDate as string) || new Date().toISOString().substring(0, 10);
-    const firstDate = new Date(firstDueDate);
-
-    const base = Math.floor((remaining / count) * 100) / 100;
-    const items: { dueDate: string; amount: number }[] = [];
-    let sum = 0;
-    for (let i = 0; i < count; i++) {
-      const d = new Date(firstDate.getFullYear(), firstDate.getMonth() + i, firstDate.getDate());
-      const amount = i === count - 1 ? Number((remaining - sum).toFixed(2)) : base;
-      sum += amount;
-      items.push({
-        dueDate: d.toISOString(),
-        amount,
-      });
-    }
-
-    this.installmentError = null;
-    this.billing
-      .createInstallmentPlan({
-        invoiceId: inv.id,
-        startDate: new Date().toISOString(),
-        items,
-      })
-      .subscribe({
-        next: () => {
-          this.creatingPlanForInvoiceId = null;
-          this.loadInvoices();
-          this.loadPaymentHistory();
-        },
-        error: (err) => {
-          const body = err?.error;
-          this.installmentError = body?.message || err?.message || 'Failed to create installment plan.';
-        },
-      });
-  }
-
-  submitPayment(): void {
-    if (!this.selectedInvoice) return;
-    if (this.paymentForm.invalid) {
-      this.paymentForm.markAllAsTouched();
-      return;
-    }
-    this.submittingPayment = true;
-    this.paymentError = null;
-    const v = this.paymentForm.value;
-    this.billing
-      .addPayment({
-        invoiceId: this.selectedInvoice.id,
-        amount: Number(v.amount),
-        method: v.method || null,
-        reference: v.reference || null,
-        paymentDate: (v.paymentDate as string) || null,
-      })
-      .subscribe({
-        next: () => {
-          this.submittingPayment = false;
-          this.selectedInvoice = null;
-          this.loadInvoices();
-          this.loadPaymentHistory();
-        },
-        error: (err) => {
-          this.submittingPayment = false;
-          const body = err.error;
-          if (body?.message) {
-            this.paymentError = body.message;
-          } else if (body?.errors && typeof body.errors === 'object') {
-            const msgs = Object.values(body.errors).flat();
-            this.paymentError = Array.isArray(msgs)
-              ? msgs.join(' ')
-              : String(body.errors);
-          } else {
-            this.paymentError =
-              err.message || 'Failed to record payment.';
-          }
-        },
-      });
   }
 }
-

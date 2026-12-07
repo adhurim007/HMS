@@ -1,96 +1,66 @@
-using HrmsH.Application.Billing.CashRegister;
 using HrmsH.Application.Abstractions;
 using HrmsH.Application.Billing.Invoices.Dtos;
+using HrmsH.Application.Billing.Payments;
 using HrmsH.Application.Common.Exceptions;
 using HrmsH.Application.Common.Interfaces;
+using HrmsH.Application.Insurance;
 using HrmsH.Domain.Billing;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace HrmsH.Application.Billing.Installments.Commands;
 
-public sealed class AddInstallmentPaymentCommandHandler : IRequestHandler<AddInstallmentPaymentCommand, PaymentDto>
+public sealed class AddInstallmentPaymentCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext, ICurrentUserService currentUser, IDateTime clock)
+    : IRequestHandler<AddInstallmentPaymentCommand, PaymentDto>
 {
-    private readonly IHrmsDbContext _db;
-    private readonly IFacilityContextService _facilityContext;
-    private readonly ICurrentUserService _currentUser;
-
-    public AddInstallmentPaymentCommandHandler(IHrmsDbContext db, IFacilityContextService facilityContext, ICurrentUserService currentUser)
-    {
-        _db = db;
-        _facilityContext = facilityContext;
-        _currentUser = currentUser;
-    }
-
     public async Task<PaymentDto> Handle(AddInstallmentPaymentCommand request, CancellationToken cancellationToken)
     {
-        var item = await _db.InstallmentItems
-            .Include(x => x.InstallmentPlan)
-            .FirstOrDefaultAsync(x => x.Id == request.InstallmentItemId, cancellationToken);
-        if (item is null)
+        var plan = await db.InstallmentPlans.Include(x => x.Items)
+            .FirstOrDefaultAsync(x => x.Items.Any(i => i.Id == request.InstallmentItemId), cancellationToken);
+        var item = plan?.Items.FirstOrDefault(i => i.Id == request.InstallmentItemId);
+        if (plan is null || item is null)
             throw new NotFoundException("Installment item not found.");
-
-        if (item.Status == InstallmentItemStatus.Paid)
+        if (plan.Status == InstallmentPlanStatus.Cancelled)
+            throw new InvalidOperationException("The installment plan is cancelled; record the payment on the invoice.");
+        if (item.PaidAmount >= item.Amount)
             throw new InvalidOperationException("Installment item is already fully paid.");
 
-        var invoice = await _db.Invoices.FirstOrDefaultAsync(x => x.Id == item.InstallmentPlan.InvoiceId, cancellationToken);
-        if (invoice is null)
-            throw new NotFoundException("Invoice not found.");
-        if (invoice.Status == InvoiceStatus.Cancelled)
-            throw new InvalidOperationException("Cannot add payment to a cancelled invoice.");
+        var invoice = await db.Invoices.FirstOrDefaultAsync(x => x.Id == plan.InvoiceId, cancellationToken)
+                      ?? throw new NotFoundException("Invoice not found.");
+        if (PaymentRules.CannotPay(invoice) is { } why)
+            throw new InvalidOperationException(why);
 
-        var remainingInstallment = item.Amount - item.PaidAmount;
-        if (request.Amount > remainingInstallment)
+        if (request.Amount > item.Amount - item.PaidAmount)
             throw new InvalidOperationException("Payment amount cannot exceed installment remaining amount.");
+        var outstanding = await PaymentRules.OutstandingAsync(db, invoice, cancellationToken);
+        if (request.Amount > outstanding)
+            throw new InvalidOperationException($"Payment amount cannot exceed the patient's remaining amount ({outstanding:0.00}).");
 
-        var patientPaid = await HrmsH.Application.Insurance.InsuranceMath.PatientPaidAsync(_db, invoice.Id, cancellationToken);
-        var remainingInvoice = Math.Min(invoice.TotalAmount - invoice.PaidAmount, invoice.PatientAmount - patientPaid);
-        if (request.Amount > remainingInvoice)
-            throw new InvalidOperationException($"Payment amount cannot exceed the patient's remaining amount ({Math.Max(0, remainingInvoice):0.00}).");
+        var method = PaymentRules.Method(request.Method);
+        var paymentDate = PaymentRules.ResolveDate(request.PaymentDate, invoice, clock);
+        var facilityId = request.FacilityId ?? facilityContext.ActiveFacilityId ?? invoice.FacilityId ?? item.FacilityId;
+        await PaymentRules.EnsureOpenDayAsync(db, paymentDate, facilityId, clock, cancellationToken);
 
-        var paymentDate = request.PaymentDate ?? DateTime.UtcNow;
         var payment = new Payment
         {
-            FacilityId = request.FacilityId ?? _facilityContext.ActiveFacilityId ?? invoice.FacilityId ?? item.FacilityId,
+            FacilityId = facilityId,
             InvoiceId = invoice.Id,
             InstallmentItemId = item.Id,
             PaymentDate = paymentDate,
             Amount = request.Amount,
-            Method = request.Method,
-            Reference = request.Reference,
-            CashRegisterSessionId = await CashRegisterCalculator.FindOpenSessionIdAsync(_db, _currentUser.UserId, cancellationToken)
+            Method = method,
+            Reference = string.IsNullOrWhiteSpace(request.Reference) ? null : request.Reference.Trim(),
+            CashRegisterSessionId = await PaymentRules.SessionForAsync(db, currentUser.UserId, method, cancellationToken)
         };
-        _db.Payments.Add(payment);
+        db.Payments.Add(payment);
 
         item.PaidAmount += request.Amount;
-        item.Status = item.PaidAmount >= item.Amount
-            ? InstallmentItemStatus.Paid
-            : InstallmentItemStatus.PartiallyPaid;
-
+        InstallmentAllocation.Refresh(plan);
         invoice.PaidAmount += request.Amount;
-        invoice.Status = invoice.PaidAmount >= invoice.TotalAmount
-            ? InvoiceStatus.Paid
-            : InvoiceStatus.PartiallyPaid;
+        InsuranceMath.RefreshStatus(invoice);
 
-        var allPlanItems = await _db.InstallmentItems
-            .Where(x => x.InstallmentPlanId == item.InstallmentPlanId)
-            .ToListAsync(cancellationToken);
-        item.InstallmentPlan.Status = allPlanItems.All(x => x.Id == item.Id ? item.Status == InstallmentItemStatus.Paid : x.Status == InstallmentItemStatus.Paid)
-            ? InstallmentPlanStatus.Completed
-            : InstallmentPlanStatus.Active;
-
-        await _db.SaveChangesAsync(cancellationToken);
-
-        return new PaymentDto
-        {
-            Id = payment.Id,
-            FacilityId = payment.FacilityId,
-            InvoiceId = payment.InvoiceId,
-            InstallmentItemId = payment.InstallmentItemId,
-            PaymentDate = payment.PaymentDate,
-            Amount = payment.Amount,
-            Method = payment.Method,
-            Reference = payment.Reference,
-        };
+        await db.SaveChangesAsync(cancellationToken);
+        await PaymentRules.SyncLaboratoryAsync(db, invoice.Id, method, clock, cancellationToken);
+        return payment.ToDto();
     }
 }

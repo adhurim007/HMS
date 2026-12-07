@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { PAYMENT_METHODS, paymentMethodLabel } from '../billing.api';
 import { CreditNotesService, InvoiceCreditInfo } from './credit-notes.api';
 import { DrawerComponent, FeedbackService } from '../../../shared/ui';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -52,7 +53,7 @@ interface LineChoice {
                 <div><strong>{{ n.number }}</strong> · {{ n.issuedAt | date: 'dd.MM.yyyy HH:mm' }} · {{ n.issuedByName }}</div>
                 <div class="text-muted">{{ n.reason }}</div>
                 @if (n.refundAmount > 0) {
-                  <div class="text-danger">{{ 'cn.refunded' | t }}: {{ n.refundAmount | number: '1.2-2' }} ({{ n.refundMethod }})</div>
+                  <div class="text-danger">{{ 'cn.refunded' | t }}: {{ n.refundAmount | number: '1.2-2' }} ({{ label(n.refundMethod) }})</div>
                 }
               </div>
               <span class="fw-semibold text-danger">−{{ n.amount | number: '1.2-2' }}</span>
@@ -105,7 +106,7 @@ interface LineChoice {
             <div class="mt-2">
               <label class="form-label small" for="cn-method">{{ 'cn.refundMethod' | t }}</label>
               <select id="cn-method" class="form-select form-select-sm" [(ngModel)]="refundMethod">
-                @for (m of methods; track m) { <option [ngValue]="m">{{ m }}</option> }
+                @for (m of methods; track m) { <option [ngValue]="m">{{ label(m) }}</option> }
               </select>
             </div>
           }
@@ -135,7 +136,8 @@ export class InvoiceCreditNotesComponent implements OnChanges {
   @Output() readonly changed = new EventEmitter<void>();
 
   readonly canIssue = ['SuperAdmin', 'HospitalAdmin', 'Finance', 'Manager'].some((r) => inject(AuthService).hasRole(r));
-  readonly methods = ['Cash', 'Card', 'Bank Transfer', 'POS'];
+  readonly methods = PAYMENT_METHODS;
+  readonly label = paymentMethodLabel;
   readonly info = signal<InvoiceCreditInfo | null>(null);
   readonly editing = signal(false);
   readonly full = signal(true);
@@ -207,7 +209,7 @@ export class InvoiceCreditNotesComponent implements OnChanges {
     if (!i) return;
     const ok = await this.feedback.confirm({
       title: `${this.i18n.t('cn.confirmTitle')} −${this.total().toFixed(2)}?`,
-      message: this.refund() > 0 ? `${this.i18n.t('cn.confirmRefund')} ${this.refund().toFixed(2)} (${this.refundMethod}).` : this.i18n.t('cn.confirmText'),
+      message: this.refund() > 0 ? `${this.i18n.t('cn.confirmRefund')} ${this.refund().toFixed(2)} (${this.label(this.refundMethod)}).` : this.i18n.t('cn.confirmText'),
       danger: true,
       confirmText: this.i18n.t('cn.issue'),
     });

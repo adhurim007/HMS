@@ -427,6 +427,9 @@ public sealed class ApplyInsuranceCommandHandler : IRequestHandler<ApplyInsuranc
         if (claim is not null && claim.Status != ClaimStatus.Draft)
             throw new InvalidOperationException($"Claim {claim.ClaimNumber} has already been submitted; coverage can no longer be changed.");
 
+        if (await _db.InstallmentPlans.AnyAsync(p => p.InvoiceId == invoice.Id && p.Status == InstallmentPlanStatus.Active, ct))
+            throw new InvalidOperationException("The invoice has an active installment plan; cancel the plan before changing the insurance.");
+
         var patientPaid = await InsuranceMath.PatientPaidAsync(_db, invoice.Id, ct);
 
         if (r.PatientInsuranceId is null)
@@ -456,7 +459,8 @@ public sealed class ApplyInsuranceCommandHandler : IRequestHandler<ApplyInsuranc
                             c.Invoice.InvoiceDate >= yearStart && c.Invoice.InvoiceDate < yearStart.AddYears(1))
                 .SumAsync(c => (decimal?)(c.ApprovedAmount ?? c.ClaimedAmount), ct) ?? 0m;
 
-            var share = InsuranceMath.InsurerShare(invoice.Items, policy.InsurancePlan, usedThisYear);
+            // Discounts and credit notes may have brought the invoice below its lines: the insurer never pays more than the invoice.
+            var share = Math.Min(InsuranceMath.InsurerShare(invoice.Items, policy.InsurancePlan, usedThisYear), invoice.TotalAmount);
             if (invoice.TotalAmount - share < patientPaid)
                 throw new InvalidOperationException("The patient has already paid more than their share; refund the difference before applying insurance.");
 
@@ -652,6 +656,7 @@ public sealed class RecordClaimPaymentCommandHandler : IRequestHandler<RecordCla
             throw new InvalidOperationException($"The insurer owes {outstanding:0.00} on this claim.");
 
         var now = _clock.UtcNow;
+        await HrmsH.Application.Billing.Payments.PaymentRules.EnsureOpenDayAsync(_db, r.PaymentDate ?? now, claim.Invoice.FacilityId, _clock, ct);
         InsuranceMath.ApplyClaimPayment(_db, claim, r.Amount, r.Reference, r.PaymentDate ?? now, now);
 
         await _db.SaveChangesAsync(ct);
@@ -732,6 +737,8 @@ public sealed class RecordRemittanceCommandHandler : IRequestHandler<RecordRemit
         }
 
         var now = _clock.UtcNow;
+        foreach (var facilityId in plan.Select(p => p.Claim.Invoice.FacilityId).Distinct().ToList())
+            await HrmsH.Application.Billing.Payments.PaymentRules.EnsureOpenDayAsync(_db, r.PaymentDate ?? now, facilityId, _clock, ct);
         foreach (var (claim, amount) in plan)
             InsuranceMath.ApplyClaimPayment(_db, claim, amount, r.Reference, r.PaymentDate ?? now, now);
         await _db.SaveChangesAsync(ct);

@@ -9,6 +9,7 @@ public sealed class CreateInstallmentPlanCommandValidator : AbstractValidator<Cr
     {
         RuleFor(x => x.InvoiceId).GreaterThan(0);
         RuleFor(x => x.Items).NotEmpty();
+        RuleFor(x => x.Items).Must(i => i is null || i.Count <= 60).WithMessage("A plan can have at most 60 installments.");
         RuleForEach(x => x.Items).ChildRules(item =>
         {
             item.RuleFor(x => x.Amount).GreaterThan(0).ValidMoney();

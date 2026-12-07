@@ -96,8 +96,9 @@ public sealed class InsuranceTests
         Assert.Equal(ClaimStatus.Draft, claim.Status);
         Assert.StartsWith("CLM-", claim.ClaimNumber);
 
+        await t.OpenShiftAsync();
         // The patient can only pay their share.
-        var pay = new AddPaymentCommandHandler(t.Db, t.Facility, t.User);
+        var pay = new AddPaymentCommandHandler(t.Db, t.Facility, t.User, t.Clock);
         await Assert.ThrowsAsync<InvalidOperationException>(() => pay.Handle(new AddPaymentCommand(null, s.Invoice.Id, 100m, "Cash", null, null), default));
         await pay.Handle(new AddPaymentCommand(null, s.Invoice.Id, 75m, "Cash", null, null), default);
 

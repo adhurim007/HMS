@@ -387,13 +387,32 @@ public sealed class MarkLaboratoryOrderPaidCommandHandler : IRequestHandler<Mark
 {
     private readonly IHrmsDbContext _db;
     private readonly IDateTime _clock;
-    public MarkLaboratoryOrderPaidCommandHandler(IHrmsDbContext db, IDateTime clock) { _db = db; _clock = clock; }
+    private readonly IMediator _mediator;
+    public MarkLaboratoryOrderPaidCommandHandler(IHrmsDbContext db, IDateTime clock, IMediator mediator) { _db = db; _clock = clock; _mediator = mediator; }
 
     public async Task<Unit> Handle(MarkLaboratoryOrderPaidCommand r, CancellationToken ct)
     {
         var order = await Lab.RequireHeaderAsync(_db, r.OrderId, ct);
         if (Lab.IsClosed(order.Status)) throw new InvalidOperationException("Cannot mark payment on this order status.");
         if (order.IsPaid) throw new InvalidOperationException("This order is already marked as paid.");
+
+        // The money goes through billing like any other payment: an invoice for the tests, paid into the cashier's shift.
+        var items = await _db.LaboratoryOrderItems.Include(i => i.DiagnosticTest).Where(i => i.LaboratoryOrderId == order.Id && i.Price > 0).ToListAsync(ct);
+        var billedIds = items.Where(i => i.IsBilled).Select(i => i.Id).ToList();
+        var invoiceIds = await _db.InvoiceItems.Where(x => x.LaboratoryOrderItemId != null && billedIds.Contains(x.LaboratoryOrderItemId.Value))
+            .Select(x => x.InvoiceId).Distinct().ToListAsync(ct);
+        var billed = await _db.Invoices.Where(i => invoiceIds.Contains(i.Id) && i.Status != HrmsH.Domain.Billing.InvoiceStatus.Cancelled).ToListAsync(ct);
+        foreach (var existing in billed)
+            if (await HrmsH.Application.Billing.Payments.PaymentRules.OutstandingAsync(_db, existing, ct) > 0)
+                throw new InvalidOperationException($"The tests are on invoice {existing.InvoiceNumber}; record the payment there.");
+
+        var unbilled = items.Where(i => !i.IsBilled).ToList();
+        if (unbilled.Count > 0)
+        {
+            var invoice = await _mediator.Send(new HrmsH.Application.Billing.Invoices.Commands.CreateInvoiceCommand(order.FacilityId, order.PatientId, null,
+                unbilled.Select(i => new HrmsH.Application.Billing.Invoices.Commands.InvoiceLineInput(null, i.Id, null, null, i.DiagnosticTest.Name, i.Price, 1)).ToList()), ct);
+            await _mediator.Send(new HrmsH.Application.Billing.Payments.Commands.AddPaymentCommand(order.FacilityId, invoice.Id, invoice.TotalAmount, r.PaymentMethod, null, null), ct);
+        }
 
         order.IsPaid = true;
         order.PaidAt = _clock.UtcNow;

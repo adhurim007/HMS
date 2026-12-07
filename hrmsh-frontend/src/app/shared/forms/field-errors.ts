@@ -119,7 +119,7 @@ export const notPastValidator: ValidatorFn = (c) =>
 export const notBlankValidator: ValidatorFn = (c) =>
   typeof c.value === 'string' && c.value && !c.value.trim() ? { required: true } : null;
 
-function localDay(): string {
-  const d = new Date();
+/** A calendar day (today by default) as yyyy-mm-dd in the user's time zone. */
+export function localDay(d = new Date()): string {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }

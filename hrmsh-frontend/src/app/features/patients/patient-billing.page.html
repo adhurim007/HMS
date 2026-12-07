@@ -8,358 +8,150 @@
   <div class="col-md-4"><hms-stat-card icon="ri-wallet-3-line" [label]="'ui.outstandingBalance' | t" [value]="(outstandingAmount | number: '1.2-2') + ' €'" [chip]="outstandingAmount > 0 ? ('inv.status.Unpaid' | t) : null" chipTone="danger" /></div>
 </div>
 
-<div class="card mb-3">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <h5 class="card-title mb-0">{{ 'ui.invoices' | t }}</h5>
-  </div>
-  <div class="card-body">
-    <div class="table-responsive">
-      <table class="table align-middle table-hover mb-0">
-        <thead class="table-light">
+<div class="card hms-list-card mb-3">
+  <div class="card-header"><h5 class="card-title mb-0">{{ 'ui.invoices' | t }}</h5></div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>{{ 'ui.invoice' | t }}</th>
+          <th>{{ 'ui.date' | t }}</th>
+          <th class="text-end">{{ 'ui.total' | t }}</th>
+          <th class="text-end">{{ 'ui.paid' | t }}</th>
+          <th class="text-end">{{ 'ui.remaining' | t }}</th>
+          <th>{{ 'ui.status' | t }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (inv of invoices; track inv.id) {
           <tr>
-            <th>{{ 'ui.invoice2' | t }}</th>
-            <th>{{ 'ui.date' | t }}</th>
-            <th class="text-end">{{ 'ui.total' | t }}</th>
-            <th class="text-end">{{ 'ui.paid' | t }}</th>
-            <th>{{ 'ui.status' | t }}</th>
-            <th class="text-end">{{ 'ui.actions' | t }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngIf="loading">
-            <td colspan="6" class="text-center py-4">
-              <div class="spinner-border text-primary"></div>
-            </td>
-          </tr>
-          <tr *ngIf="!loading && invoices.length === 0">
-            <td colspan="6" class="text-center text-muted py-4">
-              {{ 'ui.noInvoicesFoundForThisPatient' | t }}
-            </td>
-          </tr>
-          <tr *ngFor="let inv of invoices">
-            <td>{{ inv.invoiceNumber }}</td>
+            <td class="fw-semibold">{{ inv.invoiceNumber }}</td>
             <td>{{ inv.invoiceDate | date: 'dd.MM.yyyy' }}</td>
-            <td class="text-end">
-              {{ inv.totalAmount | number: '1.2-2' }}
-            </td>
-            <td class="text-end">
-              {{ inv.paidAmount | number: '1.2-2' }}
-            </td>
-            <td>
-              <hms-status-badge [tone]="invTone(inv.status)" dot>{{ invKey(inv.status) | t }}</hms-status-badge>
-            </td>
-            <td class="text-end">
-              <button
-                type="button"
-                class="btn btn-sm btn-soft-warning me-1"
-                (click)="openInstallmentPlan(inv)"
-                [disabled]="getOutstanding(inv) <= 0"
-              >
-                <i class="ri-calendar-check-line me-1"></i>
-                {{ 'ui.installments' | t }}
-              </button>
-              <button
-                type="button"
-                class="btn btn-sm btn-soft-primary"
-                (click)="openPayment(inv)"
-                [disabled]="getOutstanding(inv) <= 0"
-              >
-                <i class="ri-bank-card-line me-1"></i>
-                {{ 'ui.addPayment' | t }}
-              </button>
+            <td class="text-end hms-num">{{ inv.totalAmount | number: '1.2-2' }} €</td>
+            <td class="text-end hms-num">{{ inv.paidAmount | number: '1.2-2' }} €</td>
+            <td class="text-end hms-num fw-semibold" [class.text-danger]="getOutstanding(inv) > 0">{{ getOutstanding(inv) | number: '1.2-2' }} €</td>
+            <td><hms-status-badge [tone]="invTone(inv.status)" dot>{{ invKey(inv.status) | t }}</hms-status-badge></td>
+            <td class="text-end text-nowrap">
+              @if (getOutstanding(inv) > 0) {
+                @if (!hasActivePlan(inv.id)) {
+                  <button type="button" class="btn btn-sm btn-light me-1" (click)="openInstallmentPlan(inv)"><i class="ri-calendar-check-line me-1"></i>{{ 'ui.installments' | t }}</button>
+                }
+                <button type="button" class="btn btn-sm btn-primary" (click)="openPayment(inv)"><i class="ri-bank-card-line me-1"></i>{{ 'ui.addPayment' | t }}</button>
+              } @else {
+                <button type="button" class="btn btn-sm btn-light" (click)="openPayment(inv)">{{ 'pmt.title' | t }}</button>
+              }
             </td>
           </tr>
-        </tbody>
-      </table>
-    </div>
+        } @empty {
+          <tr><td colspan="7" class="text-center text-muted py-4">{{ (loading ? 'ui.loading' : 'ui.noInvoicesFoundForThisPatient') | t }}</td></tr>
+        }
+      </tbody>
+    </table>
   </div>
 </div>
 
-<div class="card mb-3" *ngIf="creatingPlanForInvoiceId">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <h5 class="card-title mb-0">{{ 'ui.createInstallmentPlan' | t }}</h5>
-    <button
-      type="button"
-      class="btn btn-soft-secondary btn-sm"
-      (click)="cancelInstallmentPlan()"
-    >
-      {{ 'ui.close' | t }}
-    </button>
-  </div>
-  <form [formGroup]="installmentForm" (ngSubmit)="submitInstallmentPlan()">
-    <div class="card-body">
-      <div class="alert alert-danger py-2" *ngIf="installmentError">{{ installmentError }}</div>
-      <div class="row g-3">
-        <div class="col-md-4">
-          <label class="form-label">{{ 'ui.numberOfInstallments' | t }}</label>
-          <input type="number" class="form-control" formControlName="installmentsCount" min="2" max="24" />
-        </div>
-        <div class="col-md-4">
-          <label class="form-label">{{ 'ui.firstDueDate' | t }}</label>
-          <input type="date" class="form-control" formControlName="firstDueDate" />
-        </div>
+@for (p of installmentPlans; track p.id) {
+  <div class="card hms-list-card mb-3">
+    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+      <h5 class="card-title mb-0 flex-grow-1">{{ 'pmt.plan' | t }} · {{ invoiceNumber(p.invoiceId) }}</h5>
+      <span class="hms-sub">{{ planPaid(p) | number: '1.2-2' }} / {{ p.totalAmount | number: '1.2-2' }} €</span>
+      <hms-status-badge [tone]="isPlan(p, 'Active') ? 'primary' : isPlan(p, 'Completed') ? 'success' : 'neutral'" dot>{{ ('plan.status.' + p.status) | t }}</hms-status-badge>
+      @if (isPlan(p, 'Active')) {
+        <button type="button" class="btn btn-sm btn-soft-danger" (click)="startCancelPlan(p)">{{ 'pmt.cancelPlan' | t }}</button>
+      }
+    </div>
+    @if (!isPlan(p, 'Cancelled')) {
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>{{ 'ui.dueDate' | t }}</th><th class="text-end">{{ 'ui.amount' | t }}</th><th class="text-end">{{ 'ui.paid' | t }}</th><th class="text-end">{{ 'ui.remaining' | t }}</th><th>{{ 'ui.status' | t }}</th><th></th></tr></thead>
+          <tbody>
+            @for (i of p.items; track i.id) {
+              <tr>
+                <td>{{ i.dueDate | date: 'dd.MM.yyyy' }}</td>
+                <td class="text-end hms-num">{{ i.amount | number: '1.2-2' }} €</td>
+                <td class="text-end hms-num">{{ i.paidAmount | number: '1.2-2' }} €</td>
+                <td class="text-end hms-num">{{ i.remainingAmount | number: '1.2-2' }} €</td>
+                <td>
+                  @if (isOverdue(p, i)) { <hms-status-badge tone="danger" dot>{{ 'ui.overdue' | t }}</hms-status-badge> }
+                  @else { <hms-status-badge [tone]="i.remainingAmount <= 0 ? 'success' : i.paidAmount > 0 ? 'warning' : 'neutral'" dot>{{ ('plan.item.' + i.status) | t }}</hms-status-badge> }
+                </td>
+                <td class="text-end">
+                  @if (isPlan(p, 'Active') && i.remainingAmount > 0) {
+                    <button type="button" class="btn btn-sm btn-primary" (click)="openInstallmentPayment(p, i)">{{ 'ui.pay' | t }}</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
-    </div>
-    <div class="card-footer d-flex justify-content-end gap-2">
-      <button type="button" class="btn btn-soft-secondary" (click)="cancelInstallmentPlan()">{{ 'ui.cancel' | t }}</button>
-      <button type="submit" class="btn btn-warning">{{ 'ui.createPlan' | t }}</button>
-    </div>
-  </form>
-</div>
-
-<div class="card mb-3">
-  <div class="card-header">
-    <h5 class="card-title mb-0">{{ 'ui.installmentPlans' | t }}</h5>
+    }
   </div>
-  <div class="card-body">
-    <div *ngIf="installmentPlans.length === 0" class="text-muted">{{ 'ui.noInstallmentPlansYet' | t }}</div>
-    <div class="table-responsive" *ngIf="installmentPlans.length > 0">
-      <table class="table table-sm align-middle">
-        <thead class="table-light">
+}
+
+<div class="card hms-list-card">
+  <div class="card-header"><h5 class="card-title mb-0">{{ 'ui.paymentHistory' | t }}</h5></div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>{{ 'ui.date' | t }}</th><th>{{ 'ui.invoice' | t }}</th><th>{{ 'ui.method' | t }}</th><th>{{ 'ui.reference' | t }}</th><th class="text-end">{{ 'ui.amount' | t }}</th></tr></thead>
+      <tbody>
+        @for (p of paymentHistoryRows; track p.paymentId) {
           <tr>
-            <th>{{ 'ui.invoice' | t }}</th>
-            <th>{{ 'ui.status' | t }}</th>
-            <th>{{ 'ui.total' | t }}</th>
-            <th>{{ 'ui.installments' | t }}</th>
-            <th>{{ 'ui.overdue' | t }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let p of installmentPlans">
-            <td>#{{ p.invoiceId }}</td>
-            <td>{{ ('plan.status.' + p.status) | t }}</td>
-            <td>{{ p.totalAmount | number: '1.2-2' }}</td>
-            <td>{{ p.items.length }}</td>
-            <td>
-              <span
-                class="badge"
-                [ngClass]="getOverdueInstallmentsCount(p) > 0 ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'"
-              >
-                {{ getOverdueInstallmentsCount(p) }}
-              </span>
-            </td>
-          </tr>
-          <tr *ngFor="let p of installmentPlans">
-            <td colspan="5" class="p-0">
-              <div class="table-responsive">
-                <table class="table table-sm mb-0">
-                  <thead class="table-light">
-                    <tr>
-                      <th class="ps-4">{{ 'ui.dueDate' | t }}</th>
-                      <th>{{ 'ui.amount' | t }}</th>
-                      <th>{{ 'ui.paid' | t }}</th>
-                      <th>{{ 'ui.remaining' | t }}</th>
-                      <th>{{ 'ui.status' | t }}</th>
-                      <th class="text-end pe-4">{{ 'ui.action' | t }}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr
-                      *ngFor="let i of p.items"
-                      [ngClass]="{ 'table-danger': isInstallmentOverdue(i) }"
-                    >
-                      <td class="ps-4">
-                        {{ i.dueDate | date: 'dd.MM.yyyy' }}
-                        <span
-                          *ngIf="isInstallmentOverdue(i)"
-                          class="badge bg-danger ms-2"
-                        >
-                          {{ 'ui.overdue' | t }}
-                        </span>
-                      </td>
-                      <td>{{ i.amount | number: '1.2-2' }}</td>
-                      <td>{{ i.paidAmount | number: '1.2-2' }}</td>
-                      <td>{{ i.remainingAmount | number: '1.2-2' }}</td>
-                      <td>{{ ('plan.item.' + i.status) | t }}</td>
-                      <td class="text-end pe-4">
-                        <button
-                          type="button"
-                          class="btn btn-sm btn-soft-primary"
-                          (click)="openInstallmentPayment(p, i)"
-                          [disabled]="i.remainingAmount <= 0"
-                        >
-                          {{ 'ui.pay' | t }}
-                        </button>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<div class="card mb-3" *ngIf="selectedInstallmentItem">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <h5 class="card-title mb-0">
-      {{ 'ui.payInstallment' | t }}{{ selectedInstallmentItem.item.id }} ({{ 'ui.invoice2' | t }}{{ selectedInstallmentItem.planInvoiceId }})
-    </h5>
-    <button
-      type="button"
-      class="btn btn-soft-secondary btn-sm"
-      (click)="cancelInstallmentPayment()"
-    >
-      {{ 'ui.close' | t }}
-    </button>
-  </div>
-  <form [formGroup]="installmentPaymentForm" (ngSubmit)="submitInstallmentPayment()">
-    <div class="card-body">
-      <p class="text-muted mb-2">
-        {{ 'ui.remaining' | t }}:
-        <strong>{{ selectedInstallmentItem.item.remainingAmount | number: '1.2-2' }}</strong>
-      </p>
-      <div class="alert alert-danger py-2" *ngIf="installmentError">
-        {{ installmentError }}
-      </div>
-      <div class="row g-3">
-        <div class="col-md-3">
-          <label class="form-label">{{ 'ui.amount' | t }}</label>
-          <input type="number" step="0.01" class="form-control" formControlName="amount" />
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">{{ 'ui.paymentDate' | t }}</label>
-          <input type="date" class="form-control" formControlName="paymentDate" />
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">{{ 'ui.method' | t }}</label>
-          <select class="form-select" formControlName="method">
-            <option *ngFor="let pm of paymentMethodOptions" [ngValue]="pm">{{ ('pay.' + pm) | t }}</option>
-          </select>
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">{{ 'ui.reference' | t }}</label>
-          <input type="text" class="form-control" formControlName="reference" />
-        </div>
-      </div>
-    </div>
-    <div class="card-footer d-flex justify-content-end gap-2">
-      <button type="button" class="btn btn-soft-secondary" (click)="cancelInstallmentPayment()" [disabled]="submittingPayment">
-        {{ 'ui.cancel' | t }}
-      </button>
-      <button type="submit" class="btn btn-primary" [disabled]="submittingPayment">
-        {{ submittingPayment ? ('ui.saving' | t) : ('ui.saveInstallmentPayment' | t) }}
-      </button>
-    </div>
-  </form>
-</div>
-
-<div class="card">
-  <div class="card-header">
-    <h5 class="card-title mb-0">{{ 'ui.paymentHistory' | t }}</h5>
-  </div>
-  <div class="card-body">
-    <div *ngIf="paymentHistoryRows.length === 0" class="text-muted">{{ 'ui.noPaymentsRecordedYet' | t }}</div>
-    <div class="table-responsive" *ngIf="paymentHistoryRows.length > 0">
-      <table class="table table-sm align-middle mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>{{ 'ui.date' | t }}</th>
-            <th>{{ 'ui.invoice' | t }}</th>
-            <th>{{ 'ui.installmentItem' | t }}</th>
-            <th>{{ 'ui.method' | t }}</th>
-            <th>{{ 'ui.reference' | t }}</th>
-            <th class="text-end">{{ 'ui.amount' | t }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let p of paymentHistoryRows">
-            <td>{{ p.paymentDate | date: 'short' }}</td>
+            <td>{{ p.paymentDate | date: 'dd.MM.yyyy HH:mm' }}</td>
             <td>{{ p.invoiceNumber }}</td>
-            <td>{{ p.installmentItemId ?? '-' }}</td>
-            <td>{{ p.method || '-' }}</td>
-            <td>{{ p.reference || '-' }}</td>
-            <td class="text-end">{{ p.amount | number: '1.2-2' }}</td>
+            <td>{{ methodLabel(p.method) }}@if (p.installmentItemId) { <span class="hms-sub"> · {{ 'pmt.installment' | t }}</span> }</td>
+            <td>{{ p.reference || '–' }}</td>
+            <td class="text-end hms-num fw-semibold" [class.text-danger]="p.amount < 0">{{ p.amount | number: '1.2-2' }} €</td>
           </tr>
-        </tbody>
-      </table>
-    </div>
+        } @empty {
+          <tr><td colspan="5" class="text-center text-muted py-4">{{ 'ui.noPaymentsRecordedYet' | t }}</td></tr>
+        }
+      </tbody>
+    </table>
   </div>
 </div>
 
-<div
-  class="card"
-  *ngIf="selectedInvoice"
->
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <h5 class="card-title mb-0">
-      {{ 'ui.recordPayment2' | t }} {{ selectedInvoice.invoiceNumber }}
-    </h5>
-    <button
-      type="button"
-      class="btn btn-soft-secondary btn-sm"
-      (click)="cancelPayment()"
-    >
-      {{ 'ui.close' | t }}
-    </button>
+<hms-drawer [open]="!!paying" size="wide" [title]="(paying?.installment ? 'pmt.payInstallment' : 'pmt.title') | t" [subtitle]="paying?.title ?? ''" (closed)="paying = null">
+  @if (paying) {
+    <app-invoice-payments [invoiceId]="paying.invoiceId" [installment]="paying.installment" (changed)="onPaid()" />
+  }
+  <button drawer-footer type="button" class="btn btn-light ms-auto" (click)="paying = null">{{ 'common.close' | t }}</button>
+</hms-drawer>
+
+<hms-drawer [open]="!!planFor" [title]="'ui.createInstallmentPlan' | t" [subtitle]="planFor?.invoice?.invoiceNumber ?? ''" (closed)="planFor = null">
+  @if (planFor) {
+    <form id="plan-form" [formGroup]="installmentForm" (ngSubmit)="submitInstallmentPlan()">
+      <p>{{ 'ui.remaining' | t }}: <strong>{{ planFor.remaining | number: '1.2-2' }} €</strong></p>
+      <div class="mb-3">
+        <label class="form-label" for="plan-count">{{ 'ui.numberOfInstallments' | t }} *</label>
+        <input id="plan-count" type="number" class="form-control" formControlName="installmentsCount" min="2" max="24" step="1" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="plan-first">{{ 'ui.firstDueDate' | t }} *</label>
+        <input id="plan-first" type="date" class="form-control" formControlName="firstDueDate" [min]="today()" />
+      </div>
+      <table class="table table-sm mb-0">
+        <tbody>
+          @for (i of planPreview(); track i.dueDate) {
+            <tr><td>{{ i.dueDate | date: 'dd.MM.yyyy' }}</td><td class="text-end hms-num">{{ i.amount | number: '1.2-2' }} €</td></tr>
+          }
+        </tbody>
+      </table>
+    </form>
+  }
+  <div drawer-footer class="d-flex gap-2 w-100">
+    <button type="button" class="btn btn-light ms-auto" (click)="planFor = null">{{ 'ui.cancel' | t }}</button>
+    <button type="submit" form="plan-form" class="btn btn-primary" [disabled]="saving">{{ 'ui.createPlan' | t }}</button>
   </div>
-  <form [formGroup]="paymentForm" (ngSubmit)="submitPayment()">
-    <div class="card-body">
-      <p class="text-muted mb-2">
-        {{ 'ui.outstandingForThisInvoice' | t }}:
-        <strong>
-          {{ getOutstanding(selectedInvoice) | number: '1.2-2' }}
-        </strong>
-      </p>
-      <div
-        class="alert alert-danger py-2"
-        *ngIf="paymentError"
-      >
-        {{ paymentError }}
-      </div>
-      <div class="row g-3">
-        <div class="col-md-3">
-          <label class="form-label">{{ 'ui.amount' | t }}</label>
-          <input
-            type="number"
-            step="0.01"
-            class="form-control"
-            formControlName="amount"
-          />
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">{{ 'ui.paymentDate' | t }}</label>
-          <input
-            type="date"
-            class="form-control"
-            formControlName="paymentDate"
-          />
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">{{ 'ui.method' | t }}</label>
-          <select class="form-select" formControlName="method">
-            <option *ngFor="let pm of paymentMethodOptions" [ngValue]="pm">{{ ('pay.' + pm) | t }}</option>
-          </select>
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">{{ 'ui.reference' | t }}</label>
-          <input
-            type="text"
-            class="form-control"
-            formControlName="reference"
-          />
-        </div>
-      </div>
-    </div>
-    <div class="card-footer d-flex justify-content-end gap-2">
-      <button
-        type="button"
-        class="btn btn-soft-secondary"
-        (click)="cancelPayment()"
-        [disabled]="submittingPayment"
-      >
-        {{ 'ui.cancel' | t }}
-      </button>
-      <button
-        type="submit"
-        class="btn btn-primary"
-        [disabled]="submittingPayment"
-      >
-        {{ submittingPayment ? ('ui.saving' | t) : ('ui.savePayment' | t) }}
-      </button>
-    </div>
-  </form>
-</div>
+</hms-drawer>
+
+<hms-drawer [open]="!!cancelling" [title]="'pmt.cancelPlan' | t" [subtitle]="cancelling ? invoiceNumber(cancelling.invoiceId) : ''" (closed)="cancelling = null">
+  <p>{{ 'pmt.cancelPlanNote' | t }}</p>
+  <label class="form-label" for="plan-why">{{ 'pmt.reason' | t }} *</label>
+  <textarea id="plan-why" rows="3" maxlength="300" class="form-control" [(ngModel)]="cancelReason"></textarea>
+  <div drawer-footer class="d-flex gap-2 w-100">
+    <button type="button" class="btn btn-light ms-auto" (click)="cancelling = null">{{ 'common.close' | t }}</button>
+    <button type="button" class="btn btn-danger" [disabled]="saving || !cancelReason.trim()" (click)="cancelPlan()">{{ 'pmt.cancelPlan' | t }}</button>
+  </div>
+</hms-drawer>

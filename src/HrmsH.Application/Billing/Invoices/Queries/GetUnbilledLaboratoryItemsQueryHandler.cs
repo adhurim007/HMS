@@ -17,7 +17,7 @@ public sealed class GetUnbilledLaboratoryItemsQueryHandler : IRequestHandler<Get
             from i in _db.LaboratoryOrderItems.AsNoTracking()
             join o in _db.LaboratoryOrders on i.LaboratoryOrderId equals o.Id
             join t in _db.DiagnosticTests on i.DiagnosticTestId equals t.Id
-            where !i.IsBilled && o.PatientId == request.PatientId
+            where !i.IsBilled && !o.IsPaid && o.Status != HrmsH.Domain.Diagnostics.LaboratoryOrderStatus.Cancelled && o.PatientId == request.PatientId
             join sm in _db.StaffMembers on o.ReferringDoctorId equals sm.Id into staffGrp
             from sm in staffGrp.DefaultIfEmpty()
             select new { i, o, t, sm };

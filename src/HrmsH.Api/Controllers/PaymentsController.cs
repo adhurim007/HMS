@@ -1,5 +1,6 @@
 using HrmsH.Api.Models;
 using HrmsH.Application.Billing.Invoices.Dtos;
+using HrmsH.Application.Billing.Payments;
 using HrmsH.Application.Billing.Payments.Commands;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -23,6 +24,18 @@ public sealed class PaymentsController : ControllerBase
         var pdf = await _mediator.Send(new HrmsH.Application.Billing.Documents.GetPaymentReceiptPdfQuery(id));
         return File(pdf.Content, "application/pdf", pdf.FileName);
     }
+
+    /// <summary>Payments of one invoice, and what the patient still owes on it.</summary>
+    [HttpGet("invoice/{invoiceId:int}")]
+    public async Task<ActionResult<ApiResponse<InvoicePaymentsDto>>> GetForInvoice([FromRoute] int invoiceId) =>
+        Ok(ApiResponse<InvoicePaymentsDto>.Ok(await _mediator.Send(new GetInvoicePaymentsQuery(invoiceId))));
+
+    public sealed record ReversePaymentRequest(string? Reason);
+
+    /// <summary>Takes back a payment recorded by mistake (an equal negative payment is booked).</summary>
+    [HttpPost("{id:int}/reverse")]
+    public async Task<ActionResult<ApiResponse<PaymentDto>>> Reverse([FromRoute] int id, [FromBody] ReversePaymentRequest request) =>
+        Ok(ApiResponse<PaymentDto>.Ok(await _mediator.Send(new ReversePaymentCommand(id, request.Reason ?? ""))));
 
     [HttpPost]
     public async Task<ActionResult<ApiResponse<PaymentDto>>> AddPayment([FromBody] AddPaymentCommand command)

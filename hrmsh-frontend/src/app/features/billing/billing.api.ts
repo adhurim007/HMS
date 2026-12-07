@@ -1,4 +1,5 @@
 import type { Tone } from '../../shared/ui';
+import { tr } from '../../core/i18n/i18n.service';
 export type InvoiceStatus = 'Draft' | 'Unpaid' | 'PartiallyPaid' | 'Paid' | 'Cancelled' | number;
 
 export interface UnbilledVisitServiceDto {
@@ -95,6 +96,44 @@ export interface PaymentDto {
   amount: number;
   method?: string | null;
   reference?: string | null;
+}
+
+export interface InvoicePaymentDto {
+  id: number;
+  paymentDate: string;
+  amount: number;
+  method?: string | null;
+  reference?: string | null;
+  fromInsurer: boolean;
+  isRefund: boolean;
+  reversesPaymentId?: number | null;
+  reversalReason?: string | null;
+  isReversed: boolean;
+  recordedBy?: string | null;
+  canReverse: boolean;
+}
+
+export interface InvoicePaymentsDto {
+  invoiceId: number;
+  invoiceDate: string;
+  totalAmount: number;
+  paidAmount: number;
+  /** What the patient still owes (without the insurer's share). */
+  outstanding: number;
+  blockedReason?: string | null;
+  hasOpenShift: boolean;
+  activePlanId?: number | null;
+  payments: InvoicePaymentDto[];
+}
+
+/** How a patient pays; insurers pay only through their claims. */
+export const PAYMENT_METHODS = ['Cash', 'Card', 'POS', 'Bank Transfer'];
+
+/** Payment methods are stored in English; unknown ones are shown as written. */
+export function paymentMethodLabel(method?: string | null): string {
+  const m = method || 'Cash';
+  const label = tr('pay.' + m);
+  return label === 'pay.' + m ? m : label;
 }
 
 export type InstallmentPlanStatus = 'Active' | 'Completed' | 'Cancelled' | number;

@@ -116,7 +116,10 @@ public sealed class GetFiscalPaymentsQueryHandler(IHrmsDbContext db, ICurrentUse
 
         var q = FiscalScope.Payments(db, hospitalId, since).AsNoTracking();
         if (facility.ActiveFacilityId is int f) q = q.Where(p => p.FacilityId == f);
-        var missing = q.Where(p => !db.FiscalReceipts.Any(x => x.PaymentId == p.Id));
+        // A payment taken back before its receipt was issued needs no receipt, and neither does its reversal.
+        var missing = q.Where(p => !db.FiscalReceipts.Any(x => x.PaymentId == p.Id)
+                                   && !db.Payments.Any(o => o.ReversesPaymentId == p.Id)
+                                   && !(p.ReversesPaymentId != null && !db.FiscalReceipts.Any(x => x.PaymentId == p.ReversesPaymentId)));
         var missingTotal = await missing.CountAsync(ct);
         if (r.MissingOnly) q = missing;
         else
@@ -170,7 +173,8 @@ public sealed class IssueFiscalReceiptCommandHandler(IHrmsDbContext db, ICurrent
         if (payment.Amount < 0)
         {
             // A refund's receipt refers to the receipt of the original payment.
-            corrects = await db.FiscalReceipts.Where(x => x.Payment.InvoiceId == payment.InvoiceId && x.Amount > 0)
+            corrects = await db.FiscalReceipts.Where(x => x.Payment.InvoiceId == payment.InvoiceId && x.Amount > 0
+                                                          && (payment.ReversesPaymentId == null || x.PaymentId == payment.ReversesPaymentId))
                 .OrderByDescending(x => x.IssuedAt).Select(x => x.FiscalNumber).FirstOrDefaultAsync(ct);
             if (corrects is null && await FiscalScope.Payments(db, hospitalId, since).AnyAsync(p => p.InvoiceId == payment.InvoiceId && p.Amount > 0, ct))
                 throw new InvalidOperationException(Tr.T("First record the fiscal receipt of the original payment."));

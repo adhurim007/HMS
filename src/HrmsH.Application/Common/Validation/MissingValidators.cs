@@ -103,7 +103,9 @@ public sealed class MarkLaboratoryOrderPaidCommandValidator : AbstractValidator<
     public MarkLaboratoryOrderPaidCommandValidator()
     {
         RuleFor(x => x.OrderId).GreaterThan(0);
-        RuleFor(x => x.PaymentMethod).MaximumLength(100);
+        RuleFor(x => x.PaymentMethod)
+            .Must(m => HrmsH.Application.Billing.Payments.PaymentRules.IsPatientMethod(m) && !HrmsH.Application.Billing.Payments.PaymentRules.NeedsReference(m))
+            .WithMessage("At the laboratory the patient pays with cash, card or POS; bank transfers are recorded in billing.");
     }
 }
 

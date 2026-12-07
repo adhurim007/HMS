@@ -43,7 +43,7 @@ public sealed class GetPatientPaymentHistoryQueryHandler : IRequestHandler<GetPa
                 InvoiceId = x.i.Id,
                 InvoiceNumber = x.i.InvoiceNumber,
                 InstallmentItemId = x.p.InstallmentItemId,
-                PaymentDate = x.p.PaymentDate,
+                PaymentDate = DateTime.SpecifyKind(x.p.PaymentDate, DateTimeKind.Utc),
                 Amount = x.p.Amount,
                 Method = x.p.Method,
                 Reference = x.p.Reference

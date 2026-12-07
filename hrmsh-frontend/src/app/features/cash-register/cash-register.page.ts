@@ -73,6 +73,8 @@ export class CashRegisterPage implements OnInit {
     return session ? this.countedCash() - session.expectedCash : 0;
   });
 
+  readonly differs = computed(() => Math.abs(this.previewDifference()) >= 0.005);
+
   /** Payment methods are stored in English; unknown ones are shown as written. */
   methodLabel(method?: string | null): string {
     const m = method || 'Cash';

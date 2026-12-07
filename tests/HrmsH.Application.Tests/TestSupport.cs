@@ -92,5 +92,14 @@ public sealed class TestDb : IDisposable
         return i;
     }
 
+    /// <summary>A cash shift of the test user, so cash can be taken.</summary>
+    public async Task<CashRegisterSession> OpenShiftAsync()
+    {
+        var s = new CashRegisterSession { OpenedByUserId = User.UserId!.Value, OpenedByName = "cashier@test", OpenedAt = Clock.UtcNow, Status = CashRegisterSessionStatus.Open };
+        Db.CashRegisterSessions.Add(s);
+        await Db.SaveChangesAsync();
+        return s;
+    }
+
     public void Dispose() => Db.Dispose();
 }

@@ -74,7 +74,7 @@ public static class CashRegisterCalculator
                         .Where(x => x.Id == p.Invoice.PatientId)
                         .Select(x => x.FullName)
                         .FirstOrDefault() ?? string.Empty,
-                    PaymentDate = p.PaymentDate,
+                    PaymentDate = DateTime.SpecifyKind(p.PaymentDate, DateTimeKind.Utc),
                     Amount = p.Amount,
                     Method = p.Method,
                     Reference = p.Reference
@@ -89,11 +89,11 @@ public static class CashRegisterCalculator
             Status = session.Status,
             OpenedByUserId = session.OpenedByUserId,
             OpenedByName = session.OpenedByName,
-            OpenedAt = session.OpenedAt,
+            OpenedAt = DateTime.SpecifyKind(session.OpenedAt, DateTimeKind.Utc),
             OpeningBalance = session.OpeningBalance,
             OpeningNotes = session.OpeningNotes,
             ClosedByName = session.ClosedByName,
-            ClosedAt = session.ClosedAt,
+            ClosedAt = session.ClosedAt is DateTime closedAt ? DateTime.SpecifyKind(closedAt, DateTimeKind.Utc) : null,
             CountedCash = session.CountedCash,
             ClosingNotes = session.ClosingNotes,
             TotalCollected = closed ? session.TotalCollected ?? total : total,

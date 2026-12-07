@@ -223,35 +223,13 @@
         </tbody>
       </table>
     </div></div>
-    <app-invoice-insurance [invoiceId]="selectedInvoice.id" [patientId]="selectedInvoice.patientId"
-                           (changed)="onInsuranceChanged()" (coverage)="onCoverage($event)"></app-invoice-insurance>
-    <app-invoice-credit-notes [invoiceId]="selectedInvoice.id" (changed)="onInsuranceChanged()"></app-invoice-credit-notes>
+    <div *ngIf="paymentError" class="alert alert-danger py-2">{{ paymentError }}</div>
+    <app-invoice-payments #pays [invoiceId]="selectedInvoice.id" (changed)="onInsuranceChanged(); ins.ngOnChanges(); credits.load()"></app-invoice-payments>
+    <app-invoice-insurance #ins [invoiceId]="selectedInvoice.id" [patientId]="selectedInvoice.patientId"
+                           (changed)="onInsuranceChanged(); pays.load()"></app-invoice-insurance>
+    <app-invoice-credit-notes #credits [invoiceId]="selectedInvoice.id" (changed)="onInsuranceChanged(); pays.load()"></app-invoice-credit-notes>
     <app-invoice-discounts [invoiceId]="selectedInvoice.id" [total]="selectedInvoice.totalAmount" [paid]="selectedInvoice.paidAmount"
-                           (changed)="onInsuranceChanged()"></app-invoice-discounts>
-    <div class="card">
-      <div class="card-header"><h6 class="mb-0">{{ 'ui.addPayment' | t }}</h6></div>
-      <form [formGroup]="paymentForm" (ngSubmit)="submitPayment()" class="card-body">
-        <div *ngIf="paymentError" class="alert alert-danger py-2 mb-3">{{ paymentError }}</div>
-        <div *ngIf="lastPaymentId && !paymentError" class="alert alert-success py-2 mb-3 d-flex justify-content-between align-items-center">
-          <span><i class="ri-check-line me-1"></i> {{ 'ui.paymentRecorded' | t }}</span>
-          <button type="button" class="btn btn-sm btn-success" (click)="printReceipt(lastPaymentId)">
-            <i class="ri-printer-line me-1"></i> {{ 'ui.printReceipt' | t }}
-          </button>
-        </div>
-        <div class="row g-2">
-          <div class="col-md-2"><label class="form-label">{{ 'ui.amount' | t }}</label><input type="number" step="0.01" class="form-control" formControlName="amount" /></div>
-          <div class="col-md-2"><label class="form-label">{{ 'ui.date' | t }}</label><input type="date" class="form-control" formControlName="paymentDate" /></div>
-          <div class="col-md-2">
-            <label class="form-label">{{ 'ui.method' | t }}</label>
-            <select class="form-select" formControlName="method">
-              <option *ngFor="let pm of paymentMethodOptions" [ngValue]="pm">{{ ('pay.' + pm) | t }}</option>
-            </select>
-          </div>
-          <div class="col-md-4"><label class="form-label">{{ 'ui.reference' | t }}</label><input type="text" class="form-control" formControlName="reference" /></div>
-          <div class="col-md-2 d-flex align-items-end"><button type="submit" class="btn btn-primary">{{ 'ui.recordPayment' | t }}</button></div>
-        </div>
-      </form>
-    </div>
+                           (changed)="onInsuranceChanged(); pays.load(); credits.load()"></app-invoice-discounts>
   </div>
 
   <ng-template #invoiceListBlock>

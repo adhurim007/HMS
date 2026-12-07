@@ -73,13 +73,7 @@ export class DiagnosticsPage implements OnInit {
     paymentMethod: ['Cash'],
   });
 
-  readonly paymentMethodOptions: string[] = [
-    'Cash',
-    'Card',
-    'Bank Transfer',
-    'Insurance',
-    'POS',
-  ];
+  readonly paymentMethodOptions: string[] = ['Cash', 'Card', 'POS'];
 
   readonly sampleForm = this.fb.group({
     sampleType: ['Gjak', Validators.required],

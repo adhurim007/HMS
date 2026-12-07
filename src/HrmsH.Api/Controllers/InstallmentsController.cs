@@ -35,6 +35,15 @@ public sealed class InstallmentsController : ControllerBase
         return Ok(ApiResponse<InstallmentPlanDto>.Ok(dto));
     }
 
+    public sealed record CancelPlanRequest(string? Reason);
+
+    [HttpPost("plans/{planId:int}/cancel")]
+    public async Task<ActionResult<ApiResponse<object>>> CancelPlan([FromRoute] int planId, [FromBody] CancelPlanRequest request)
+    {
+        await _mediator.Send(new CancelInstallmentPlanCommand(planId, request.Reason ?? ""));
+        return Ok(ApiResponse<object>.Ok(new { }));
+    }
+
     [HttpPost("payments")]
     public async Task<ActionResult<ApiResponse<PaymentDto>>> AddInstallmentPayment([FromBody] AddInstallmentPaymentCommand command)
     {

@@ -160,6 +160,8 @@ public sealed class DecideInvoiceDiscountCommandHandler : IRequestHandler<Decide
         {
             // The invoice may have been paid in the meantime: the discount must still fit what is owed.
             if (DiscountPolicy.CannotDiscount(d.Invoice) is string why) throw new InvalidOperationException(why);
+            if (await _db.InstallmentPlans.AnyAsync(p => p.InvoiceId == d.InvoiceId && p.Status == InstallmentPlanStatus.Active, ct))
+                throw new InvalidOperationException(Tr.T("The invoice has an active installment plan; cancel the plan before giving a discount."));
             var outstanding = DiscountPolicy.Outstanding(d.Invoice);
             if (d.Amount > outstanding)
                 throw new InvalidOperationException(Tr.F("The discount ({0}) is larger than what the patient still owes ({1}). Use a credit note for paid amounts.",

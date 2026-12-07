@@ -55,7 +55,8 @@ public sealed class AddPaymentTests
         using var t = new TestDb();
         var patient = await t.AddPatientAsync();
         var invoice = await t.AddInvoiceAsync(patient.Id, 100m);
-        var handler = new AddPaymentCommandHandler(t.Db, t.Facility, t.User);
+        await t.OpenShiftAsync();
+        var handler = new AddPaymentCommandHandler(t.Db, t.Facility, t.User, t.Clock);
 
         await handler.Handle(new AddPaymentCommand(null, invoice.Id, 60m, "Cash", null, null), default);
 
@@ -74,7 +75,7 @@ public sealed class AddPaymentTests
         using var t = new TestDb();
         var patient = await t.AddPatientAsync();
         var invoice = await t.AddInvoiceAsync(patient.Id, 80m);
-        var handler = new AddPaymentCommandHandler(t.Db, t.Facility, t.User);
+        var handler = new AddPaymentCommandHandler(t.Db, t.Facility, t.User, t.Clock);
 
         await handler.Handle(new AddPaymentCommand(null, invoice.Id, 80m, "Card", null, null), default);
 
@@ -165,7 +166,7 @@ public sealed class CashRegisterTests
         var open = new OpenCashRegisterSessionCommandHandler(t.Db, t.User, t.Facility, t.Clock);
         var session = await open.Handle(new OpenCashRegisterSessionCommand(50m, null), default);
 
-        var pay = new AddPaymentCommandHandler(t.Db, t.Facility, t.User);
+        var pay = new AddPaymentCommandHandler(t.Db, t.Facility, t.User, t.Clock);
         await pay.Handle(new AddPaymentCommand(null, invoice.Id, 70m, "Cash", null, null), default);
         await pay.Handle(new AddPaymentCommand(null, invoice.Id, 30m, "Card", null, null), default);
 

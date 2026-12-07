@@ -1550,6 +1550,13 @@ namespace HrmsH.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("ReversalReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int?>("ReversesPaymentId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -1567,6 +1574,10 @@ namespace HrmsH.Infrastructure.Migrations
                     b.HasIndex("InvoiceId");
 
                     b.HasIndex("PaymentDate");
+
+                    b.HasIndex("ReversesPaymentId")
+                        .IsUnique()
+                        .HasFilter("[ReversesPaymentId] IS NOT NULL");
 
                     b.ToTable("Payments");
                 });
@@ -6568,6 +6579,11 @@ namespace HrmsH.Infrastructure.Migrations
                         .HasForeignKey("InvoiceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("HrmsH.Domain.Billing.Payment", null)
+                        .WithMany()
+                        .HasForeignKey("ReversesPaymentId")
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("CashRegisterSession");
 

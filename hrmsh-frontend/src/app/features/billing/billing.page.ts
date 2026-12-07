@@ -2,6 +2,7 @@ import { FIELD_ERRORS } from '../../shared/forms/field-errors';
 import { AvatarComponent, EmptyStateComponent, PageHeaderComponent, StatusBadgeComponent } from '../../shared/ui';
 import { tr } from '../../core/i18n/i18n.service';
 import { PdfService } from '../../core/services/pdf.service';
+import { InvoicePaymentsComponent } from './payments/invoice-payments.component';
 import { InvoiceCreditNotesComponent } from './credit-notes/invoice-credit-notes.component';
 import { InvoiceDiscountsComponent } from './finance/invoice-discounts.component';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -31,7 +32,7 @@ import { PatientDto } from '../patients/patients.api';
 
 @Component({
     selector: 'app-billing-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, FIELD_ERRORS, RouterLink, InvoiceInsuranceComponent, InvoiceCreditNotesComponent, InvoiceDiscountsComponent, TranslatePipe, AvatarComponent, EmptyStateComponent, PageHeaderComponent, StatusBadgeComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, FIELD_ERRORS, RouterLink, InvoiceInsuranceComponent, InvoicePaymentsComponent, InvoiceCreditNotesComponent, InvoiceDiscountsComponent, TranslatePipe, AvatarComponent, EmptyStateComponent, PageHeaderComponent, StatusBadgeComponent],
     templateUrl: './billing.page.html',
     styleUrl: './billing.page.scss'
 })
@@ -76,14 +77,6 @@ export class BillingPage implements OnInit {
     items: this.fb.array<ReturnType<typeof this.createItemGroup>>([]),
   });
 
-  paymentForm = this.fb.group({
-    amount: [0, [Validators.required, Validators.min(0.01)]],
-    method: [''],
-    reference: [''],
-    paymentDate: [''],
-  });
-  readonly paymentMethodOptions: string[] = ['Cash', 'Card', 'Bank Transfer', 'Insurance', 'POS'];
-
   // Services
   readonly statuses = [
     { value: '', label: tr('ui.all') },
@@ -95,7 +88,6 @@ export class BillingPage implements OnInit {
   ];
 
   paymentError: string | null = null;
-  lastPaymentId: number | null = null;
   pdfLoading = false;
 
   printInvoice(id: number): void {
@@ -115,17 +107,6 @@ export class BillingPage implements OnInit {
     this.billing.getInvoice(this.selectedInvoice.id).subscribe((inv) => {
       this.selectedInvoice = inv;
       this.loadInvoices();
-    });
-  }
-
-  /** The patient only pays their share; default the payment amount to what is still due from them. */
-  onCoverage(c: { patientAmount: number; patientPaid: number }): void {
-    this.paymentForm.patchValue({ amount: Math.max(0, Math.round((c.patientAmount - c.patientPaid) * 100) / 100) });
-  }
-
-  printReceipt(paymentId: number): void {
-    this.pdf.receipt(paymentId).subscribe({
-      error: (err) => (this.paymentError = apiErrorMessage(err, 'Could not generate the receipt.')),
     });
   }
 
@@ -553,12 +534,7 @@ export class BillingPage implements OnInit {
         this.selectedInvoice = inv;
         this.showInvoiceDetail = true;
         this.showInvoiceForm = false;
-        this.paymentForm.reset({
-          amount: Math.max(0, inv.totalAmount - inv.paidAmount),
-          method: this.paymentMethodOptions[0],
-          reference: '',
-          paymentDate: new Date().toISOString().substring(0, 10),
-        });
+        this.paymentError = null;
       },
     });
   }
@@ -566,39 +542,6 @@ export class BillingPage implements OnInit {
   closeInvoiceDetail(): void {
     this.showInvoiceDetail = false;
     this.selectedInvoice = null;
-  }
-
-  submitPayment(): void {
-    if (!this.selectedInvoice || this.paymentForm.invalid) {
-      this.paymentForm.markAllAsTouched();
-      return;
-    }
-    const v = this.paymentForm.value;
-    this.billing
-      .addPayment({
-        invoiceId: this.selectedInvoice.id,
-        amount: Number(v.amount),
-        method: v.method || null,
-        reference: v.reference || null,
-        paymentDate: v.paymentDate || null,
-      })
-      .subscribe({
-        error: (err) => (this.paymentError = apiErrorMessage(err)),
-        next: (payment) => {
-          this.paymentError = null;
-          this.lastPaymentId = payment?.id ?? null;
-          this.billing.getInvoice(this.selectedInvoice!.id).subscribe((inv) => {
-            this.selectedInvoice = inv;
-            this.loadInvoices();
-          });
-          this.paymentForm.reset({
-            amount: Math.max(0, this.selectedInvoice!.totalAmount - this.selectedInvoice!.paidAmount),
-            method: this.paymentMethodOptions[0],
-            reference: '',
-            paymentDate: new Date().toISOString().substring(0, 10),
-          });
-        },
-      });
   }
 
   readonly invTone = invoiceTone;

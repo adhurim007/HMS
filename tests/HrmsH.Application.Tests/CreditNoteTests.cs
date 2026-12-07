@@ -56,6 +56,7 @@ public sealed class CreditNoteTests
     {
         using var t = new TestDb();
         var invoice = await InvoiceAsync(t, paid: 50);
+        await t.OpenShiftAsync();
         var consult = invoice.Items.Single(i => i.Description == "Konsultë");
 
         var note = await Handler(t).Handle(new IssueCreditNoteCommand(invoice.Id, "Vizitë e anuluar", false,
@@ -74,6 +75,7 @@ public sealed class CreditNoteTests
     {
         using var t = new TestDb();
         var invoice = await InvoiceAsync(t, paid: 20);
+        await t.OpenShiftAsync();
 
         var note = await Handler(t).Handle(new IssueCreditNoteCommand(invoice.Id, "Faturë e gabuar", true, null, null), default);
 
@@ -107,6 +109,7 @@ public sealed class CreditNoteTests
     {
         using var t = new TestDb();
         var invoice = await InvoiceAsync(t, paid: 50);
+        await t.OpenShiftAsync();
         var note = await Handler(t).Handle(new IssueCreditNoteCommand(invoice.Id, "Vizitë e anuluar", true, null, null), default);
 
         var pdf = await new GetCreditNotePdfQueryHandler(t.Db, new HrmsH.Infrastructure.Documents.QuestPdfBillingDocumentRenderer(), t.User, t.Clock)

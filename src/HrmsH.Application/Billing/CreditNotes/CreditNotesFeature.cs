@@ -97,7 +97,7 @@ public sealed class IssueCreditNoteCommandValidator : AbstractValidator<IssueCre
     {
         RuleFor(x => x.InvoiceId).GreaterThan(0);
         RuleFor(x => x.Reason).NotEmpty().WithMessage(Tr.T("Write the reason for the credit note.")).MaximumLength(500);
-        RuleFor(x => x.RefundMethod).MaximumLength(50);
+        RuleFor(x => x.RefundMethod).Must(HrmsH.Application.Billing.Payments.PaymentRules.IsPatientMethod).WithMessage("Choose how the money is returned: cash, card, POS or bank transfer.");
         RuleFor(x => x).Must(x => x.FullCredit || (x.Lines?.Count ?? 0) > 0).WithMessage(Tr.T("Choose what to credit."));
         RuleForEach(x => x.Lines).ChildRules(l =>
         {
@@ -171,7 +171,7 @@ public sealed class IssueCreditNoteCommandHandler : IRequestHandler<IssueCreditN
 
         var newTotal = invoice.TotalAmount - total;
         var refund = Math.Max(0, invoice.PaidAmount - newTotal);
-        var method = string.IsNullOrWhiteSpace(r.RefundMethod) ? CashRegisterCalculator.CashMethod : r.RefundMethod.Trim();
+        var method = HrmsH.Application.Billing.Payments.PaymentRules.Method(r.RefundMethod);
 
         var note = new CreditNote
         {
@@ -186,10 +186,11 @@ public sealed class IssueCreditNoteCommandHandler : IRequestHandler<IssueCreditN
         invoice.CreditedAmount += total;
         if (refund > 0)
         {
+            await HrmsH.Application.Billing.Payments.PaymentRules.EnsureOpenDayAsync(_db, _clock.UtcNow, note.FacilityId, _clock, ct);
             var payment = new Payment
             {
                 FacilityId = note.FacilityId, InvoiceId = invoice.Id, PaymentDate = _clock.UtcNow, Amount = -refund, Method = method,
-                CashRegisterSessionId = await CashRegisterCalculator.FindOpenSessionIdAsync(_db, _user.UserId, ct)
+                CashRegisterSessionId = await HrmsH.Application.Billing.Payments.PaymentRules.SessionForAsync(_db, _user.UserId, method, ct)
             };
             _db.Payments.Add(payment);
             invoice.PaidAmount -= refund;

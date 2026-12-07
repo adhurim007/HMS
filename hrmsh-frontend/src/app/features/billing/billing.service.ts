@@ -7,6 +7,7 @@ import {
   InvoiceLineInput,
   InvoiceListDto,
   InstallmentPlanDto,
+  InvoicePaymentsDto,
   PatientPaymentHistoryDto,
   PagedApiResponse,
   PaymentDto,
@@ -123,6 +124,18 @@ export class BillingService {
     return this.api
       .post<{ success: boolean; data: PaymentDto }>('Payments', payload)
       .pipe(map((x) => x.data));
+  }
+
+  getInvoicePayments(invoiceId: number): Observable<InvoicePaymentsDto> {
+    return this.api.get<{ data: InvoicePaymentsDto }>(`Payments/invoice/${invoiceId}`).pipe(map((x) => x.data));
+  }
+
+  reversePayment(paymentId: number, reason: string): Observable<PaymentDto> {
+    return this.api.post<{ data: PaymentDto }>(`Payments/${paymentId}/reverse`, { reason }).pipe(map((x) => x.data));
+  }
+
+  cancelInstallmentPlan(planId: number, reason: string): Observable<unknown> {
+    return this.api.post<unknown>(`Installments/plans/${planId}/cancel`, { reason });
   }
 
   createInstallmentPlan(payload: {

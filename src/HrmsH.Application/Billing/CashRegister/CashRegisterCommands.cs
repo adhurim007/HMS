@@ -1,4 +1,5 @@
 using FluentValidation;
+using HrmsH.Application.Common.Validation;
 using HrmsH.Application.Abstractions;
 using HrmsH.Application.Common.Exceptions;
 using HrmsH.Application.Common.Interfaces;
@@ -17,7 +18,7 @@ public sealed class OpenCashRegisterSessionCommandValidator : AbstractValidator<
 {
     public OpenCashRegisterSessionCommandValidator()
     {
-        RuleFor(x => x.OpeningBalance).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.OpeningBalance).ValidMoney();
         RuleFor(x => x.Notes).MaximumLength(1000);
     }
 }
@@ -74,7 +75,7 @@ public sealed class CloseCashRegisterSessionCommandValidator : AbstractValidator
     public CloseCashRegisterSessionCommandValidator()
     {
         RuleFor(x => x.SessionId).GreaterThan(0);
-        RuleFor(x => x.CountedCash).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.CountedCash).ValidMoney();
         RuleFor(x => x.Notes).MaximumLength(1000);
     }
 }
@@ -106,6 +107,9 @@ public sealed class CloseCashRegisterSessionCommandHandler
             throw new ForbiddenAccessException("Only the cashier who opened the shift (or an admin) can close it.");
 
         var totals = await CashRegisterCalculator.BuildDtoAsync(_db, session, includePayments: false, ct);
+
+        if (request.CountedCash != totals.ExpectedCash && string.IsNullOrWhiteSpace(request.Notes))
+            throw new InvalidOperationException("The counted cash differs from the expected amount; write why in the notes.");
 
         session.Status = CashRegisterSessionStatus.Closed;
         session.ClosedAt = _clock.UtcNow;

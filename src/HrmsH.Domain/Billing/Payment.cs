@@ -15,10 +15,14 @@ public class Payment : BaseEntity
     public string? Method { get; set; } // Cash, Card, Transfer, etc.
     public string? Reference { get; set; }
 
-    /// <summary>Cash register shift the payment was taken in (null when no shift was open).</summary>
     /// <summary>Set when the payment came from an insurer for this claim (null = paid by the patient).</summary>
     public int? InsuranceClaimId { get; set; }
 
+    /// <summary>Set on the negative payment that takes back a payment recorded by mistake.</summary>
+    public int? ReversesPaymentId { get; set; }
+    public string? ReversalReason { get; set; }
+
+    /// <summary>Cash register shift the payment was taken in (null when no shift was open).</summary>
     public int? CashRegisterSessionId { get; set; }
     public CashRegisterSession? CashRegisterSession { get; set; }
 }

@@ -27,6 +27,10 @@ public sealed class CreateInstallmentPlanCommandHandler : IRequestHandler<Create
         if (invoice is null)
             throw new NotFoundException("Invoice not found.");
 
+        if (invoice.Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled)
+            throw new InvalidOperationException("Installments are possible only on an issued invoice.");
+        if (await _db.InvoiceDiscounts.AnyAsync(d => d.InvoiceId == invoice.Id && d.Status == DiscountStatus.Pending, cancellationToken))
+            throw new InvalidOperationException("A discount on this invoice is waiting for approval; decide it before making installments.");
         if (await _db.InstallmentPlans.AnyAsync(p => p.InvoiceId == invoice.Id && p.Status == InstallmentPlanStatus.Active, cancellationToken))
             throw new InvalidOperationException("The invoice already has an active installment plan.");
 
