@@ -110,6 +110,9 @@ interface LineChoice {
               </select>
             </div>
           }
+          @if (total() > 0 && total() === i.totalAmount) {
+            <div class="small text-muted mt-1">{{ 'cn.releaseNote' | t }}</div>
+          }
           @if (total() > i.totalAmount) {
             <div class="small text-danger mt-1">{{ 'cn.tooMuch' | t }}</div>
           }

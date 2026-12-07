@@ -54,6 +54,7 @@ public sealed class InvoiceItemConfiguration : IEntityTypeConfiguration<InvoiceI
             .HasForeignKey(x => x.LaboratoryOrderItemId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasIndex(x => x.VisitServiceId);
         builder.HasIndex(x => x.LaboratoryOrderItemId)
             .IsUnique()
             .HasFilter("[LaboratoryOrderItemId] IS NOT NULL");

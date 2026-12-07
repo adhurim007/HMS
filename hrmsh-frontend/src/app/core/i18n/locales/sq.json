@@ -343,6 +343,7 @@
   "cn.refunded": "U kthye",
   "cn.refundMethod": "Mënyra e kthimit",
   "cn.refundToPatient": "Kthim te pacienti",
+  "cn.releaseNote": "Fatura anulohet: shërbimet e vizitës dhe analizat mund të faturohen përsëri, dhe pjesa e mjekut zbritet.",
   "cn.title": "Notat e kreditit",
   "cn.tooMuch": "Krediti është më i madh se shuma e faturës.",
   "common.actions": "Veprime",

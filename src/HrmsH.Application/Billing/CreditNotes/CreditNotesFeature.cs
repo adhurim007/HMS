@@ -6,6 +6,7 @@ using HrmsH.Application.Common.Exceptions;
 using HrmsH.Application.Common.Interfaces;
 using HrmsH.Application.Common.Localization;
 using HrmsH.Domain.Billing;
+using HrmsH.Domain.Diagnostics;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -201,6 +202,7 @@ public sealed class IssueCreditNoteCommandHandler : IRequestHandler<IssueCreditN
             : invoice.PaidAmount >= newTotal ? InvoiceStatus.Paid
             : invoice.PaidAmount > 0 ? InvoiceStatus.PartiallyPaid
             : InvoiceStatus.Unpaid;
+        if (invoice.Status == InvoiceStatus.Cancelled) await ReleaseAsync(invoice, ct);
         await _db.SaveChangesAsync(ct);
 
         note.Number = $"NK-{TimeZoneInfo.ConvertTimeFromUtc(_clock.UtcNow, _clock.LocalTimeZone).Year}-{note.Id:D5}";
@@ -208,6 +210,34 @@ public sealed class IssueCreditNoteCommandHandler : IRequestHandler<IssueCreditN
             refundPayment.Reference = note.Number;
         await _db.SaveChangesAsync(ct);
         return CreditNoteData.ToDto(note, invoice.InvoiceNumber);
+    }
+
+    /// <summary>
+    /// A cancelled invoice bills nothing any more: its visit services and laboratory tests can be invoiced again and the doctors'
+    /// shares are taken back. Medicines are not released: they left the stock and come back through a pharmacy return.
+    /// </summary>
+    private async Task ReleaseAsync(Invoice invoice, CancellationToken ct)
+    {
+        var serviceIds = invoice.Items.Where(i => i.VisitServiceId != null).Select(i => i.VisitServiceId!.Value).ToList();
+        foreach (var s in await _db.VisitServices.Where(s => serviceIds.Contains(s.Id)).ToListAsync(ct))
+            s.IsBilled = false;
+
+        var labLines = invoice.Items.Where(i => i.LaboratoryOrderItemId != null).ToList();
+        var labIds = labLines.Select(i => i.LaboratoryOrderItemId!.Value).ToList();
+        foreach (var l in await _db.LaboratoryOrderItems.Include(l => l.LaboratoryOrder).Where(l => labIds.Contains(l.Id)).ToListAsync(ct))
+        {
+            l.IsBilled = false;
+            l.BilledAt = null;
+            var order = l.LaboratoryOrder;
+            order.IsPaid = false;
+            order.PaidAt = null;
+            order.PaymentMethod = null;
+            if (order.Status == LaboratoryOrderStatus.Paid) order.Status = LaboratoryOrderStatus.Ordered;
+        }
+        // A test may be on one invoice line only, so the cancelled line lets go of it (its text stays).
+        foreach (var line in labLines) line.LaboratoryOrderItemId = null;
+
+        _db.DoctorRevenueShares.RemoveRange(await _db.DoctorRevenueShares.Where(s => s.InvoiceId == invoice.Id).ToListAsync(ct));
     }
 
     private static CreditNoteLine Line(InvoiceItem item, decimal qty)

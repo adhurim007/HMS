@@ -10,6 +10,8 @@ public class InvoiceItem : BaseEntity
     public Invoice Invoice { get; set; } = default!;
 
     public int? ServiceItemId { get; set; }
+    /// <summary>The visit service this line bills (null on lines from before this was recorded).</summary>
+    public int? VisitServiceId { get; set; }
     public int? ProductId { get; set; } // Pharmacy ProductId when applicable
     public int? LaboratoryOrderItemId { get; set; }
     public LaboratoryOrderItem? LaboratoryOrderItem { get; set; }

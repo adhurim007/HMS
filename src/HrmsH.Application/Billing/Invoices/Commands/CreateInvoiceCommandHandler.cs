@@ -87,6 +87,7 @@ public sealed class CreateInvoiceCommandHandler : IRequestHandler<CreateInvoiceC
                 if (!visitServices.TryGetValue(vsId, out var vs) || vs.IsBilled || vs.Visit.PatientId != request.PatientId)
                     throw new NotFoundException($"Unbilled visit service {vsId} not found or already billed.");
 
+                item.VisitServiceId = vs.Id;
                 item.ServiceItemId = vs.ServiceItemId;
                 item.Description = serviceItems.TryGetValue(vs.ServiceItemId, out var si) ? si.Name : "Service";
                 item.UnitPrice = vs.UnitPrice;

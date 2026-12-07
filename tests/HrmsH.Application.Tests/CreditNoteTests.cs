@@ -89,6 +89,51 @@ public sealed class CreditNoteTests
     }
 
     [Fact]
+    public async Task A_cancelled_invoice_releases_its_services_and_tests_and_the_doctors_share()
+    {
+        using var t = new TestDb();
+        var patient = await t.AddPatientAsync();
+        var doctor = new HrmsH.Domain.Staff.StaffMember { FullName = "Dr. Test", StaffType = HrmsH.Domain.Staff.StaffType.Doctor };
+        var service = new ServiceItem { Code = "CONS", Name = "Consultation", Price = 30m };
+        var order = new HrmsH.Domain.Diagnostics.LaboratoryOrder { PatientId = patient.Id, OrderedAt = t.Clock.UtcNow };
+        order.Items.Add(new() { Price = 10m, DiagnosticTest = new() { Code = "CBC", Name = "CBC" } });
+        t.Db.AddRange(doctor, service, order);
+        await t.Db.SaveChangesAsync();
+        var visit = new HrmsH.Domain.Patients.Visit { PatientId = patient.Id, DoctorId = doctor.Id, VisitDate = t.Clock.UtcNow };
+        visit.VisitServices.Add(new() { ServiceItemId = service.Id, UnitPrice = 30m, Quantity = 1 });
+        t.Db.Visits.Add(visit);
+        t.Db.DoctorRevenueRules.Add(new() { DoctorId = doctor.Id, MinVisitsPerDay = 1, DoctorSharePercent = 40m, HospitalSharePercent = 60m, IsActive = true });
+        await t.Db.SaveChangesAsync();
+
+        var vs = visit.VisitServices.Single();
+        var test = order.Items.Single();
+        var create = new HrmsH.Application.Billing.Invoices.Commands.CreateInvoiceCommandHandler(t.Db, t.Facility, t.Clock);
+        var cmd = new HrmsH.Application.Billing.Invoices.Commands.CreateInvoiceCommand(null, patient.Id, null,
+            [new(vs.Id, null, null, null, "", 0m, 1), new(null, test.Id, null, null, "", 0m, 1)]);
+        var first = await create.Handle(cmd, default);
+        await new HrmsH.Application.Billing.Payments.Commands.AddPaymentCommandHandler(t.Db, t.Facility, t.User, t.Clock)
+            .Handle(new(null, first.Id, 40m, "Card", null, null), default);
+        Assert.True(order.IsPaid);
+
+        // A partial credit keeps the invoice, so nothing is released.
+        await Handler(t).Handle(new IssueCreditNoteCommand(first.Id, "Zbritje", false, [new CreditLineInput(null, null, "Zbritje", 5)], "Card"), default);
+        Assert.True(vs.IsBilled);
+        Assert.Equal(1, await t.Db.DoctorRevenueShares.CountAsync());
+
+        await Handler(t).Handle(new IssueCreditNoteCommand(first.Id, "Faturë e gabuar", true, null, "Card"), default);
+        Assert.False(vs.IsBilled);
+        Assert.False(test.IsBilled);
+        Assert.False(order.IsPaid);
+        Assert.Equal(HrmsH.Domain.Diagnostics.LaboratoryOrderStatus.Ordered, order.Status);
+        Assert.Equal(0, await t.Db.DoctorRevenueShares.CountAsync());
+
+        var second = await create.Handle(cmd, default);
+        Assert.Equal(40m, second.TotalAmount);
+        Assert.Equal(second.Id, (await t.Db.InvoiceItems.SingleAsync(i => i.LaboratoryOrderItemId == test.Id)).InvoiceId);
+        Assert.Equal(second.Id, (await t.Db.DoctorRevenueShares.SingleAsync()).InvoiceId);
+    }
+
+    [Fact]
     public async Task Insured_invoices_and_oversized_credits_are_refused()
     {
         using var t = new TestDb();

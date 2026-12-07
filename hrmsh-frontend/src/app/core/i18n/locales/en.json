@@ -343,6 +343,7 @@
   "cn.refunded": "Refunded",
   "cn.refundMethod": "Refund method",
   "cn.refundToPatient": "Refund to the patient",
+  "cn.releaseNote": "The invoice will be cancelled: its visit services and laboratory tests can be invoiced again, and the doctor's share is taken back.",
   "cn.title": "Credit notes",
   "cn.tooMuch": "The credit is larger than the invoice amount.",
   "common.actions": "Actions",

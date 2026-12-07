@@ -1488,6 +1488,9 @@ namespace HrmsH.Infrastructure.Migrations
                     b.Property<string>("UpdatedBy")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("VisitServiceId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("InvoiceId");
@@ -1499,6 +1502,8 @@ namespace HrmsH.Infrastructure.Migrations
                     b.HasIndex("PrescriptionItemId")
                         .IsUnique()
                         .HasFilter("[PrescriptionItemId] IS NOT NULL");
+
+                    b.HasIndex("VisitServiceId");
 
                     b.ToTable("InvoiceItems");
                 });
