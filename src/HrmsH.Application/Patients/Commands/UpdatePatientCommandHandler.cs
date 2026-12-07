@@ -21,11 +21,11 @@ public sealed class UpdatePatientCommandHandler : IRequestHandler<UpdatePatientC
         if (patient is null)
             throw new NotFoundException("Patient not found.");
 
-        patient.FullName = request.FullName;
+        patient.FullName = request.FullName.Trim();
         patient.DateOfBirth = request.DateOfBirth;
         patient.Gender = request.Gender;
-        patient.Phone = request.Phone;
-        patient.Email = request.Email;
+        patient.Phone = request.Phone?.Trim();
+        patient.Email = request.Email?.Trim();
         patient.Address = request.Address;
         patient.BloodGroup = string.IsNullOrWhiteSpace(request.BloodGroup) ? null : PatientValidationRules.NormalizeBloodGroup(request.BloodGroup);
         patient.ChronicConditions = request.ChronicConditions;

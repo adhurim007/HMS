@@ -1,3 +1,4 @@
+import { FIELD_ERRORS, notBlankValidator, phoneValidator } from '../../../shared/forms/field-errors';
 import { tr } from '../../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -15,7 +16,7 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-staff-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, TranslatePipe],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, FIELD_ERRORS, RouterLink, TranslatePipe],
     templateUrl: './staff.page.html'
 })
 export class StaffPage implements OnInit {
@@ -58,11 +59,11 @@ export class StaffPage implements OnInit {
   ];
 
   readonly form = this.fb.group({
-    fullName: ['', Validators.required],
+    fullName: ['', [Validators.required, notBlankValidator, Validators.maxLength(200)]],
     staffType: [3, Validators.required],
-    phone: [''],
+    phone: ['', phoneValidator],
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(6)]],
+    password: ['', [Validators.required, Validators.minLength(8)]],
     appRole: ['Reception', Validators.required],
     facilityId: [null as number | null, Validators.required],
     departmentId: [null as number | null],

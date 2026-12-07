@@ -1,3 +1,4 @@
+import { FIELD_ERRORS } from '../../shared/forms/field-errors';
 import { Component, DestroyRef, Input, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
@@ -31,7 +32,7 @@ import {
 
 @Component({
     selector: 'app-visit-prescription-page',
-    imports: [CommonModule, ReactiveFormsModule, RouterLink, AllergyWarningsComponent, TranslatePipe],
+    imports: [CommonModule, ReactiveFormsModule, FIELD_ERRORS, RouterLink, AllergyWarningsComponent, TranslatePipe],
     templateUrl: './visit-prescription.page.html',
     styleUrl: './visit-prescription.page.scss'
 })
@@ -165,9 +166,7 @@ export class VisitPrescriptionPage implements OnInit {
       error: (err) => {
         this.loading = false;
         this.error =
-          err?.error?.message ??
-          err?.message ??
-          'Failed to load prescription.';
+          apiErrorMessage(err);
         this.addItemRow();
       },
     });
@@ -376,9 +375,7 @@ export class VisitPrescriptionPage implements OnInit {
             return;
           }
           this.error =
-            err?.error?.message ??
-            err?.message ??
-            'Failed to save prescription.';
+            apiErrorMessage(err);
         },
       });
   }

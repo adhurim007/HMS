@@ -1,3 +1,4 @@
+import { FIELD_ERRORS } from '../../shared/forms/field-errors';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,7 +10,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 /** Public page: create the portal account with the code from the reception desk. */
 @Component({
     selector: 'app-portal-activate',
-    imports: [CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe],
+    imports: [CommonModule, ReactiveFormsModule, FIELD_ERRORS, RouterLink, TranslatePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [`:host { display: block; min-height: 100vh; background: var(--vz-body-bg); } .box { max-width: 480px; }`],
     template: `

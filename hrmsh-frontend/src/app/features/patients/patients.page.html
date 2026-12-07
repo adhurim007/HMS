@@ -112,7 +112,7 @@
     <div class="hms-save-bar" [class.is-dirty]="form.dirty">
       <div class="hms-save-bar-actions">
         <button type="button" class="btn btn-light" (click)="cancelForm()">{{ 'ui.cancel' | t }}</button>
-        <button type="submit" class="btn btn-primary">{{ 'ui.save' | t }}</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving">{{ 'ui.save' | t }}</button>
       </div>
     </div>
   </form>

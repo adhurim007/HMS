@@ -1,3 +1,4 @@
+import { FIELD_ERRORS } from '../../../shared/forms/field-errors';
 import { tr } from '../../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -20,7 +21,7 @@ interface MenuTreeNode extends MenuDto {
     selector: 'app-menus-page',
     imports: [
         CommonModule,
-        ReactiveFormsModule,
+        ReactiveFormsModule, FIELD_ERRORS,
         FormsModule,
         RouterLink,
         TranslatePipe,

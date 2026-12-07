@@ -1,3 +1,4 @@
+import { FIELD_ERRORS } from '../../shared/forms/field-errors';
 import { AvatarComponent, PageHeaderComponent, StatusBadgeComponent, type Tone } from '../../shared/ui';
 import { storedLocale, tr } from '../../core/i18n/i18n.service';
 import { PdfService } from '../../core/services/pdf.service';
@@ -21,7 +22,7 @@ import { FeedbackService } from '../../shared/ui';
 
 @Component({
     selector: 'app-diagnostics-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, TranslatePipe, AvatarComponent, PageHeaderComponent, StatusBadgeComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, FIELD_ERRORS, RouterLink, TranslatePipe, AvatarComponent, PageHeaderComponent, StatusBadgeComponent],
     templateUrl: './diagnostics.page.html',
     styleUrl: './diagnostics.page.scss'
 })
@@ -420,6 +421,7 @@ export class DiagnosticsPage implements OnInit {
     const testIds = (v.testIds ?? []).map((x) => Number(x)).filter((x) => !Number.isNaN(x));
     if (!v.patientId || testIds.length === 0) {
       this.labOrderForm.markAllAsTouched();
+      this.feedback.warning(tr(!v.patientId ? 'validation.choosePatient' : 'validation.chooseTest'));
       return;
     }
     const visitId = v.visitId ? Number(v.visitId) : null;
@@ -637,7 +639,7 @@ export class DiagnosticsPage implements OnInit {
     if (!this.selectedLabOrder) return;
     if (!this.canValidateStep) return;
     if (!this.canValidateCurrentOrder) {
-      alert(`Cannot validate yet. Missing results for: ${this.getMissingResultItemNames(this.selectedLabOrder).join(', ')}`);
+      this.feedback.warning(tr('lab.missingResults', { names: this.getMissingResultItemNames(this.selectedLabOrder).join(', ') }));
       return;
     }
     if (this.validateLabForm.invalid) {
@@ -694,7 +696,7 @@ export class DiagnosticsPage implements OnInit {
   /** Opens the server-generated PDF report (patient details, flags, validation, PRELIMINARY banner). */
   printLabReport(order: LaboratoryOrderDto): void {
     this.pdf.labReport(order.id).subscribe({
-      error: () => alert('Could not generate the laboratory report.'),
+      error: (e) => this.feedback.error(apiErrorMessage(e)),
     });
   }
 

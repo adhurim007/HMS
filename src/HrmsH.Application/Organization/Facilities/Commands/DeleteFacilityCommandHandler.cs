@@ -27,6 +27,11 @@ public sealed class DeleteFacilityCommandHandler : IRequestHandler<DeleteFacilit
         if (!_currentUser.IsSuperAdmin && _currentUser.HospitalId is int hospitalId && entity.HospitalId != hospitalId)
             throw new NotFoundException("Facility not found.");
 
+        if (await _db.Departments.AnyAsync(d => d.FacilityId == entity.Id, cancellationToken))
+            throw new InvalidOperationException("The facility still has departments; delete or move them first.");
+        if (await _db.Wards.AnyAsync(w => w.FacilityId == entity.Id, cancellationToken))
+            throw new InvalidOperationException("The facility still has wards; delete or move them first.");
+
         entity.IsDeleted = true;
         await _db.SaveChangesAsync(cancellationToken);
     }

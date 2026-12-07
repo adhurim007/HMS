@@ -1,3 +1,4 @@
+import { FIELD_ERRORS, notBlankValidator } from '../../../shared/forms/field-errors';
 import { tr } from '../../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -10,7 +11,7 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-facilities-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, TranslatePipe],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, FIELD_ERRORS, RouterLink, TranslatePipe],
     templateUrl: './facilities.page.html',
     styleUrl: './facilities.page.scss'
 })
@@ -30,7 +31,7 @@ export class FacilitiesPage implements OnInit {
   parentFacilityInput = '';
 
   readonly form = this.fb.group({
-    name: ['', Validators.required],
+    name: ['', [Validators.required, notBlankValidator, Validators.maxLength(200)]],
     code: [''],
     address: [''],
     parentId: [null as number | null],

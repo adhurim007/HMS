@@ -19,6 +19,11 @@ public sealed class DeleteDepartmentCommandHandler : IRequestHandler<DeleteDepar
         if (entity is null)
             throw new NotFoundException("Department not found.");
 
+        if (await _db.StaffMembers.AnyAsync(s => s.DepartmentId == entity.Id && s.IsActive, cancellationToken))
+            throw new InvalidOperationException("The department still has staff; move them before deleting it.");
+        if (await _db.Wards.AnyAsync(w => w.DepartmentId == entity.Id, cancellationToken))
+            throw new InvalidOperationException("The department still has wards; move them before deleting it.");
+
         entity.IsDeleted = true;
         await _db.SaveChangesAsync(cancellationToken);
     }

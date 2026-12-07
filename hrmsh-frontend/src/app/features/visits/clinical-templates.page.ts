@@ -1,3 +1,4 @@
+import { FIELD_ERRORS } from '../../shared/forms/field-errors';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -14,7 +15,7 @@ import { ClinicalFavoritesService, ClinicalTemplateDto, FavoriteDto, FavoriteKin
   selector: 'app-clinical-templates-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, Icd10PickerComponent],
+  imports: [ReactiveFormsModule, FIELD_ERRORS, RouterLink, TranslatePipe, Icd10PickerComponent],
   template: `
 <div class="container-fluid py-3">
   <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">

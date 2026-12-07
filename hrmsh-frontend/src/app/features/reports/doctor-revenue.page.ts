@@ -1,3 +1,4 @@
+import { apiErrorMessage } from '../../core/utils/api-error';
 import { tr } from '../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -137,7 +138,7 @@ export class DoctorRevenueReportPage implements OnInit {
         error: (err) => {
           this.loading = false;
           this.error =
-            err?.error?.message || err?.message || 'Failed to load revenue.';
+            apiErrorMessage(err);
         },
       });
   }

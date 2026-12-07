@@ -1,3 +1,4 @@
+import { apiErrorMessage } from '../../../core/utils/api-error';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -106,7 +107,7 @@ export class DoctorRevenueRulesPage implements OnInit {
         error: (err) => {
           this.loading = false;
           this.error =
-            err?.error?.message || err?.message || 'Failed to load rules.';
+            apiErrorMessage(err);
         },
       });
   }
@@ -181,7 +182,7 @@ export class DoctorRevenueRulesPage implements OnInit {
         error: (err) => {
           this.saving = false;
           this.error =
-            err?.error?.message || err?.message || 'Failed to save rule.';
+            apiErrorMessage(err);
         },
       });
   }

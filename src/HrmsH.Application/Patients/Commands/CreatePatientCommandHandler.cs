@@ -24,8 +24,11 @@ public sealed class CreatePatientCommandHandler : IRequestHandler<CreatePatientC
     {
         var hospitalId = await ResolveHospitalIdAsync(cancellationToken);
 
-        var exists = await _db.Patients.AnyAsync(
-            x => x.HospitalId == hospitalId && x.MedicalRecordNumber == request.MedicalRecordNumber,
+        var mrn = request.MedicalRecordNumber.Trim();
+
+        // A deleted record keeps its number, so the query filter is left out here.
+        var exists = await _db.Patients.IgnoreQueryFilters().AnyAsync(
+            x => x.HospitalId == hospitalId && x.MedicalRecordNumber == mrn,
             cancellationToken);
 
         if (exists)
@@ -34,12 +37,12 @@ public sealed class CreatePatientCommandHandler : IRequestHandler<CreatePatientC
         var patient = new Patient
         {
             HospitalId = hospitalId,
-            MedicalRecordNumber = request.MedicalRecordNumber,
-            FullName = request.FullName,
+            MedicalRecordNumber = mrn,
+            FullName = request.FullName.Trim(),
             DateOfBirth = request.DateOfBirth,
             Gender = request.Gender,
-            Phone = request.Phone,
-            Email = request.Email,
+            Phone = request.Phone?.Trim(),
+            Email = request.Email?.Trim(),
             Address = request.Address,
             BloodGroup = string.IsNullOrWhiteSpace(request.BloodGroup) ? null : PatientValidationRules.NormalizeBloodGroup(request.BloodGroup),
             ChronicConditions = request.ChronicConditions,

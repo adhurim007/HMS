@@ -27,6 +27,9 @@ public sealed class CreateInstallmentPlanCommandHandler : IRequestHandler<Create
         if (invoice is null)
             throw new NotFoundException("Invoice not found.");
 
+        if (await _db.InstallmentPlans.AnyAsync(p => p.InvoiceId == invoice.Id && p.Status == InstallmentPlanStatus.Active, cancellationToken))
+            throw new InvalidOperationException("The invoice already has an active installment plan.");
+
         // Installments only cover what the patient owes; the insurer's share is settled through the claim.
         var patientPaid = await HrmsH.Application.Insurance.InsuranceMath.PatientPaidAsync(_db, invoice.Id, cancellationToken);
         var remaining = Math.Min(invoice.TotalAmount - invoice.PaidAmount, invoice.PatientAmount - patientPaid);

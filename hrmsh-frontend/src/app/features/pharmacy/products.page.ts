@@ -1,3 +1,4 @@
+import { FIELD_ERRORS, notBlankValidator } from '../../shared/forms/field-errors';
 import { tr } from '../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -14,7 +15,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
     selector: 'app-pharmacy-products-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, TranslatePipe],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, FIELD_ERRORS, TranslatePipe],
     templateUrl: './products.page.html',
     styleUrl: './products.page.scss'
 })
@@ -31,14 +32,14 @@ export class PharmacyProductsPage implements OnInit {
   editingId: number | null = null;
   saveError = '';
   form = this.fb.group({
-    code: ['', [Validators.required]],
-    name: ['', [Validators.required]],
+    code: ['', [Validators.required, notBlankValidator, Validators.maxLength(50)]],
+    name: ['', [Validators.required, notBlankValidator, Validators.maxLength(200)]],
     genericName: [''],
     barcode: ['', [Validators.maxLength(64), Validators.pattern(/^\s*[0-9A-Za-z.\-]*\s*$/)]],
     strength: [''],
     unit: [''],
-    defaultSalePrice: [0],
-    reorderLevel: [null as number | null],
+    defaultSalePrice: [0, Validators.min(0)],
+    reorderLevel: [null as number | null, Validators.min(0)],
     isActive: [true],
   });
 

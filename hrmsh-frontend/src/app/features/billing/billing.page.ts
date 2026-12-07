@@ -1,3 +1,4 @@
+import { FIELD_ERRORS } from '../../shared/forms/field-errors';
 import { AvatarComponent, EmptyStateComponent, PageHeaderComponent, StatusBadgeComponent } from '../../shared/ui';
 import { tr } from '../../core/i18n/i18n.service';
 import { PdfService } from '../../core/services/pdf.service';
@@ -30,7 +31,7 @@ import { PatientDto } from '../patients/patients.api';
 
 @Component({
     selector: 'app-billing-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, InvoiceInsuranceComponent, InvoiceCreditNotesComponent, InvoiceDiscountsComponent, TranslatePipe, AvatarComponent, EmptyStateComponent, PageHeaderComponent, StatusBadgeComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, FIELD_ERRORS, RouterLink, InvoiceInsuranceComponent, InvoiceCreditNotesComponent, InvoiceDiscountsComponent, TranslatePipe, AvatarComponent, EmptyStateComponent, PageHeaderComponent, StatusBadgeComponent],
     templateUrl: './billing.page.html',
     styleUrl: './billing.page.scss'
 })
@@ -506,6 +507,8 @@ export class BillingPage implements OnInit {
   submitInvoice(): void {
     if (this.invoiceForm.invalid || this.itemsArray.length === 0) {
       this.invoiceForm.markAllAsTouched();
+      this.invoiceError = tr(!this.invoiceForm.value.patientId ? 'validation.choosePatient'
+        : this.itemsArray.length === 0 ? 'validation.addLine' : 'validation.checkFields');
       return;
     }
     this.invoiceError = null;
@@ -539,15 +542,7 @@ export class BillingPage implements OnInit {
         },
         error: (err) => {
           this.invoiceSubmitting = false;
-          const body = err.error;
-          if (body?.message) {
-            this.invoiceError = body.message;
-          } else if (body?.errors && typeof body.errors === 'object') {
-            const msgs = Object.values(body.errors).flat();
-            this.invoiceError = Array.isArray(msgs) ? msgs.join(' ') : String(body.errors);
-          } else {
-            this.invoiceError = err.message || 'Failed to create invoice. Please try again.';
-          }
+          this.invoiceError = apiErrorMessage(err);
         },
       });
   }

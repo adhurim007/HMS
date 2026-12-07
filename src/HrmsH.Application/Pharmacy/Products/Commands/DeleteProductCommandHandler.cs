@@ -16,6 +16,9 @@ public sealed class DeleteProductCommandHandler : IRequestHandler<DeleteProductC
         var entity = await _db.Products.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
         if (entity is null)
             throw new NotFoundException("Product not found.");
+        var stock = await _db.StockBatches.Where(b => b.ProductId == entity.Id).SumAsync(b => b.QuantityOnHand, cancellationToken);
+        if (stock > 0)
+            throw new InvalidOperationException($"The product still has {stock} in stock; write it off or sell it before deleting it.");
         entity.IsDeleted = true;
         await _db.SaveChangesAsync(cancellationToken);
     }

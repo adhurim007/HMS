@@ -1,3 +1,4 @@
+import { FIELD_ERRORS, notBlankValidator } from '../../../shared/forms/field-errors';
 import { tr } from '../../../core/i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -11,7 +12,7 @@ import { HospitalsService } from './hospitals.service';
 
 @Component({
     selector: 'app-hospitals-page',
-    imports: [CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe, HospitalWizardComponent, HospitalModulesComponent],
+    imports: [CommonModule, ReactiveFormsModule, FIELD_ERRORS, RouterLink, TranslatePipe, HospitalWizardComponent, HospitalModulesComponent],
     templateUrl: './hospitals.page.html',
     styleUrl: './hospitals.page.scss'
 })
@@ -31,7 +32,7 @@ export class HospitalsPage implements OnInit {
   modulesOf: HospitalDto | null = null;
 
   readonly form = this.fb.group({
-    name: ['', Validators.required],
+    name: ['', [Validators.required, notBlankValidator, Validators.maxLength(200)]],
     code: [''],
     address: [''],
   });

@@ -11,7 +11,18 @@ builder.Configuration.AddJsonFile($"appsettings.{builder.Environment.Environment
 builder.Configuration.AddEnvironmentVariables();
 builder.Configuration.AddCommandLine(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
+{
+    // Requests that cannot be read (missing field, text where a number belongs) answer like every other error.
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var errors = context.ModelState.Where(e => e.Value!.Errors.Count > 0).ToDictionary(
+            e => e.Key.Split('.')[^1],
+            e => e.Value!.Errors.Select(x => HrmsH.Application.Common.Localization.Tr.T(
+                x.ErrorMessage.EndsWith("field is required.", StringComparison.Ordinal) ? "This field is required." : "This value is not valid.")).ToArray());
+        return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(HrmsH.Api.Models.ApiResponse<object>.Fail("Validation failed.", errors));
+    };
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {

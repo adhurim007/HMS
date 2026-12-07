@@ -1,3 +1,4 @@
+import { FIELD_ERRORS } from '../../shared/forms/field-errors';
 import { tr } from '../../core/i18n/i18n.service';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,7 +13,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 /** Service catalogue (codes, names, prices) used on visits and invoices. Split out of the billing page. */
 @Component({
     selector: 'app-service-catalog-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, TranslatePipe],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, FIELD_ERRORS, TranslatePipe],
     template: `
     <div class="row mb-3">
       <div class="col-12"><h4 class="mb-0">{{ 'ui.serviceCatalog' | t }}</h4></div>

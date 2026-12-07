@@ -1,8 +1,11 @@
+import { FeedbackService } from '../../shared/ui/feedback.service';
+import { apiErrorMessage } from '../../core/utils/api-error';
+import { FIELD_ERRORS, applyServerErrors, notBlankValidator, notFutureValidator, phoneValidator } from '../../shared/forms/field-errors';
 import { AvatarComponent, PageHeaderComponent } from '../../shared/ui';
 import { tr } from '../../core/i18n/i18n.service';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, ValidatorFn, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { BarcodeScanComponent } from '../../shared/barcode-scan.component';
 import { PatientsService } from './patients.service';
@@ -11,9 +14,11 @@ import { PossibleDuplicatesComponent } from './duplicates/possible-duplicates.co
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { AuthService } from '../../core/services/auth.service';
 
+const mrnValidator: ValidatorFn = (c) => (!c.value || /^[A-Za-z0-9\-/.]+$/.test(String(c.value).trim()) ? null : { mrn: 'validation.mrn' });
+
 @Component({
     selector: 'app-patients-page',
-    imports: [CommonModule, ReactiveFormsModule, RouterLink, PossibleDuplicatesComponent, TranslatePipe, BarcodeScanComponent, PageHeaderComponent, AvatarComponent],
+    imports: [CommonModule, ReactiveFormsModule, FIELD_ERRORS, RouterLink, PossibleDuplicatesComponent, TranslatePipe, BarcodeScanComponent, PageHeaderComponent, AvatarComponent],
     templateUrl: './patients.page.html',
     styleUrl: './patients.page.scss'
 })
@@ -34,25 +39,27 @@ export class PatientsPage implements OnInit {
     { value: 2, label: tr('ui.female') },
   ];
 
+  private readonly feedback = inject(FeedbackService);
+  saving = false;
   editingId: number | null = null;
   readonly canManageDuplicates = ['SuperAdmin', 'HospitalAdmin', 'Manager'].some((r) => this.auth.hasRole(r));
   showForm = false;
 
   readonly form = this.fb.group({
-    medicalRecordNumber: ['', Validators.required],
-    fullName: ['', Validators.required],
-    dateOfBirth: [''],
+    medicalRecordNumber: ['', [Validators.required, Validators.maxLength(50), mrnValidator]],
+    fullName: ['', [Validators.required, notBlankValidator, Validators.minLength(2), Validators.maxLength(200)]],
+    dateOfBirth: ['', notFutureValidator],
     gender: [1, Validators.required],
-    phone: [''],
-    email: ['', Validators.email],
-    address: [''],
+    phone: ['', phoneValidator],
+    email: ['', [Validators.email, Validators.maxLength(200)]],
+    address: ['', Validators.maxLength(500)],
     bloodGroup: [''],
-    chronicConditions: [''],
-    allergies: [''],
+    chronicConditions: ['', Validators.maxLength(2000)],
+    allergies: ['', Validators.maxLength(2000)],
     parentGuardianName: [''],
-    pediatricMtl: ['' as string | number],
-    pediatricGjtl: ['' as string | number],
-    pediatricPkl: ['' as string | number],
+    pediatricMtl: ['' as string | number, [Validators.min(0.01), Validators.max(500)]],
+    pediatricGjtl: ['' as string | number, [Validators.min(0.01), Validators.max(500)]],
+    pediatricPkl: ['' as string | number, [Validators.min(0.01), Validators.max(500)]],
     priorLiveBirth: [null as boolean | null],
     priorAbortion: [null as boolean | null],
   });
@@ -189,6 +196,7 @@ export class PatientsPage implements OnInit {
   }
 
   submit(): void {
+    if (this.saving) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -220,12 +228,11 @@ export class PatientsPage implements OnInit {
       priorAbortion: value.priorAbortion ?? null,
     };
 
+    this.saving = true;
     if (this.editingId == null) {
       this.patientsService.createPatient(payload).subscribe({
-        next: () => {
-          this.showForm = false;
-          this.load();
-        },
+        next: () => this.saved(),
+        error: (err) => this.saveFailed(err),
       });
     } else {
       this.patientsService
@@ -247,12 +254,23 @@ export class PatientsPage implements OnInit {
           priorAbortion: payload.priorAbortion,
         })
         .subscribe({
-          next: () => {
-            this.showForm = false;
-            this.load();
-          },
+          next: () => this.saved(),
+          error: (err) => this.saveFailed(err),
         });
     }
+  }
+
+  private saved(): void {
+    this.saving = false;
+    this.showForm = false;
+    this.feedback.success(tr('validation.saved'));
+    this.load();
+  }
+
+  private saveFailed(err: unknown): void {
+    this.saving = false;
+    applyServerErrors(this.form, err);
+    this.feedback.error(apiErrorMessage(err));
   }
 
   age(dateOfBirth: string): number {

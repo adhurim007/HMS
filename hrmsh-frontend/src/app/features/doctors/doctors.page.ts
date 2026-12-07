@@ -1,5 +1,8 @@
+import { FeedbackService } from '../../shared/ui/feedback.service';
+import { apiErrorMessage } from '../../core/utils/api-error';
+import { FIELD_ERRORS, notBlankValidator, phoneValidator } from '../../shared/forms/field-errors';
 import { AvatarComponent, PageHeaderComponent, StatusBadgeComponent } from '../../shared/ui';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
@@ -13,7 +16,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-doctors-page',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, TranslatePipe, AvatarComponent, PageHeaderComponent, StatusBadgeComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, FIELD_ERRORS, TranslatePipe, AvatarComponent, PageHeaderComponent, StatusBadgeComponent],
     templateUrl: './doctors.page.html',
     styleUrl: './doctors.page.scss'
 })
@@ -44,8 +47,8 @@ export class DoctorsPage implements OnInit {
   private visitSettingsId: number | null = null;
 
   readonly form = this.fb.group({
-    fullName: ['', [Validators.required]],
-    phone: [''],
+    fullName: ['', [Validators.required, notBlankValidator, Validators.maxLength(200)]],
+    phone: ['', phoneValidator],
     email: [''],
     password: [''],
     facilityId: [null as number | null],
@@ -80,6 +83,8 @@ export class DoctorsPage implements OnInit {
     sunStart: ['09:00'],
     sunEnd: ['17:00'],
   });
+
+  private readonly feedback = inject(FeedbackService);
 
   constructor(
     private readonly doctorsService: DoctorsService,
@@ -233,7 +238,7 @@ export class DoctorsPage implements OnInit {
     });
     this.facilityFormInput = '';
     this.form.get('email')?.setValidators([Validators.required, Validators.email]);
-    this.form.get('password')?.setValidators([Validators.required]);
+    this.form.get('password')?.setValidators([Validators.required, Validators.minLength(8)]);
     this.onFacilityChange();
     this.showForm = true;
   }
@@ -386,26 +391,17 @@ export class DoctorsPage implements OnInit {
                         this.load();
                       },
                       error: (err) => {
-                        const msg =
-                          err?.error?.message ??
-                          err?.message ??
-                          'Failed to save weekly schedule.';
-                        alert(msg);
+                        this.feedback.error(apiErrorMessage(err));
                       },
                     });
                 },
                 error: (err) => {
-                  const msg =
-                    err?.error?.message ??
-                    err?.message ??
-                    'Failed to save visit settings.';
-                  alert(msg);
+                  this.feedback.error(apiErrorMessage(err));
                 },
               });
           },
           error: (err) => {
-            const msg = err?.error?.message ?? err?.message ?? 'Failed to create doctor.';
-            alert(msg);
+            this.feedback.error(apiErrorMessage(err));
           },
         });
     } else {
@@ -451,20 +447,12 @@ export class DoctorsPage implements OnInit {
                         this.load();
                       },
                       error: (err) => {
-                        const msg =
-                          err?.error?.message ??
-                          err?.message ??
-                          'Failed to save weekly schedule.';
-                        alert(msg);
+                        this.feedback.error(apiErrorMessage(err));
                       },
                     });
                 },
                 error: (err) => {
-                  const msg =
-                    err?.error?.message ??
-                    err?.message ??
-                    'Failed to save visit settings.';
-                  alert(msg);
+                  this.feedback.error(apiErrorMessage(err));
                 },
               });
           },

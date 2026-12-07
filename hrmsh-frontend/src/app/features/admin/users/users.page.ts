@@ -1,3 +1,4 @@
+import { apiErrorMessage } from '../../../core/utils/api-error';
 import { tr } from '../../../core/i18n/i18n.service';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -41,7 +42,7 @@ export class UsersPage implements OnInit {
 
   readonly form = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', Validators.required],
+    password: ['', [Validators.required, Validators.minLength(8)]],
     role: ['', Validators.required],
     hospitalId: [null as number | null],
     facilityId: [null as number | null],
@@ -203,7 +204,7 @@ export class UsersPage implements OnInit {
         },
         error: (err) => {
           this.resetPasswordSaving = false;
-          const msg = err?.error?.message ?? err?.message ?? 'Failed to reset password.';
+          const msg = apiErrorMessage(err);
           this.resetPasswordError = msg;
         },
       });
@@ -244,7 +245,7 @@ export class UsersPage implements OnInit {
       },
       error: (err) => {
         this.saving = false;
-        this.errorMessage = err?.message || 'Failed to create user.';
+        this.errorMessage = apiErrorMessage(err);
       },
     });
   }

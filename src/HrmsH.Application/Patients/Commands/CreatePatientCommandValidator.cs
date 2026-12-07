@@ -8,6 +8,7 @@ public sealed class CreatePatientCommandValidator : AbstractValidator<CreatePati
     {
         RuleFor(x => x.MedicalRecordNumber).ValidMrn();
         RuleFor(x => x.FullName).ValidFullName();
+        RuleFor(x => x.Gender).IsInEnum();
         RuleFor(x => x.Email).MaximumLength(200).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email));
         RuleFor(x => x.Phone).ValidPhone();
         RuleFor(x => x.DateOfBirth).ValidDateOfBirth();

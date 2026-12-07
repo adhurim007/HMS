@@ -1,3 +1,4 @@
+import { FIELD_ERRORS } from '../../shared/forms/field-errors';
 import { PageHeaderComponent, StatCardComponent, StatusBadgeComponent } from '../../shared/ui';
 import { invoiceStatusKey, invoiceTone } from '../billing/billing.api';
 import { tr } from '../../core/i18n/i18n.service';
@@ -22,7 +23,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
     selector: 'app-patient-billing-page',
-    imports: [CommonModule, RouterLink, ReactiveFormsModule, TranslatePipe, PageHeaderComponent, StatCardComponent, StatusBadgeComponent],
+    imports: [CommonModule, RouterLink, ReactiveFormsModule, FIELD_ERRORS, TranslatePipe, PageHeaderComponent, StatCardComponent, StatusBadgeComponent],
     templateUrl: './patient-billing.page.html',
     styleUrl: './patient-billing.page.scss'
 })

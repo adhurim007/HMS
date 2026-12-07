@@ -1,3 +1,4 @@
+import { FIELD_ERRORS } from '../../shared/forms/field-errors';
 import { PageHeaderComponent, StatCardComponent } from '../../shared/ui';
 import { tr } from '../../core/i18n/i18n.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
@@ -17,7 +18,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
  */
 @Component({
     selector: 'app-cash-register-page',
-    imports: [CommonModule, ReactiveFormsModule, TranslatePipe, PageHeaderComponent, StatCardComponent],
+    imports: [CommonModule, ReactiveFormsModule, FIELD_ERRORS, TranslatePipe, PageHeaderComponent, StatCardComponent],
     templateUrl: './cash-register.page.html',
     styleUrl: './cash-register.page.scss',
     changeDetection: ChangeDetectionStrategy.OnPush

@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace HrmsH.Application.Common.Localization;
 
@@ -41,6 +42,36 @@ public static class Tr
     /// <summary>Translates a composite format ("{0} unpaid invoices") and fills it in.</summary>
     public static string F(string englishFormat, params object?[] args) =>
         string.Format(CultureInfo.CurrentCulture, T(englishFormat), args);
+
+    /// <summary>
+    /// Translates a finished message. Messages that were built with values in them ("Bed A1 is not in use.")
+    /// are matched against the templates in the dictionary ("Bed {0} is not in use.").
+    /// </summary>
+    public static string Message(string english)
+    {
+        if (!Dictionaries.TryGetValue(Language, out var dict)) return english;
+        if (dict.TryGetValue(english, out var exact)) return exact;
+        foreach (var (pattern, translation) in Templates.Value[Language])
+        {
+            var m = pattern.Match(english);
+            if (m.Success)
+                return string.Format(translation, m.Groups.Cast<Group>().Skip(1).Select(g => (object)T(g.Value)).ToArray());
+        }
+        return english;
+    }
+
+    // Longest template first, so the most specific one wins.
+    private static readonly Lazy<Dictionary<string, List<(Regex Pattern, string Translation)>>> Templates = new(() =>
+        Dictionaries.ToDictionary(d => d.Key, d => d.Value
+            .Where(kv => kv.Key.Contains("{0}") && kv.Key.Any(char.IsLetter))
+            .OrderByDescending(kv => kv.Key.Length)
+            .Select(kv => (new Regex("^" + Regex.Replace(Regex.Escape(kv.Key), @"\\\{\d+\}", "(.+?)") + "$", RegexOptions.CultureInvariant | RegexOptions.Singleline), kv.Value))
+            .Where(x => TemplateInOrder(x.Item1, x.Value))
+            .ToList()));
+
+    /// <summary>The number of captures must cover every placeholder the translation uses.</summary>
+    private static bool TemplateInOrder(Regex pattern, string translation) =>
+        Regex.Matches(translation, @"\{(\d+)\}").All(m => int.Parse(m.Groups[1].Value) < pattern.GetGroupNumbers().Length - 1);
 
     /// <summary>Enum value as a translated word (e.g. AppointmentStatus.NoShow → "Mosparaqitje").</summary>
     public static string T<TEnum>(TEnum value) where TEnum : struct, Enum => T(value.ToString());

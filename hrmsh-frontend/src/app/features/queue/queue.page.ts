@@ -1,3 +1,4 @@
+import { FIELD_ERRORS } from '../../shared/forms/field-errors';
 import { PageHeaderComponent, StatCardComponent } from '../../shared/ui';
 import { tr } from '../../core/i18n/i18n.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
@@ -36,7 +37,7 @@ const DEPT_KEY = 'queue.department';
  */
 @Component({
     selector: 'app-queue-page',
-    imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, TriageDrawerComponent, TranslatePipe, PageHeaderComponent, StatCardComponent],
+    imports: [CommonModule, ReactiveFormsModule, FIELD_ERRORS, FormsModule, RouterLink, TriageDrawerComponent, TranslatePipe, PageHeaderComponent, StatCardComponent],
     templateUrl: './queue.page.html',
     styleUrl: './queue.page.scss',
     changeDetection: ChangeDetectionStrategy.OnPush

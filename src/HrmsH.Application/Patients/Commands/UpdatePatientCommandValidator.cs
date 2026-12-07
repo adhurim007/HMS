@@ -8,6 +8,7 @@ public sealed class UpdatePatientCommandValidator : AbstractValidator<UpdatePati
     {
         RuleFor(x => x.Id).GreaterThan(0);
         RuleFor(x => x.FullName).ValidFullName();
+        RuleFor(x => x.Gender).IsInEnum();
         RuleFor(x => x.Email).MaximumLength(200).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email));
         RuleFor(x => x.Phone).ValidPhone();
         RuleFor(x => x.DateOfBirth).ValidDateOfBirth();

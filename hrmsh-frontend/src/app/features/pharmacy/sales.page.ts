@@ -126,7 +126,7 @@ export class PharmacySalesPage implements OnInit {
         this.patientId = null;
         this.patientLoading = false;
         this.error =
-          err?.error?.message || err?.message || 'Failed to load patient.';
+          apiErrorMessage(err);
       },
     });
   }
@@ -230,7 +230,7 @@ export class PharmacySalesPage implements OnInit {
             this.allergyConflicts = report.allergyConflicts;
             this.interactions = report.interactions;
           }
-          this.error = err?.error?.message || err?.message || 'Failed to sell.';
+          this.error = apiErrorMessage(err);
         },
       });
   }

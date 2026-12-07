@@ -603,3 +603,11 @@
   .btn-soft-info,
   .btn-soft-primary { color: #8fc4ff; }
 }
+
+// Message under an invalid field.
+.hms-field-error {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--vz-danger);
+}
+[data-bs-theme='dark'] .hms-field-error { color: #ff9a8f; }

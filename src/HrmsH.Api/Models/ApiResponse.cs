@@ -11,7 +11,7 @@ public sealed class ApiResponse<T>
         new() { Success = true, Data = data, Message = message };
 
     public static ApiResponse<T> Fail(string message, object? errors = null) =>
-        new() { Success = false, Message = message, Errors = errors };
+        new() { Success = false, Message = HrmsH.Application.Common.Localization.Tr.Message(message), Errors = errors };
 }
 
 public sealed class PagedApiResponse<T>

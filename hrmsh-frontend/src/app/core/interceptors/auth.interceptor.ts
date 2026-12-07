@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { FacilityContextService } from '../services/facility-context.service';
+import { noteFailedChange } from '../app-error-handler';
 import { storedLang } from '../i18n/i18n.service';
 import { PORTAL_PATIENT_HEADER, actingPortalPatient, setActingPortalPatient } from '../../features/portal/portal.api';
 
@@ -32,6 +33,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(outgoing).pipe(
     catchError((err: unknown) => {
+      if (err instanceof HttpErrorResponse && req.method !== 'GET') {
+        noteFailedChange(err);
+      }
       // The family link was ended: fall back to the account holder's own record.
       if (actingPatient && err instanceof HttpErrorResponse && err.status === 403) {
         setActingPortalPatient(null);

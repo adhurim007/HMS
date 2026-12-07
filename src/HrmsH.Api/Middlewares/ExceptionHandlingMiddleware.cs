@@ -28,7 +28,7 @@ public sealed class ExceptionHandlingMiddleware
         {
             var errors = ex.Errors
                 .GroupBy(e => e.PropertyName)
-                .ToDictionary(g => g.Key, g => g.Select(x => T(x.ErrorMessage)).ToArray());
+                .ToDictionary(g => g.Key, g => g.Select(x => Message(x.ErrorMessage)).ToArray());
 
             await WriteError(context, HttpStatusCode.BadRequest, T("Validation failed."), errors);
         }
@@ -45,6 +45,12 @@ public sealed class ExceptionHandlingMiddleware
             await WriteError(context, HttpStatusCode.Conflict,
                 T("The record was changed by another user. Reload and try again."));
         }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException ex) when (DatabaseMessage(ex) is not null)
+        {
+            _logger.LogWarning(ex, "The database refused a change");
+            var (status, message) = DatabaseMessage(ex)!.Value;
+            await WriteError(context, status, message);
+        }
         catch (HrmsH.Application.Clinical.Allergies.AllergyConflictException ex)
         {
             // 409 with the individual warnings, so the screen can list them and ask for a reason.
@@ -60,6 +66,17 @@ public sealed class ExceptionHandlingMiddleware
             await WriteError(context, HttpStatusCode.InternalServerError, T("An unexpected error occurred."));
         }
     }
+
+    /// <summary>A readable message for the database errors a user can cause; null for real faults.</summary>
+    private static (HttpStatusCode Status, string Message)? DatabaseMessage(Exception ex) =>
+        (ex.InnerException as Microsoft.Data.SqlClient.SqlException)?.Number switch
+        {
+            2601 or 2627 => (HttpStatusCode.Conflict, "A record with the same value already exists."),
+            547 => (HttpStatusCode.Conflict, "This record is used elsewhere, so it cannot be changed or deleted."),
+            2628 or 8152 => (HttpStatusCode.BadRequest, "One of the texts is too long."),
+            8115 => (HttpStatusCode.BadRequest, "One of the numbers is too large."),
+            _ => null,
+        };
 
     // Same casing as the rest of the API (camelCase); the frontend reads `message` / `errors`.
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);

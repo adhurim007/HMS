@@ -1,3 +1,4 @@
+import { apiErrorMessage } from '../../core/utils/api-error';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -77,9 +78,7 @@ export class ProfilePage implements OnInit {
         error: (err) => {
           this.loadingProfile = false;
           const msg =
-            err?.error?.message ??
-            err?.message ??
-            'Failed to load profile information.';
+            apiErrorMessage(err);
           this.profileError = msg;
         },
       });
@@ -118,9 +117,7 @@ export class ProfilePage implements OnInit {
         error: (err) => {
           this.savingProfile = false;
           const msg =
-            err?.error?.message ??
-            err?.message ??
-            'Failed to save profile.';
+            apiErrorMessage(err);
           this.profileError = msg;
         },
       });
@@ -155,9 +152,7 @@ export class ProfilePage implements OnInit {
         error: (err) => {
           this.changingPassword = false;
           const msg =
-            err?.error?.message ??
-            err?.message ??
-            'Failed to change password.';
+            apiErrorMessage(err);
           this.passwordError = msg;
         },
       });

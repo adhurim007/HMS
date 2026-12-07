@@ -1,3 +1,4 @@
+import { FIELD_ERRORS } from '../../../shared/forms/field-errors';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -15,7 +16,7 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
     selector: 'app-localization-page',
     imports: [
         CommonModule,
-        ReactiveFormsModule,
+        ReactiveFormsModule, FIELD_ERRORS,
         FormsModule,
         RouterLink,
         TranslatePipe,

@@ -163,7 +163,7 @@ export class PharmacyPurchasesPage implements OnInit {
         },
         error: (err) => {
           this.submitting = false;
-          this.error = err?.error?.message || err?.message || 'Failed to create purchase invoice.';
+          this.error = apiErrorMessage(err);
         },
       });
   }
