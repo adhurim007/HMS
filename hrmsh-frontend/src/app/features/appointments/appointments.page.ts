@@ -42,6 +42,9 @@ export class AppointmentsPage implements OnInit {
   readonly statuses = STATUS_NAMES.filter((s) => s);
   readonly isDoctorOnly = this.auth.hasRole('Doctor') && !['SuperAdmin', 'HospitalAdmin', 'Manager', 'Reception'].some((r) => this.auth.hasRole(r));
 
+  /** Nurses see the list; booking is for the desk and doctors. */
+  readonly canBook = this.auth.hasAnyRole('HospitalAdmin', 'Manager', 'Reception', 'Doctor');
+
   view: 'list' | 'month' = 'list';
   items: AppointmentDto[] = [];
   totalCount = 0;

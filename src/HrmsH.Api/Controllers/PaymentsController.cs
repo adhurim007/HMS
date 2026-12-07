@@ -10,7 +10,7 @@ namespace HrmsH.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "SuperAdmin,HospitalAdmin,Reception,Finance,Manager")]
+[Authorize(Roles = "SuperAdmin,HospitalAdmin,Reception,Finance,Manager,Pharmacist")] // the pharmacist: pharmacy invoices only (PaymentRules)
 public sealed class PaymentsController : ControllerBase
 {
     private readonly IMediator _mediator;

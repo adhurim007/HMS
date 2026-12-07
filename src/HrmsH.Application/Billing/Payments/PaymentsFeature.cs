@@ -34,6 +34,7 @@ public sealed class GetInvoicePaymentsQueryHandler(IHrmsDbContext db, ICurrentUs
     {
         var invoice = await db.Invoices.AsNoTracking().FirstOrDefaultAsync(i => i.Id == r.InvoiceId, ct)
                       ?? throw new NotFoundException("Invoice not found.");
+        await PaymentRules.EnsureMayHandleAsync(db, user, invoice.Id, ct);
         var payments = await db.Payments.AsNoTracking().Include(p => p.CashRegisterSession).Where(p => p.InvoiceId == invoice.Id)
             .OrderByDescending(p => p.PaymentDate).ThenByDescending(p => p.Id).ToListAsync(ct);
         var reversed = payments.Where(p => p.ReversesPaymentId != null).Select(p => p.ReversesPaymentId!.Value).ToHashSet();
@@ -85,6 +86,7 @@ public sealed class ReversePaymentCommandHandler(IHrmsDbContext db, ICurrentUser
         var payment = await db.Payments.FirstOrDefaultAsync(p => p.Id == r.PaymentId, ct) ?? throw new NotFoundException("Payment not found.");
         // Through the invoice, so the hospital filter applies.
         var invoice = await db.Invoices.FirstOrDefaultAsync(i => i.Id == payment.InvoiceId, ct) ?? throw new NotFoundException("Payment not found.");
+        await PaymentRules.EnsureMayHandleAsync(db, user, invoice.Id, ct);
 
         if (payment.InsuranceClaimId is not null) throw new InvalidOperationException("Payments from an insurer are corrected through the claim.");
         if (payment.Amount <= 0) throw new InvalidOperationException("A refund or a reversal cannot be reversed.");

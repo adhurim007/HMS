@@ -73,7 +73,7 @@ public sealed class LaboratoryController : ControllerBase
         Ok(ApiResponse<IReadOnlyList<LaboratoryCollectorDto>>.Ok(await _mediator.Send(new GetLaboratoryCollectorsQuery(), ct)));
 
     [HttpPost("orders")]
-    [Authorize(Roles = "Doctor,Reception,Laboratory,Laboratori,SuperAdmin,HospitalAdmin")]
+    [Authorize(Roles = "Doctor,Reception,Laboratory,Laboratori,Manager,SuperAdmin,HospitalAdmin")]
     public async Task<ActionResult<ApiResponse<LaboratoryOrderDto>>> CreateOrder([FromBody] CreateLaboratoryOrderRequest request, CancellationToken ct)
     {
         var order = await _mediator.Send(new CreateLaboratoryOrderCommand(
@@ -99,7 +99,7 @@ public sealed class LaboratoryController : ControllerBase
     }
 
     [HttpPut("orders/{orderId:int}/mark-paid")]
-    [Authorize(Roles = "Reception,Laboratory,Laboratori,SuperAdmin,HospitalAdmin")]
+    [Authorize(Roles = "Reception,Laboratory,Laboratori,Manager,SuperAdmin,HospitalAdmin")]
     public async Task<ActionResult<ApiResponse<object>>> MarkPaid([FromRoute] int orderId, [FromBody] MarkOrderPaidRequest request, CancellationToken ct)
     {
         await _mediator.Send(new MarkLaboratoryOrderPaidCommand(orderId, request.PaymentMethod), ct);

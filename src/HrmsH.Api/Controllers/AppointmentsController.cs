@@ -18,9 +18,11 @@ namespace HrmsH.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "SuperAdmin,HospitalAdmin,Reception,Doctor,Manager")]
+[Authorize(Roles = "SuperAdmin,HospitalAdmin,Reception,Doctor,Manager,Nurse")] // nurses read only
 public sealed class AppointmentsController : ControllerBase
 {
+    private const string Booking = "SuperAdmin,HospitalAdmin,Reception,Doctor,Manager";
+
     private readonly IMediator _mediator;
 
     public AppointmentsController(IMediator mediator) => _mediator = mediator;
@@ -52,6 +54,7 @@ public sealed class AppointmentsController : ControllerBase
         Ok(ApiResponse<AppointmentDto>.Ok(await _mediator.Send(new GetAppointmentByIdQuery(id), ct)));
 
     [HttpPost]
+    [Authorize(Roles = Booking)]
     public async Task<ActionResult<ApiResponse<AppointmentDto>>> Create([FromBody] CreateAppointmentCommand command, CancellationToken ct)
     {
         var dto = await _mediator.Send(command, ct);
@@ -59,6 +62,7 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = Booking)]
     public async Task<ActionResult<ApiResponse<AppointmentDto>>> Update(int id, [FromBody] UpdateAppointmentCommand command, CancellationToken ct)
     {
         if (id != command.Id)
@@ -67,6 +71,7 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/status")]
+    [Authorize(Roles = Booking)]
     public async Task<ActionResult<ApiResponse<object>>> ChangeStatus(int id, [FromQuery] AppointmentStatus status, [FromQuery] string? reason, CancellationToken ct)
     {
         await _mediator.Send(new ChangeAppointmentStatusCommand(id, status, reason), ct);
@@ -84,19 +89,23 @@ public sealed class AppointmentsController : ControllerBase
 
     /// <summary>Drag and drop: move to a new start (and optionally another doctor), keeping the booking rules.</summary>
     [HttpPut("{id:int}/reschedule")]
+    [Authorize(Roles = Booking)]
     public async Task<ActionResult<ApiResponse<AppointmentDto>>> Reschedule(int id, [FromBody] RescheduleRequest r, CancellationToken ct) =>
         Ok(ApiResponse<AppointmentDto>.Ok(await _mediator.Send(new RescheduleAppointmentCommand(id, r.NewStart, r.NewDoctorId), ct)));
 
     /// <summary>Patients waiting for a free appointment.</summary>
     [HttpGet("waitlist")]
+    [Authorize(Roles = Booking)]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<WaitlistEntryDto>>>> Waitlist([FromQuery] int? doctorId, [FromQuery] DateOnly? date, CancellationToken ct) =>
         Ok(ApiResponse<IReadOnlyList<WaitlistEntryDto>>.Ok(await _mediator.Send(new GetWaitlistQuery(doctorId, date), ct)));
 
     [HttpPost("waitlist")]
+    [Authorize(Roles = Booking)]
     public async Task<ActionResult<ApiResponse<WaitlistEntryDto>>> AddToWaitlist([FromBody] AddToWaitlistCommand command, CancellationToken ct) =>
         Ok(ApiResponse<WaitlistEntryDto>.Ok(await _mediator.Send(command, ct)));
 
     [HttpPost("waitlist/{id:int}/remove")]
+    [Authorize(Roles = Booking)]
     public async Task<ActionResult<ApiResponse<object>>> RemoveFromWaitlist(int id, CancellationToken ct)
     {
         await _mediator.Send(new RemoveFromWaitlistCommand(id), ct);

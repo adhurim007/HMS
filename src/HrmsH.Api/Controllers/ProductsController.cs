@@ -51,6 +51,7 @@ public sealed class ProductsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Pharmacist,Finance")] // medicines and prices: not reception or doctors
     public async Task<ActionResult<ApiResponse<ProductDto>>> Create([FromBody] CreateProductCommand command)
     {
         var dto = await _mediator.Send(command);
@@ -58,6 +59,7 @@ public sealed class ProductsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Pharmacist,Finance")] // medicines and prices: not reception or doctors
     public async Task<ActionResult<ApiResponse<ProductDto>>> Update([FromRoute] int id, [FromBody] UpdateProductCommand command)
     {
         if (id != command.Id)
@@ -67,6 +69,7 @@ public sealed class ProductsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Pharmacist,Finance")] // medicines and prices: not reception or doctors
     public async Task<ActionResult<ApiResponse<object>>> Delete([FromRoute] int id)
     {
         await _mediator.Send(new DeleteProductCommand(id));

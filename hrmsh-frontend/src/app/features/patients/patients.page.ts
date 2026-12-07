@@ -42,6 +42,8 @@ export class PatientsPage implements OnInit {
   private readonly feedback = inject(FeedbackService);
   saving = false;
   editingId: number | null = null;
+  readonly canBill = this.auth.hasAnyRole('HospitalAdmin', 'Manager', 'Reception', 'Finance');
+  readonly canDelete = this.auth.hasAnyRole('HospitalAdmin', 'Manager');
   readonly canManageDuplicates = ['SuperAdmin', 'HospitalAdmin', 'Manager'].some((r) => this.auth.hasRole(r));
   showForm = false;
 

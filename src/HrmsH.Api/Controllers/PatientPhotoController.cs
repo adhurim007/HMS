@@ -9,7 +9,7 @@ namespace HrmsH.Api.Controllers;
 /// <summary>Patient photo and the printable patient card (module "patients" in the permission matrix).</summary>
 [ApiController]
 [Route("api/patients/{patientId:int}")]
-[Authorize]
+[Authorize(Roles = HrmsH.Domain.Identity.SystemRoles.AnyStaff)]
 public sealed class PatientPhotoController : ControllerBase
 {
     private readonly IMediator _mediator;

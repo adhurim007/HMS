@@ -16,6 +16,7 @@ public sealed class AddPaymentCommandHandler(IHrmsDbContext db, IFacilityContext
     {
         var invoice = await db.Invoices.FirstOrDefaultAsync(x => x.Id == request.InvoiceId, cancellationToken)
                       ?? throw new NotFoundException("Invoice not found.");
+        await PaymentRules.EnsureMayHandleAsync(db, currentUser, invoice.Id, cancellationToken);
         if (PaymentRules.CannotPay(invoice) is { } why)
             throw new InvalidOperationException(why);
 

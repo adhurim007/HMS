@@ -69,8 +69,10 @@
 
 <div class="alert alert-success alert-dismissible d-flex align-items-center" *ngIf="notice">
   <i class="ri-checkbox-circle-line me-2 fs-16"></i>{{ notice }}
-  <button type="button" class="btn-close" (click)="notice = ''"></button>
+  <button type="button" class="btn-close" (click)="notice = ''; payInvoiceId = null"></button>
 </div>
+
+<app-invoice-payments *ngIf="payInvoiceId" [invoiceId]="payInvoiceId" />
 
 <div class="row">
   <div class="col-12">
@@ -115,8 +117,8 @@
                     class="btn btn-soft-primary btn-sm"
                     (click)="openForPrint(p)"
                   >
-                    <i class="me-1" [ngClass]="p.status === 3 || p.status === 4 ? 'ri-eye-line' : 'ri-capsule-line'"></i>
-                    {{ p.status === 3 || p.status === 4 ? ('ui.viewPrint' | t) : ('ui.viewDispense' | t) }}
+                    <i class="me-1" [ngClass]="!mayDispense || p.status === 3 || p.status === 4 ? 'ri-eye-line' : 'ri-capsule-line'"></i>
+                    {{ !mayDispense || p.status === 3 || p.status === 4 ? ('ui.viewPrint' | t) : ('ui.viewDispense' | t) }}
                   </button>
                 </td>
               </tr>
@@ -246,7 +248,7 @@
                   <td>{{ i.instructions || '-' }}</td>
                   <td *ngIf="canDispense()">
                     <input type="number" class="form-control form-control-sm" min="0" [max]="i.quantity"
-                           [(ngModel)]="dispenseQty[i.id]" [attr.aria-label]="'Quantity to dispense of ' + i.productName" />
+                           [(ngModel)]="dispenseQty[i.id]" [attr.aria-label]="('ui.dispense' | t) + ': ' + i.productName" />
                   </td>
                 </tr>
               </tbody>

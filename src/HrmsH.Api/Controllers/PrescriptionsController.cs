@@ -10,7 +10,7 @@ namespace HrmsH.Api.Controllers;
 /// <summary>Prescriptions: write (doctor), print (PDF) and dispense (pharmacy). Rules live in the Application layer.</summary>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "SuperAdmin,HospitalAdmin,Doctor,Reception,Pharmacist,Manager")]
+[Authorize(Roles = "SuperAdmin,HospitalAdmin,Doctor,Reception,Pharmacist,Manager,Nurse")] // reception and nurses read only
 public sealed class PrescriptionsController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -90,7 +90,7 @@ public sealed class PrescriptionsController : ControllerBase
 
     /// <summary>Dispenses (FEFO from stock) and bills the prescription in one transaction.</summary>
     [HttpPost("{id:int}/dispense")]
-    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Pharmacist,Finance,Manager")]
+    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Pharmacist,Manager")]
     public async Task<ActionResult<ApiResponse<object>>> Dispense([FromRoute] int id, [FromBody] DispensePrescriptionRequest request, CancellationToken ct)
     {
         var invoiceId = await _mediator.Send(new DispensePrescriptionCommand(

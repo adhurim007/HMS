@@ -3,7 +3,7 @@
 </hms-page-header>
 
 <div *ngIf="tab==='laboratory'">
-  <div class="card mb-3">
+  <div class="card mb-3" *ngIf="canOrder">
     <div class="card-header"><h6 class="mb-0">{{ 'ui.step1CreateLaboratoryOrder' | t }}</h6></div>
     <form [formGroup]="labOrderForm" (ngSubmit)="createLabOrder()" class="card-body">
       <div class="row g-3">

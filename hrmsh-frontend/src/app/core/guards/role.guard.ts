@@ -1,12 +1,19 @@
 import { inject } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivateFn, Router } from '@angular/router';
 import { map } from 'rxjs/operators';
+import { FeedbackService } from '../../shared/ui/feedback.service';
+import { tr } from '../i18n/i18n.service';
 import { AuthService } from '../services/auth.service';
 import { PermissionsService, moduleOfPath } from '../services/permissions.service';
 
 /** Full path of a route, e.g. "pharmacy/stock" or "patients/:id/card". */
 function fullPath(route: ActivatedRouteSnapshot): string {
   return route.pathFromRoot.map((r) => r.routeConfig?.path ?? '').filter((p) => p).join('/');
+}
+
+function refuse(router: Router, feedback: FeedbackService, route: ActivatedRouteSnapshot) {
+  feedback.warning(tr('role.denied'));
+  return router.createUrlTree(['/dashboard'], { queryParams: { denied: route.routeConfig?.path ?? '' } });
 }
 
 /**
@@ -21,7 +28,8 @@ export const roleGuard: CanActivateFn = (route) => {
   const router = inject(Router);
   const path = fullPath(route);
   const module = moduleOfPath(path);
-  const denied = () => router.createUrlTree(['/dashboard'], { queryParams: { denied: route.routeConfig?.path ?? '' } });
+  const feedback = inject(FeedbackService);
+  const denied = () => refuse(router, feedback, route);
   const byRole = roles.length === 0 || roles.some((r) => auth.hasRole(r)) || auth.hasRole('SuperAdmin');
 
   if (!module || auth.hasRole('SuperAdmin')) return byRole ? true : denied();
@@ -37,7 +45,8 @@ export const permissionChildGuard: CanActivateFn = (route) => {
   const auth = inject(AuthService);
   if (!module || auth.hasRole('SuperAdmin')) return true;
   const router = inject(Router);
+  const feedback = inject(FeedbackService);
   return inject(PermissionsService)
     .mine()
-    .pipe(map((p) => (p.deniedViews.includes(module) && !p.grantedViews.includes(module) ? router.createUrlTree(['/dashboard'], { queryParams: { denied: route.routeConfig?.path ?? '' } }) : true)));
+    .pipe(map((p) => (p.deniedViews.includes(module) && !p.grantedViews.includes(module) ? refuse(router, feedback, route) : true)));
 };

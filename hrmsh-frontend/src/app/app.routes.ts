@@ -42,6 +42,8 @@ export const routes: Routes = [
       },
       {
         path: 'patients/:id/billing',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Reception', 'Finance'] },
         loadComponent: () =>
           import('./features/patients/patient-billing.page').then(
             (m) => m.PatientBillingPage,
@@ -58,6 +60,8 @@ export const routes: Routes = [
       },
       {
         path: 'appointments',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Reception', 'Doctor', 'Nurse'] },
         loadComponent: () =>
           import('./features/appointments/appointments.page').then(
             (m) => m.AppointmentsPage,
@@ -71,6 +75,8 @@ export const routes: Routes = [
       },
       {
         path: 'visits',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Reception', 'Doctor', 'Nurse', 'Laboratory'] },
         loadComponent: () =>
           import('./features/visits/visits.page').then(
             (m) => m.VisitsPage,
@@ -78,6 +84,8 @@ export const routes: Routes = [
       },
       {
         path: 'visits/templates',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Doctor', 'Nurse'] },
         loadComponent: () =>
           import('./features/visits/clinical-templates.page').then(
             (m) => m.ClinicalTemplatesPage,
@@ -85,11 +93,15 @@ export const routes: Routes = [
       },
       {
         path: 'visits/:id',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Reception', 'Doctor', 'Nurse', 'Laboratory'] },
         canDeactivate: [(page: import('./features/visits/visit-workspace.page').VisitWorkspacePage) => page.canLeave()],
         loadComponent: () => import('./features/visits/visit-workspace.page').then((m) => m.VisitWorkspacePage),
       },
       {
         path: 'visits/:id/prescription',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Doctor'] },
         loadComponent: () =>
           import('./features/visits/visit-prescription.page').then(
             (m) => m.VisitPrescriptionPage,
@@ -97,6 +109,8 @@ export const routes: Routes = [
       },
       {
         path: 'prescriptions',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Doctor', 'Reception', 'Pharmacist', 'Nurse'] },
         loadComponent: () =>
           import('./features/prescriptions/prescriptions.page').then(
             (m) => m.PrescriptionsPage,
@@ -104,6 +118,8 @@ export const routes: Routes = [
       },
       {
         path: 'doctors',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Doctor', 'Reception'] },
         loadComponent: () =>
           import('./features/doctors/doctors.page').then(
             (m) => m.DoctorsPage,
@@ -111,6 +127,8 @@ export const routes: Routes = [
       },
       {
         path: 'pharmacy/products',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Pharmacist', 'Finance'] },
         loadComponent: () =>
           import('./features/pharmacy/products.page').then(
             (m) => m.PharmacyProductsPage,
@@ -118,6 +136,8 @@ export const routes: Routes = [
       },
       {
         path: 'pharmacy/stock',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Pharmacist', 'Finance'] },
         loadComponent: () =>
           import('./features/pharmacy/stock.page').then(
             (m) => m.PharmacyStockPage,
@@ -213,28 +233,36 @@ export const routes: Routes = [
       },
       {
         path: 'inpatient/shift',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Doctor', 'Nurse'] },
         loadComponent: () =>
           import('./features/inpatient/shift-board.page').then((m) => m.ShiftBoardPage),
       },
       {
         path: 'inpatient/admissions/:id',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Doctor', 'Nurse', 'Reception'] },
         loadComponent: () =>
           import('./features/inpatient/admission.page').then((m) => m.AdmissionPage),
       },
       {
         path: 'inpatient',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Doctor', 'Nurse', 'Reception'] },
         loadComponent: () =>
           import('./features/inpatient/inpatient.page').then((m) => m.InpatientPage),
       },
       {
         path: 'queue',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Doctor', 'Nurse', 'Reception', 'Laboratory'] },
         loadComponent: () =>
           import('./features/queue/queue.page').then((m) => m.QueuePage),
       },
       {
         path: 'cash-register',
         canActivate: [roleGuard],
-        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Reception', 'Finance', 'Manager', 'Pharmacist'] },
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Reception', 'Finance', 'Manager', 'Pharmacist', 'Laboratory'] },
         loadComponent: () =>
           import('./features/cash-register/cash-register.page').then(
             (m) => m.CashRegisterPage,
@@ -256,19 +284,21 @@ export const routes: Routes = [
       },
       {
         path: 'diagnostics/test-catalog',
+        canActivate: [roleGuard],
         loadComponent: () =>
           import('./features/diagnostics/diagnostics.page').then(
             (m) => m.DiagnosticsPage,
           ),
-        data: { view: 'tests' },
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Laboratory'], view: 'tests' },
       },
       {
         path: 'diagnostics/laboratory-workflow',
+        canActivate: [roleGuard],
         loadComponent: () =>
           import('./features/diagnostics/diagnostics.page').then(
             (m) => m.DiagnosticsPage,
           ),
-        data: { view: 'laboratory' },
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Laboratory', 'Doctor', 'Nurse', 'Reception'], view: 'laboratory' },
       },
       {
         path: 'diagnostics/critical-values',
@@ -290,11 +320,12 @@ export const routes: Routes = [
       },
       {
         path: 'diagnostics/laboratory-orders',
+        canActivate: [roleGuard],
         loadComponent: () =>
           import('./features/diagnostics/diagnostics.page').then(
             (m) => m.DiagnosticsPage,
           ),
-        data: { view: 'laboratory-orders' },
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Laboratory', 'Doctor', 'Nurse', 'Reception'], view: 'laboratory-orders' },
       },
       {
         path: 'installments',
@@ -470,6 +501,8 @@ export const routes: Routes = [
       },
       {
         path: 'reports/visits-per-doctor',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Reception', 'Finance', 'Pharmacist', 'Doctor'] },
         loadComponent: () =>
           import('./features/reports/visits-per-doctor.page').then(
             (m) => m.VisitsPerDoctorReportPage,
@@ -477,6 +510,8 @@ export const routes: Routes = [
       },
       {
         path: 'reports/doctor-revenue',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Finance', 'Doctor'] },
         loadComponent: () =>
           import('./features/reports/doctor-revenue.page').then(
             (m) => m.DoctorRevenueReportPage,
@@ -484,6 +519,8 @@ export const routes: Routes = [
       },
       {
         path: 'reports/patient-visits',
+        canActivate: [roleGuard],
+        data: { roles: ['SuperAdmin', 'HospitalAdmin', 'Manager', 'Reception', 'Doctor', 'Nurse', 'Laboratory'] },
         loadComponent: () =>
           import('./features/reports/patient-visits.page').then(
             (m) => m.PatientVisitsReportPage,

@@ -21,6 +21,18 @@ public static class PaymentRules
     public static bool IsPatientMethod(string? method) =>
         string.IsNullOrWhiteSpace(method) || PatientMethods.Contains(method.Trim(), StringComparer.OrdinalIgnoreCase);
 
+    private static readonly string[] BillingRoles =
+        [Domain.Identity.SystemRoles.SuperAdmin, Domain.Identity.SystemRoles.HospitalAdmin, Domain.Identity.SystemRoles.Manager, Domain.Identity.SystemRoles.Reception, Domain.Identity.SystemRoles.Finance];
+
+    /// <summary>The pharmacist collects what the pharmacy sold; every other invoice is the desk's.</summary>
+    public static async Task EnsureMayHandleAsync(IHrmsDbContext db, ICurrentUserService user, int invoiceId, CancellationToken ct)
+    {
+        if (user.IsSuperAdmin || !user.IsInRole(Domain.Identity.SystemRoles.Pharmacist) || BillingRoles.Any(user.IsInRole)) return;
+        var lines = db.InvoiceItems.Where(i => i.InvoiceId == invoiceId);
+        if (!await lines.AnyAsync(ct) || await lines.AnyAsync(i => i.ProductId == null, ct))
+            throw new Common.Exceptions.ForbiddenAccessException("The pharmacy takes payment only for its own sales; send the patient to reception.");
+    }
+
     public static bool NeedsReference(string? method) => string.Equals(method?.Trim(), BankTransfer, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The method's one spelling (empty = cash).</summary>

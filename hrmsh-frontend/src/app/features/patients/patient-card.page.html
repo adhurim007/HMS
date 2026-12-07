@@ -12,7 +12,7 @@
   </div>
   <div class="hms-banner-actions">
     <app-patient-portal-access *ngIf="canManagePortal" [patientId]="p.id" />
-    <a class="btn btn-sm btn-light border" [routerLink]="['/patients', p.id, 'billing']"><i class="ri-bill-line me-1"></i>{{ 'ui.patientBilling' | t }}</a>
+    <a *ngIf="sees.invoices" class="btn btn-sm btn-light border" [routerLink]="['/patients', p.id, 'billing']"><i class="ri-bill-line me-1"></i>{{ 'ui.patientBilling' | t }}</a>
     <a class="btn btn-sm btn-light border" routerLink="/patients"><i class="ri-arrow-left-line me-1"></i>{{ 'ui.backToPatients' | t }}</a>
   </div>
   @if (p.allergies || p.chronicConditions) {
@@ -73,7 +73,7 @@
               <i class="ri-heart-pulse-line me-1"></i>{{ 'ui.vitalSigns' | t }}
             </button>
           </li>
-          <li class="nav-item" role="presentation">
+          <li *ngIf="sees.visits" class="nav-item" role="presentation">
             <button
               class="nav-link"
               type="button"
@@ -83,7 +83,7 @@
               {{ 'ui.visits' | t }}
             </button>
           </li>
-          <li class="nav-item" role="presentation">
+          <li *ngIf="sees.appointments" class="nav-item" role="presentation">
             <button
               class="nav-link"
               type="button"
@@ -93,7 +93,7 @@
               {{ 'ui.appointments' | t }}
             </button>
           </li>
-          <li class="nav-item" role="presentation">
+          <li *ngIf="sees.prescriptions" class="nav-item" role="presentation">
             <button
               class="nav-link"
               type="button"
@@ -103,7 +103,7 @@
               {{ 'ui.prescriptions' | t }}
             </button>
           </li>
-          <li class="nav-item" role="presentation">
+          <li *ngIf="sees.invoices" class="nav-item" role="presentation">
             <button
               class="nav-link"
               type="button"
@@ -113,7 +113,7 @@
               {{ 'ui.invoices' | t }}
             </button>
           </li>
-          <li class="nav-item" role="presentation">
+          <li *ngIf="sees.documents" class="nav-item" role="presentation">
             <button
               class="nav-link"
               type="button"

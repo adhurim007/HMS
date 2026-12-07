@@ -137,8 +137,10 @@
 
     <div *ngIf="createdInvoice" class="alert alert-success mt-3">
       {{ 'ui.invoiceCreated' | t }}: <strong>{{ createdInvoice.invoiceNumber }}</strong> -
-      {{ 'ui.total' | t }}: {{ createdInvoice.totalAmount }}
+      {{ 'ui.total' | t }}: {{ createdInvoice.totalAmount | number: '1.2-2' }} €
     </div>
   </div>
 </div>
+
+<app-invoice-payments *ngIf="createdInvoice" [invoiceId]="createdInvoice.id" />
 

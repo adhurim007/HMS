@@ -9,6 +9,11 @@ public static class CashRegisterCalculator
 {
     public const string CashMethod = "Cash";
 
+    /// <summary>A cashier (reception, pharmacy, laboratory) sees their own shifts; finance and management see everyone's.</summary>
+    public static bool OwnShiftsOnly(HrmsH.Application.Common.Interfaces.ICurrentUserService user) =>
+        !user.IsSuperAdmin && !user.IsHospitalAdmin
+        && !new[] { Domain.Identity.SystemRoles.HospitalAdmin, Domain.Identity.SystemRoles.Manager, Domain.Identity.SystemRoles.Finance }.Any(user.IsInRole);
+
     public static bool IsCash(string? method) =>
         string.IsNullOrWhiteSpace(method) ||
         string.Equals(method.Trim(), CashMethod, StringComparison.OrdinalIgnoreCase);

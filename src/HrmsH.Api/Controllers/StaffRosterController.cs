@@ -10,7 +10,7 @@ namespace HrmsH.Api.Controllers;
 /// <summary>Staff roster: shifts, on-call and leaves. Planning and decisions are checked in the handlers (managers only).</summary>
 [ApiController]
 [Route("api/staff-roster")]
-[Authorize]
+[Authorize(Roles = HrmsH.Domain.Identity.SystemRoles.AnyStaff)]
 public sealed class StaffRosterController : ControllerBase
 {
     private readonly IMediator _mediator;

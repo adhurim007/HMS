@@ -271,7 +271,7 @@
 
 <ng-template #listTemplate>
   <hms-page-header [title]="'ui.doctors' | t" [count]="totalCount">
-    <button type="button" class="btn btn-primary" (click)="openCreate()"><i class="ri-add-line me-1"></i>{{ 'ui.newDoctor' | t }}</button>
+    <button *ngIf="canManage" type="button" class="btn btn-primary" (click)="openCreate()"><i class="ri-add-line me-1"></i>{{ 'ui.newDoctor' | t }}</button>
   </hms-page-header>
   <div class="card hms-list-card">
     <div class="hms-filters">
@@ -309,8 +309,8 @@
               <td class="hms-num">{{ d.licenseNumber || '–' }}</td>
               <td><hms-status-badge [tone]="d.isActive ? 'success' : 'neutral'" dot>{{ (d.isActive ? 'ui.active' : 'ui.inactive') | t }}</hms-status-badge></td>
               <td class="text-end text-nowrap">
-                <button type="button" class="hms-act" (click)="openEdit(d)" [title]="'ui.edit' | t" [attr.aria-label]="'ui.edit' | t"><i class="ri-edit-2-line"></i></button>
-                <button type="button" class="hms-act" (click)="toggleActive(d)" [title]="(d.isActive ? 'ui.deactivate' : 'ui.activate') | t" [attr.aria-label]="(d.isActive ? 'ui.deactivate' : 'ui.activate') | t"><i [class]="d.isActive ? 'ri-user-unfollow-line' : 'ri-user-follow-line'"></i></button>
+                <button *ngIf="canEdit(d)" type="button" class="hms-act" (click)="openEdit(d)" [title]="'ui.edit' | t" [attr.aria-label]="'ui.edit' | t"><i class="ri-edit-2-line"></i></button>
+                <button *ngIf="canManage" type="button" class="hms-act" (click)="toggleActive(d)" [title]="(d.isActive ? 'ui.deactivate' : 'ui.activate') | t" [attr.aria-label]="(d.isActive ? 'ui.deactivate' : 'ui.activate') | t"><i [class]="d.isActive ? 'ri-user-unfollow-line' : 'ri-user-follow-line'"></i></button>
               </td>
             </tr>
           } @empty { <tr><td colspan="6" class="text-center text-muted py-5">{{ (loading ? 'ui.loading' : 'ui.noDoctorsFound') | t }}</td></tr> }

@@ -476,28 +476,38 @@ export class DiagnosticsPage implements OnInit {
     return this.statusCode(this.selectedLabOrder);
   }
 
+  /** Processing and results: laboratory staff only (as the API). */
+  private get worksInLab(): boolean {
+    return this.auth.hasAnyRole('HospitalAdmin', 'Laboratory', 'Laboratori');
+  }
+
+  /** Nurses collect samples; tests are ordered by the others. */
+  get canOrder(): boolean {
+    return this.auth.hasAnyRole('HospitalAdmin', 'Manager', 'Doctor', 'Reception', 'Laboratory', 'Laboratori');
+  }
+
   get canMarkPaidStep(): boolean {
-    return this.currentStatusCode === 1;
+    return this.currentStatusCode === 1 && this.auth.hasAnyRole('HospitalAdmin', 'Manager', 'Reception', 'Laboratory', 'Laboratori');
   }
 
   get canCollectSampleStep(): boolean {
-    return this.currentStatusCode === 1 || this.currentStatusCode === 2;
+    return (this.currentStatusCode === 1 || this.currentStatusCode === 2) && this.auth.hasAnyRole('HospitalAdmin', 'Nurse', 'Laboratory', 'Laboratori');
   }
 
   get canStartProcessingStep(): boolean {
-    return this.currentStatusCode === 3 || this.currentStatusCode === 9;
+    return (this.currentStatusCode === 3 || this.currentStatusCode === 9) && this.worksInLab;
   }
 
   get canEnterResultsStep(): boolean {
-    return this.currentStatusCode === 3 || this.currentStatusCode === 4 || this.currentStatusCode === 5 || this.currentStatusCode === 9;
+    return [3, 4, 5, 9].includes(this.currentStatusCode) && this.worksInLab;
   }
 
   get canValidateStep(): boolean {
-    return this.currentStatusCode === 5;
+    return this.currentStatusCode === 5 && this.canValidateLabResults;
   }
 
   get canDeliverStep(): boolean {
-    return this.currentStatusCode === 6;
+    return this.currentStatusCode === 6 && this.canDeliverLabResults;
   }
 
   get completedStepIndex(): number {

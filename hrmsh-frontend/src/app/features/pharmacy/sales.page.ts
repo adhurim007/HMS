@@ -13,11 +13,12 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { BarcodeScanComponent } from '../../shared/barcode-scan.component';
 import { StockFlowService } from './stock-flow.api';
+import { InvoicePaymentsComponent } from '../billing/payments/invoice-payments.component';
 import { apiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
     selector: 'app-pharmacy-sales-page',
-    imports: [CommonModule, FormsModule, AllergyWarningsComponent, TranslatePipe, BarcodeScanComponent],
+    imports: [CommonModule, FormsModule, AllergyWarningsComponent, TranslatePipe, BarcodeScanComponent, InvoicePaymentsComponent],
     templateUrl: './sales.page.html',
     styleUrl: './sales.page.scss'
 })

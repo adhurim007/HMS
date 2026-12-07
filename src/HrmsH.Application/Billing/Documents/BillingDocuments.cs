@@ -167,6 +167,7 @@ public sealed class BillingDocumentHandlers :
         var invoiceVisible = await _db.Invoices.AnyAsync(i => i.Id == payment.InvoiceId, ct);
         if (!invoiceVisible)
             throw new NotFoundException("Payment not found.");
+        await HrmsH.Application.Billing.Payments.PaymentRules.EnsureMayHandleAsync(_db, _user, payment.InvoiceId, ct);
 
         var paidToDate = await _db.Payments
             .Where(p => p.InvoiceId == payment.InvoiceId &&

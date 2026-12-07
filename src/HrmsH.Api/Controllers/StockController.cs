@@ -26,6 +26,7 @@ public sealed class StockController : ControllerBase
     }
 
     [HttpPost("batches")]
+    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Pharmacist,Manager")]
     public async Task<ActionResult<ApiResponse<StockBatchDto>>> CreateBatch([FromBody] CreateStockBatchCommand command)
     {
         var dto = await _mediator.Send(command);
@@ -33,6 +34,7 @@ public sealed class StockController : ControllerBase
     }
 
     [HttpPost("movements")]
+    [Authorize(Roles = "SuperAdmin,HospitalAdmin,Pharmacist,Manager")]
     public async Task<ActionResult<ApiResponse<StockMovementDto>>> RecordMovement([FromBody] RecordStockMovementCommand command)
     {
         var dto = await _mediator.Send(command);

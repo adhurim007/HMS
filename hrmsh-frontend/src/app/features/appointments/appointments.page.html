@@ -1,11 +1,13 @@
 <hms-page-header [title]="'cal.appointments' | t" [count]="view === 'list' ? totalCount : null">
   <div class="hms-seg">
     <button type="button" [class.is-active]="view === 'list'" (click)="setView('list')"><i class="ri-list-check"></i>{{ 'appt.list' | t }}</button>
-    <a routerLink="/appointments/calendar"><i class="ri-calendar-view"></i>{{ 'cal.dayWeek' | t }}</a>
+    @if (canBook) { <a routerLink="/appointments/calendar"><i class="ri-calendar-view"></i>{{ 'cal.dayWeek' | t }}</a> }
     <button type="button" [class.is-active]="view === 'month'" (click)="setView('month')"><i class="ri-calendar-line"></i>{{ 'appt.month' | t }}</button>
   </div>
+  @if (canBook) {
   <button type="button" class="btn btn-light border" (click)="drawers.openWaitlist()"><i class="ri-time-line me-1"></i>{{ 'wait.title' | t }}</button>
   <button type="button" class="btn btn-primary" (click)="newAppointment()"><i class="ri-add-line me-1"></i>{{ 'appt.newTitle' | t }}</button>
+  }
 </hms-page-header>
 
 @if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
@@ -44,10 +46,10 @@
   @if (view === 'month') {
     <div class="card-body">
       <app-appointments-calendar [month]="month" [loading]="loading" [appointments]="items"
-        (previous)="shiftMonth(-1)" (next)="shiftMonth(1)" (today)="shiftMonth(0)" (dayClick)="newAppointment($event)" (open)="drawers.show($event.id)" />
+        (previous)="shiftMonth(-1)" (next)="shiftMonth(1)" (today)="shiftMonth(0)" (dayClick)="canBook && newAppointment($event)" (open)="drawers.show($event.id)" />
     </div>
   } @else if (!items.length && !loading) {
-    <hms-empty-state icon="ri-calendar-line" [title]="'appt.none' | t"><button type="button" class="btn btn-primary" (click)="newAppointment()">{{ 'appt.newTitle' | t }}</button></hms-empty-state>
+    <hms-empty-state icon="ri-calendar-line" [title]="'appt.none' | t">@if (canBook) { <button type="button" class="btn btn-primary" (click)="newAppointment()">{{ 'appt.newTitle' | t }}</button> }</hms-empty-state>
   } @else {
     <div class="table-responsive">
       <table class="table align-middle table-hover" [class.opacity-50]="loading">

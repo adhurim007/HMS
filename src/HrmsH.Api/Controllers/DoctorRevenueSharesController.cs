@@ -10,7 +10,7 @@ namespace HrmsH.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = $"{SystemRoles.SuperAdmin},{SystemRoles.HospitalAdmin},{SystemRoles.Manager},{SystemRoles.Finance},{SystemRoles.Doctor},{SystemRoles.Reception}")]
+[Authorize(Roles = $"{SystemRoles.SuperAdmin},{SystemRoles.HospitalAdmin},{SystemRoles.Manager},{SystemRoles.Finance},{SystemRoles.Doctor}")] // a doctor: only their own
 public sealed class DoctorRevenueSharesController : ControllerBase
 {
     private readonly IHrmsDbContext _db;
@@ -30,8 +30,11 @@ public sealed class DoctorRevenueSharesController : ControllerBase
         [FromQuery] int doctorId,
         [FromQuery] DateTime from,
         [FromQuery] DateTime to,
+        [FromServices] HrmsH.Application.Common.Security.ICurrentClinician clinician,
         CancellationToken cancellationToken)
     {
+        await clinician.EnsureOwnsAsync(doctorId, "revenue", cancellationToken);
+
         if (doctorId <= 0)
         {
             return BadRequest(ApiResponse<List<DoctorRevenueDailyListRowDto>>.Fail("doctorId is required."));

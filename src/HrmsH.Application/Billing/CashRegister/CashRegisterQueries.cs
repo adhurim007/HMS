@@ -60,6 +60,8 @@ public sealed class GetCashRegisterSessionByIdQueryHandler
             ?? throw new NotFoundException("Cash register shift not found.");
 
         var ownShift = session.OpenedByUserId == _currentUser.UserId;
+        if (!ownShift && CashRegisterCalculator.OwnShiftsOnly(_currentUser))
+            throw new ForbiddenAccessException("You do not have access to this shift.");
         if (!ownShift && session.FacilityId is int fid && !await _facilityAccess.CanAccessFacilityAsync(fid, ct))
             throw new ForbiddenAccessException("You do not have access to this shift.");
 
@@ -99,7 +101,7 @@ public sealed class GetCashRegisterSessionsQueryHandler
 
         var query = _db.CashRegisterSessions.AsNoTracking();
 
-        if (request.OnlyMine)
+        if (request.OnlyMine || CashRegisterCalculator.OwnShiftsOnly(_currentUser))
             query = query.Where(x => x.OpenedByUserId == _currentUser.UserId);
         if (_facility.ActiveFacilityId is int facilityId)
             query = query.Where(x => x.FacilityId == facilityId);

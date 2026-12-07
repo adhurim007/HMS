@@ -11,7 +11,7 @@ namespace HrmsH.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Reception")]
+[Authorize(Roles = HrmsH.Domain.Identity.SystemRoles.AnyStaff)]
 public sealed class DepartmentsController : ControllerBase
 {
     private readonly IMediator _mediator;

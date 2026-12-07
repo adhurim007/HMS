@@ -55,7 +55,8 @@ export class DoctorRevenueReportPage implements OnInit {
 
     // First try to load current doctor profile.
     // If this user is not a doctor, we fall back to loading all doctors.
-    this.loadMeDoctor();
+    if (this.auth.hasRole('Doctor')) this.loadMeDoctor();
+    else this.loadDoctors();
   }
 
   get isDoctorView(): boolean {

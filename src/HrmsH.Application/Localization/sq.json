@@ -731,6 +731,7 @@
   "{0}: cannot dispense {1}, only {2} prescribed.": "{0}: nuk mund të lëshohen {1}, janë përshkruar vetëm {2}.",
   "No items to dispense.": "Nuk ka barna për t'u lëshuar.",
   "The prescription has no medicines to print.": "Receta nuk ka barna për printim.",
+  "The pharmacy takes payment only for its own sales; send the patient to reception.": "Farmacia merr pagesë vetëm për shitjet e veta; dërgojeni pacientin në recepsion.",
   "This {0} belongs to another doctor.": "Ky regjistrim i përket një mjeku tjetër ({0}).",
   "visit": "vizitë",
   "appointment": "termin",

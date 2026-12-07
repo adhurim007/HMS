@@ -55,8 +55,8 @@ import { AppointmentsService } from './appointments.service';
       }
       @if (canCheckIn()) { <button type="button" class="btn btn-success" [disabled]="busy()" (click)="checkIn(a)"><i class="ri-user-follow-line me-1"></i>{{ 'appt.arrived' | t }}</button> }
       @if (a.hasUnbilledServices && canBill) { <a class="btn btn-soft-warning" routerLink="/billing" [queryParams]="{ source: 'visit', patientId: a.patientId }"><i class="ri-bill-line me-1"></i>{{ 'visit.invoice' | t }}</a> }
-      @if (status() === 'Pending') { <button type="button" class="btn btn-soft-primary" [disabled]="busy()" (click)="setStatus(a, 'Confirmed')">{{ 'appt.confirm' | t }}</button> }
-      @if (open()) {
+      @if (canBook && status() === 'Pending') { <button type="button" class="btn btn-soft-primary" [disabled]="busy()" (click)="setStatus(a, 'Confirmed')">{{ 'appt.confirm' | t }}</button> }
+      @if (canBook && open()) {
         <button type="button" class="btn btn-soft-secondary" (click)="edit(a)"><i class="ri-edit-line me-1"></i>{{ 'appt.change' | t }}</button>
         @if (started(a)) { <button type="button" class="btn btn-soft-dark" [disabled]="busy()" (click)="setStatus(a, 'NoShow')"><i class="ri-user-unfollow-line me-1"></i>{{ 'appt.markNoShow' | t }}</button> }
         @if (!cancelling()) {
@@ -140,6 +140,7 @@ export class AppointmentDrawersComponent {
   wNotes = '';
   wUrgent = false;
 
+  readonly canBook = this.auth.hasAnyRole('HospitalAdmin', 'Manager', 'Reception', 'Doctor');
   readonly canBill = ['SuperAdmin', 'HospitalAdmin', 'Reception', 'Finance', 'Manager'].some((r) => this.auth.hasRole(r));
   private readonly writesVisits = ['Doctor', 'SuperAdmin'].some((r) => this.auth.hasRole(r));
 

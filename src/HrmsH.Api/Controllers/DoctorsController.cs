@@ -17,9 +17,11 @@ namespace HrmsH.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Doctor,Reception")]
+[Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager,Doctor,Reception,Nurse,Laboratory,Finance")] // the last three pick a doctor from the list
 public sealed class DoctorsController : ControllerBase
 {
+    private const string Schedulers = "SuperAdmin,HospitalAdmin,Manager,Doctor,Reception";
+
     private readonly IMediator _mediator;
 
     public DoctorsController(IMediator mediator) => _mediator = mediator;
@@ -61,6 +63,7 @@ public sealed class DoctorsController : ControllerBase
         Ok(ApiResponse<DoctorDto>.Ok(await _mediator.Send(new GetDoctorByIdQuery(staffMemberId), ct)));
 
     [HttpPost("{staffMemberId:int}/profile")]
+    [Authorize(Roles = Schedulers)]
     public async Task<ActionResult<ApiResponse<DoctorDto>>> UpsertProfile(int staffMemberId, [FromBody] UpsertDoctorProfileCommand body, CancellationToken ct)
     {
         if (staffMemberId != body.StaffMemberId)
@@ -75,6 +78,7 @@ public sealed class DoctorsController : ControllerBase
 
     /// <summary>Upsert doctor's visit settings (min duration minutes).</summary>
     [HttpPost("{staffMemberId:int}/visit-settings")]
+    [Authorize(Roles = Schedulers)]
     public async Task<ActionResult<ApiResponse<DoctorVisitSettingsDto>>> UpsertVisitSettings(
         int staffMemberId, [FromBody] UpsertDoctorVisitSettingsCommand body, CancellationToken ct)
     {
@@ -90,6 +94,7 @@ public sealed class DoctorsController : ControllerBase
 
     /// <summary>Upsert doctor's weekly schedule (working days + hours).</summary>
     [HttpPost("{staffMemberId:int}/weekly-schedule")]
+    [Authorize(Roles = Schedulers)]
     public async Task<ActionResult<ApiResponse<bool>>> UpsertWeeklySchedule(
         int staffMemberId, [FromBody] UpsertDoctorWeeklyScheduleCommand body, CancellationToken ct)
     {

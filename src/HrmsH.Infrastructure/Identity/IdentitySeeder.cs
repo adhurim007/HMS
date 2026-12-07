@@ -93,26 +93,8 @@ public static class IdentitySeeder
         }
 
         await SeedLocalizationAsync(context);
-        await SeedMenusAsync(context);
 
-        // Menus for modules added after the initial seed (idempotent).
-        await EnsureMenuAsync(context, roleManager,
-            name: "Cash register",
-            menuKey: "menu.cashRegister",
-            url: "/cash-register",
-            icon: "ri-safe-2-line",
-            displayOrder: 7,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager,
-                    SystemRoles.Finance, SystemRoles.Reception, SystemRoles.Pharmacist]);
-
-        await EnsureMenuAsync(context, roleManager,
-            name: "Queue",
-            menuKey: "menu.queue",
-            url: "/queue",
-            icon: "ri-team-line",
-            displayOrder: 3,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager,
-                    SystemRoles.Reception, SystemRoles.Nurse, SystemRoles.Doctor, SystemRoles.Laboratory]);
+        await SeedMenusAsync(context, roleManager);
 
         if (!await context.Icd10Codes.AnyAsync())
         {
@@ -126,167 +108,6 @@ public static class IdentitySeeder
         foreach (var code in untitled)
             if (Icd10SeedSq.Titles.TryGetValue(code.Code, out var sq)) { code.LocalTitle = sq; filled++; }
         if (filled > 0) await context.SaveChangesAsync();
-
-        await EnsureMenuAsync(context, roleManager,
-            name: "Purchase orders",
-            menuKey: "menu.purchaseOrders",
-            url: "/pharmacy/orders",
-            icon: "ri-truck-line",
-            displayOrder: 5,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Pharmacist, SystemRoles.Finance],
-            parentKey: "menu.pharmacy");
-
-        await EnsureMenuAsync(context, roleManager,
-            name: "Insurance",
-            menuKey: "menu.insurance",
-            url: "/insurance",
-            icon: "ri-shield-cross-line",
-            displayOrder: 8,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Finance, SystemRoles.Reception]);
-
-        await EnsureMenuAsync(context, roleManager,
-            name: "Inpatient",
-            menuKey: "menu.inpatient",
-            url: "/inpatient",
-            icon: "ri-hotel-bed-line",
-            displayOrder: 4,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager,
-                    SystemRoles.Reception, SystemRoles.Nurse, SystemRoles.Doctor]);
-
-        // Report centre: every role that can run at least one report (the page lists only those it may run).
-        await EnsureMenuAsync(context, roleManager,
-            name: "Reports",
-            menuKey: "menu.reports",
-            url: "/reports",
-            icon: "ri-bar-chart-box-line",
-            displayOrder: 9,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Finance,
-                    SystemRoles.Pharmacist, SystemRoles.Doctor, SystemRoles.Nurse, SystemRoles.Reception, SystemRoles.Laboratory]);
-
-        // Hospital identity, legal numbers, bank and document branding (logo, colour, footer).
-        await EnsureMenuAsync(context, roleManager,
-            name: "Hospital settings",
-            menuKey: "menu.hospitalSettings",
-            url: "/admin/hospital-settings",
-            icon: "ri-hospital-line",
-            displayOrder: 0,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager],
-            parentKey: "menu.admin");
-
-        // Clinical templates and favourite diagnoses / medicines (personal; administrators also manage shared templates).
-        await EnsureMenuAsync(context, roleManager,
-            name: "Clinical templates",
-            menuKey: "menu.clinicalTemplates",
-            url: "/visits/templates",
-            icon: "ri-file-list-3-line",
-            displayOrder: 4,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Doctor]);
-
-        // Nursing shift board: tasks per admitted patient and the SBAR handover.
-        await EnsureMenuAsync(context, roleManager,
-            name: "Nursing shift",
-            menuKey: "menu.nursingShift",
-            url: "/inpatient/shift",
-            icon: "ri-nurse-line",
-            displayOrder: 4,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Nurse, SystemRoles.Doctor]);
-
-        // Finance: expenses, the daily close with the accounting export, and discount approvals.
-        string[] financeRoles = [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Finance];
-        await EnsureMenuAsync(context, roleManager, name: "Finance", menuKey: "menu.finance", url: null,
-            icon: "ri-funds-line", displayOrder: 8, roles: financeRoles);
-        await EnsureMenuAsync(context, roleManager, name: "Expenses", menuKey: "menu.finance.expenses", url: "/billing/expenses",
-            icon: "ri-wallet-3-line", displayOrder: 1, roles: financeRoles, parentKey: "menu.finance");
-        await EnsureMenuAsync(context, roleManager, name: "Daily close", menuKey: "menu.finance.dailyClose", url: "/billing/daily-close",
-            icon: "ri-calendar-check-line", displayOrder: 2, roles: financeRoles, parentKey: "menu.finance");
-        await EnsureMenuAsync(context, roleManager, name: "Discount approvals", menuKey: "menu.finance.discounts", url: "/billing/discounts",
-            icon: "ri-percent-line", displayOrder: 3, roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager],
-            parentKey: "menu.finance");
-
-        // Pharmacy: transfers between facilities, returns to suppliers and write-offs.
-        string[] stockRoles = [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Pharmacist, SystemRoles.Finance];
-        await EnsureMenuAsync(context, roleManager, name: "Stock transfers", menuKey: "menu.pharmacy.transfers", url: "/pharmacy/transfers",
-            icon: "ri-arrow-left-right-line", displayOrder: 6, roles: stockRoles, parentKey: "menu.pharmacy");
-        await EnsureMenuAsync(context, roleManager, name: "Returns and write-offs", menuKey: "menu.pharmacy.writeOffs", url: "/pharmacy/write-offs",
-            icon: "ri-delete-bin-6-line", displayOrder: 7, roles: stockRoles, parentKey: "menu.pharmacy");
-
-        // Staff roster: shifts, on-call and leaves. Everyone sees it and asks for leave; managers plan and decide.
-        await EnsureMenuAsync(context, roleManager, name: "Staff roster", menuKey: "menu.staffRoster", url: "/staff/roster",
-            icon: "ri-calendar-schedule-line", displayOrder: 9,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Doctor, SystemRoles.Nurse,
-                SystemRoles.Reception, SystemRoles.Pharmacist, SystemRoles.Finance, SystemRoles.Laboratory]);
-
-        // Rooms and equipment register with maintenance plan.
-        await EnsureMenuAsync(context, roleManager, name: "Rooms and equipment", menuKey: "menu.assets", url: "/admin/assets",
-            icon: "ri-tools-line", displayOrder: 10,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager]);
-
-        // Texts of patient e-mail and SMS notifications.
-        await EnsureMenuAsync(context, roleManager, name: "Notification templates", menuKey: "menu.notificationTemplates",
-            url: "/admin/notification-templates", icon: "ri-mail-settings-line", displayOrder: 1,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager], parentKey: "menu.admin");
-
-        // Account security: failed logins, open sessions.
-        await EnsureMenuAsync(context, roleManager, name: "Account security", menuKey: "menu.accountSecurity",
-            url: "/admin/security", icon: "ri-shield-keyhole-line", displayOrder: 2,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager], parentKey: "menu.admin");
-
-        // Fiscal receipts of payments.
-        await EnsureMenuAsync(context, roleManager, name: "Fiscal receipts", menuKey: "menu.fiscal", url: "/billing/fiscal",
-            icon: "ri-receipt-line", displayOrder: 9,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Finance, SystemRoles.Reception]);
-
-        // The doctor's patients today.
-        await EnsureMenuAsync(context, roleManager, name: "My day", menuKey: "menu.myDay", url: "/my-day",
-            icon: "ri-sun-line", displayOrder: 1, roles: [SystemRoles.Doctor]);
-
-        // Messages from the patient portal.
-        await EnsureMenuAsync(context, roleManager, name: "Patient messages", menuKey: "menu.portalMessages",
-            url: "/portal-messages", icon: "ri-chat-3-line", displayOrder: 26,
-            roles: [SystemRoles.SuperAdmin, SystemRoles.HospitalAdmin, SystemRoles.Manager, SystemRoles.Reception, SystemRoles.Doctor, SystemRoles.Nurse]);
-    }
-
-    /// <summary>
-    /// Adds a top-level menu (and grants it to the given roles) if a menu with that key does not exist yet.
-    /// Existing installations pick up new modules without touching menus an admin has customised.
-    /// </summary>
-    private static async Task EnsureMenuAsync(
-        HrmsDbContext context,
-        RoleManager<ApplicationRole> roleManager,
-        string name,
-        string menuKey,
-        string? url,
-        string icon,
-        int displayOrder,
-        IReadOnlyList<string> roles,
-        string? parentKey = null)
-    {
-        if (await context.Menus.IgnoreQueryFilters().AnyAsync(m => m.MenuKey == menuKey))
-            return;
-
-        var menu = new Menu
-        {
-            Name = name,
-            MenuKey = menuKey,
-            Url = url,
-            Icon = icon,
-            DisplayOrder = displayOrder,
-            IsActive = true,
-            ParentId = parentKey is null ? null
-                : await context.Menus.Where(m => m.MenuKey == parentKey).Select(m => (int?)m.Id).FirstOrDefaultAsync(),
-        };
-        context.Menus.Add(menu);
-        await context.SaveChangesAsync();
-
-        foreach (var roleName in roles)
-        {
-            var role = await roleManager.FindByNameAsync(roleName);
-            if (role is not null)
-            {
-                context.RoleMenus.Add(new RoleMenu { RoleId = role.Id, MenuId = menu.Id });
-            }
-        }
-        await context.SaveChangesAsync();
     }
 
     private static async Task SeedLocalizationAsync(HrmsDbContext context)
@@ -555,215 +376,46 @@ public static class IdentitySeeder
         }
     }
 
-    private static async Task SeedMenusAsync(HrmsDbContext context)
+    /// <summary>
+    /// Adds the menus an installation does not have yet, each with the roles that use it. Menus already there keep what an
+    /// administrator chose, except the first ones while they are still given to every role, patients included.
+    /// </summary>
+    private static async Task SeedMenusAsync(HrmsDbContext context, RoleManager<ApplicationRole> roleManager)
     {
-        if (await context.Menus.AnyAsync())
+        var roleIds = await roleManager.Roles.Where(r => r.Name != null).ToDictionaryAsync(r => r.Name!, r => r.Id);
+        var existing = (await context.Menus.IgnoreQueryFilters().ToListAsync()).ToDictionary(m => m.MenuKey);
+        var laboratoryIsNew = !existing.ContainsKey("menu.laboratory");
+
+        foreach (var d in DefaultMenus.All)
         {
-            return;
-        }
-
-        var dashboard = new Menu
-        {
-            Name = "Dashboard",
-            MenuKey = "menu.dashboard",
-            Url = "/dashboard",
-            DisplayOrder = 1,
-            Icon = "ri-dashboard-2-line",
-            IsActive = true,
-        };
-
-        var patients = new Menu
-        {
-            Name = "Patients",
-            MenuKey = "menu.patients",
-            Url = "/patients",
-            DisplayOrder = 2,
-            Icon = "ri-user-3-line",
-            IsActive = true,
-        };
-
-        var appointments = new Menu
-        {
-            Name = "Appointments",
-            MenuKey = "menu.appointments",
-            Url = "/appointments",
-            DisplayOrder = 3,
-            Icon = "ri-calendar-check-line",
-            IsActive = true,
-        };
-
-        var visits = new Menu
-        {
-            Name = "Visits",
-            MenuKey = "menu.visits",
-            Url = "/visits",
-            DisplayOrder = 4,
-            Icon = "ri-hospital-line",
-            IsActive = true,
-        };
-
-        var doctors = new Menu
-        {
-            Name = "Doctors",
-            MenuKey = "menu.doctors",
-            Url = "/doctors",
-            DisplayOrder = 5,
-            Icon = "ri-user-star-line",
-            IsActive = true,
-        };
-
-        var billing = new Menu
-        {
-            Name = "Billing",
-            MenuKey = "menu.billing",
-            Url = "/billing",
-            DisplayOrder = 6,
-            Icon = "ri-file-list-3-line",
-            IsActive = true,
-        };
-
-        var pharmacy = new Menu
-        {
-            Name = "Pharmacy",
-            MenuKey = "menu.pharmacy",
-            Url = null,
-            DisplayOrder = 7,
-            Icon = "ri-medicine-bottle-line",
-            IsActive = true,
-        };
-
-        var pharmacyProducts = new Menu
-        {
-            Name = "Pharmacy Products",
-            MenuKey = "menu.pharmacy.products",
-            Url = "/pharmacy/products",
-            Parent = pharmacy,
-            DisplayOrder = 1,
-            Icon = "ri-medicine-bottle-line",
-            IsActive = true,
-        };
-
-        var pharmacyStock = new Menu
-        {
-            Name = "Stock",
-            MenuKey = "menu.pharmacy.stock",
-            Url = "/pharmacy/stock",
-            Parent = pharmacy,
-            DisplayOrder = 2,
-            Icon = "ri-box-3-line",
-            IsActive = true,
-        };
-
-        var admin = new Menu
-        {
-            Name = "Administration",
-            MenuKey = "menu.admin",
-            Url = null,
-            DisplayOrder = 100,
-            Icon = "ri-settings-3-line",
-            IsActive = true,
-        };
-
-        var facilities = new Menu
-        {
-            Name = "Facilities",
-            MenuKey = "menu.facilities",
-            Url = "/admin/facilities",
-            Parent = admin,
-            DisplayOrder = 1,
-            Icon = "ri-building-line",
-            IsActive = true,
-        };
-
-        var departments = new Menu
-        {
-            Name = "Departments",
-            MenuKey = "menu.departments",
-            Url = "/admin/departments",
-            Parent = admin,
-            DisplayOrder = 2,
-            Icon = "ri-apps-2-line",
-            IsActive = true,
-        };
-
-        var menuManagement = new Menu
-        {
-            Name = "Menu Management",
-            MenuKey = "menu.menus",
-            Url = "/admin/menus",
-            Parent = admin,
-            DisplayOrder = 3,
-            Icon = "ri-settings-3-line",
-            IsActive = true,
-        };
-
-        var users = new Menu
-        {
-            Name = "Users",
-            MenuKey = "menu.users",
-            Url = "/admin/users",
-            Parent = admin,
-            DisplayOrder = 4,
-            Icon = "ri-team-line",
-            IsActive = true,
-        };
-
-        var localization = new Menu
-        {
-            Name = "Localization",
-            MenuKey = "menu.localization",
-            Url = "/admin/localization",
-            Parent = admin,
-            DisplayOrder = 5,
-            Icon = "ri-translate-2",
-            IsActive = true,
-        };
-
-        context.Menus.AddRange(
-            dashboard,
-            patients,
-            appointments,
-            visits,
-            doctors,
-            billing,
-            pharmacy,
-            pharmacyProducts,
-            pharmacyStock,
-            admin,
-            facilities,
-            departments,
-            menuManagement,
-            users,
-            localization);
-
-        await context.SaveChangesAsync();
-
-        if (!await context.RoleMenus.AnyAsync())
-        {
-            var menuIds = await context.Menus
-                .AsNoTracking()
-                .Select(m => m.Id)
-                .ToListAsync();
-
-            var roleIds = await context.Roles
-                .AsNoTracking()
-                .Select(r => r.Id)
-                .ToListAsync();
-
-            foreach (var roleId in roleIds)
+            var roles = d.Roles.Where(roleIds.ContainsKey).Select(r => roleIds[r]).ToList();
+            if (existing.TryGetValue(d.Key, out var menu))
             {
-                foreach (var menuId in menuIds)
-                {
-                    context.RoleMenus.Add(new RoleMenu
-                    {
-                        RoleId = roleId,
-                        MenuId = menuId,
-                    });
-                }
+                if (!DefaultMenus.OnceForEveryRole.Contains(d.Key)) continue;
+                var given = (await context.RoleMenus.Where(x => x.MenuId == menu.Id).Select(x => x.RoleId).ToListAsync()).ToHashSet();
+                if (!SystemRoles.All.All(r => roleIds.TryGetValue(r, out var id) && given.Contains(id))) continue;
+                await context.RoleMenus.IgnoreQueryFilters().Where(x => x.MenuId == menu.Id && !roles.Contains(x.RoleId)).ExecuteDeleteAsync();
+                continue;
             }
 
+            menu = new Menu
+            {
+                Name = d.Name, MenuKey = d.Key, Url = d.Url, Icon = d.Icon, DisplayOrder = d.Order, IsActive = true,
+                ParentId = d.Parent != null && existing.TryGetValue(d.Parent, out var parent) && !parent.IsDeleted ? parent.Id : null
+            };
+            context.Menus.Add(menu);
+            await context.SaveChangesAsync();
+            existing[d.Key] = menu;
+            context.RoleMenus.AddRange(roles.Select(id => new RoleMenu { RoleId = id, MenuId = menu.Id }));
+            await context.SaveChangesAsync();
+        }
+
+        // The laboratory takes payments; its cash register came together with its own menu.
+        if (laboratoryIsNew && existing.TryGetValue("menu.cashRegister", out var cash) && roleIds.TryGetValue(SystemRoles.Laboratory, out var lab)
+            && !await context.RoleMenus.IgnoreQueryFilters().AnyAsync(x => x.MenuId == cash.Id && x.RoleId == lab))
+        {
+            context.RoleMenus.Add(new RoleMenu { RoleId = lab, MenuId = cash.Id });
             await context.SaveChangesAsync();
         }
     }
 }
-

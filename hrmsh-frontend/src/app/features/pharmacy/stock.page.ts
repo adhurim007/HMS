@@ -1,5 +1,5 @@
 import { FIELD_ERRORS, notPastValidator } from '../../shared/forms/field-errors';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -8,6 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
 import { PharmacyService } from './pharmacy.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import {
@@ -24,6 +25,8 @@ import {
 })
 export class PharmacyStockPage implements OnInit {
   products: ProductListDto[] = [];
+  /** Finance sees the stock; the pharmacy changes it. */
+  readonly canMove = inject(AuthService).hasAnyRole('HospitalAdmin', 'Manager', 'Pharmacist');
   selectedProductId: number | null = null;
   batches: StockBatchDto[] = [];
   loadingBatches = false;

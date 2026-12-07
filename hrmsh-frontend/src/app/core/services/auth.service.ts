@@ -159,6 +159,11 @@ export class AuthService {
     return unique;
   }
 
+  /** The user has one of these roles (the super administrator always does). */
+  hasAnyRole(...roles: string[]): boolean {
+    return this.hasRole('SuperAdmin') || roles.some((r) => this.hasRole(r));
+  }
+
   hasRole(role: string): boolean {
     const target = role.toLowerCase();
     return this.getRoles().some((r) => r.toLowerCase() === target);

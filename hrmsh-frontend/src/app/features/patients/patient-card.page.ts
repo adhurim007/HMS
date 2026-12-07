@@ -68,7 +68,18 @@ export class PatientCardPage implements OnInit {
     private readonly auth: AuthService,
   ) {}
 
+  /** Parts of the record the user's role may read (as the API). */
+  sees = { visits: false, appointments: false, prescriptions: false, invoices: false, documents: false };
+
   ngOnInit(): void {
+    const a = this.auth;
+    this.sees = {
+      visits: a.hasAnyRole('HospitalAdmin', 'Manager', 'Reception', 'Doctor', 'Nurse', 'Laboratory'),
+      appointments: a.hasAnyRole('HospitalAdmin', 'Manager', 'Reception', 'Doctor', 'Nurse'),
+      prescriptions: a.hasAnyRole('HospitalAdmin', 'Manager', 'Reception', 'Doctor', 'Nurse', 'Pharmacist'),
+      invoices: a.hasAnyRole('HospitalAdmin', 'Manager', 'Reception', 'Finance'),
+      documents: a.hasAnyRole('HospitalAdmin', 'Manager', 'Reception', 'Doctor', 'Nurse'),
+    };
     const tabParam = this.route.snapshot.queryParamMap.get('tab');
     if (tabParam === 'vitals' || tabParam === 'timeline' || tabParam === 'summary') {
       this.activeTab = tabParam;
@@ -85,10 +96,10 @@ export class PatientCardPage implements OnInit {
     }
 
     this.loadPatient();
-    this.loadVisits();
-    this.loadAppointments();
-    this.loadInvoices();
-    this.loadPrescriptions();
+    if (this.sees.visits) this.loadVisits();
+    if (this.sees.appointments) this.loadAppointments();
+    if (this.sees.invoices) this.loadInvoices();
+    if (this.sees.prescriptions) this.loadPrescriptions();
   }
 
   apptStatus(a: AppointmentDto): string { return statusName(a.status); }

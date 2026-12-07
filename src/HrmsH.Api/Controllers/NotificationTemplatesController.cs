@@ -10,7 +10,7 @@ namespace HrmsH.Api.Controllers;
 /// <summary>Texts of patient notifications (appointment reminder, results ready, invoice) per channel. Managers only (checked in the handlers).</summary>
 [ApiController]
 [Route("api/notification-templates")]
-[Authorize]
+[Authorize(Roles = "SuperAdmin,HospitalAdmin,Manager")]
 public sealed class NotificationTemplatesController : ControllerBase
 {
     private readonly IMediator _mediator;

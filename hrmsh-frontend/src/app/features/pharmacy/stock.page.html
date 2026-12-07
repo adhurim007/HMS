@@ -34,7 +34,7 @@
 </div>
 
 <div class="row" *ngIf="selectedProductId">
-  <div class="col-lg-6">
+  <div class="col-lg-6" *ngIf="canMove">
     <div class="card mb-3">
       <div class="card-header">
         <h5 class="card-title mb-0">{{ 'ui.newStockBatch' | t }}</h5>
@@ -147,7 +147,7 @@
     </div>
   </div>
 
-  <div class="col-lg-6">
+  <div [class]="canMove ? 'col-lg-6' : 'col-12'">
     <div class="card">
       <div class="card-header">
         <h5 class="card-title mb-0">{{ 'ui.stockBatches' | t }}</h5>

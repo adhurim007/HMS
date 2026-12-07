@@ -5,6 +5,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime } from 'rxjs';
 import { PdfService } from '../../core/services/pdf.service';
+import { AuthService } from '../../core/services/auth.service';
+import { InvoicePaymentsComponent } from '../billing/payments/invoice-payments.component';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { AllergiesService, AllergyConflict, DrugInteraction, safetyReportFrom } from '../allergies/allergies.api';
 import { AllergyWarningsComponent } from '../allergies/allergy-warnings.component';
@@ -18,7 +20,7 @@ import { VisitPrescriptionService } from '../visits/visit-prescription.service';
 
 @Component({
     selector: 'app-prescriptions-page',
-    imports: [CommonModule, FormsModule, AllergyWarningsComponent, TranslatePipe],
+    imports: [CommonModule, FormsModule, AllergyWarningsComponent, TranslatePipe, InvoicePaymentsComponent],
     templateUrl: './prescriptions.page.html',
     styleUrl: './prescriptions.page.scss'
 })
@@ -53,6 +55,10 @@ export class PrescriptionsPage implements OnInit {
   /** Quantity to hand out per prescription line (defaults to the prescribed quantity). */
   dispenseQty: Record<number, number> = {};
   notice = '';
+  /** The invoice of the medicines just handed out, to be paid here. */
+  payInvoiceId: number | null = null;
+  /** As the API: doctors, nurses and reception only read. */
+  readonly mayDispense = inject(AuthService).hasAnyRole('HospitalAdmin', 'Manager', 'Pharmacist');
   allergyConflicts: AllergyConflict[] = [];
   interactions: DrugInteraction[] = [];
   /** The pharmacist's reason for dispensing despite an allergy conflict or a major interaction. */
@@ -177,7 +183,7 @@ export class PrescriptionsPage implements OnInit {
 
   canDispense(): boolean {
     const s = this.selected?.status;
-    return !!this.selectedDetails && s !== 3 && s !== 4;
+    return this.mayDispense && !!this.selectedDetails && s !== 3 && s !== 4;
   }
 
   /** The pharmacist confirms with a reason when there is an allergy conflict or a major interaction. */
@@ -211,7 +217,7 @@ export class PrescriptionsPage implements OnInit {
       this.dispenseError = this.i18n.t('safety.dispenseReasonRequired');
       return;
     }
-    if (!confirm(`Dispense ${items.reduce((t, i) => t + i.quantity, 0)} unit(s) and create the pharmacy invoice?`)) return;
+    if (!confirm(this.i18n.t('rx.confirmDispense', { count: items.reduce((t, i) => t + i.quantity, 0) }))) return;
     this.dispensing = true;
     this.dispenseError = '';
 
@@ -224,7 +230,8 @@ export class PrescriptionsPage implements OnInit {
         next: (invoiceId) => {
           this.dispensing = false;
           this.closePrint();
-          this.notice = invoiceId ? `Dispensed. Pharmacy invoice #${invoiceId} was created.` : 'Dispensed.';
+          this.notice = this.i18n.t('rx.dispensed');
+          this.payInvoiceId = invoiceId || null;
           this.load();
         },
         error: (err) => {
@@ -233,8 +240,7 @@ export class PrescriptionsPage implements OnInit {
           const backendMessage = err?.error?.message as string | undefined;
 
           if (status === 403) {
-            this.dispenseError =
-              'You are not allowed to dispense prescriptions. Please contact the pharmacy.';
+            this.dispenseError = tr('rx.notAllowed');
           } else if (status === 409 && safetyReportFrom(err)) {
             const report = safetyReportFrom(err)!;
             this.allergyConflicts = report.allergyConflicts;
@@ -244,7 +250,7 @@ export class PrescriptionsPage implements OnInit {
             // Backend 409 is used for business conflicts like insufficient stock.
             this.dispenseError = backendMessage;
           } else {
-            this.dispenseError = backendMessage || apiErrorMessage(err) || 'Failed to dispense prescription.';
+            this.dispenseError = backendMessage || apiErrorMessage(err);
           }
 
         },

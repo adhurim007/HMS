@@ -10,7 +10,7 @@ namespace HrmsH.Api.Controllers;
 /// <summary>Rooms and equipment register with maintenance. Changes are checked in the handlers (managers; any staff may report a fault).</summary>
 [ApiController]
 [Route("api/assets")]
-[Authorize]
+[Authorize(Roles = HrmsH.Domain.Identity.SystemRoles.AnyStaff)]
 public sealed class AssetsController : ControllerBase
 {
     private readonly IMediator _mediator;

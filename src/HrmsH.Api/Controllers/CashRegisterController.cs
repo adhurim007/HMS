@@ -10,7 +10,7 @@ namespace HrmsH.Api.Controllers;
 /// <summary>Cashier shifts: open with a float, take payments, close with a cash count.</summary>
 [ApiController]
 [Route("api/cash-register")]
-[Authorize(Roles = "SuperAdmin,HospitalAdmin,Reception,Finance,Manager,Pharmacist")]
+[Authorize(Roles = "SuperAdmin,HospitalAdmin,Reception,Finance,Manager,Pharmacist,Laboratory")]
 public sealed class CashRegisterController : ControllerBase
 {
     private readonly IMediator _mediator;

@@ -6,6 +6,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { AuthService } from '../../core/services/auth.service';
 import { DoctorsService } from './doctors.service';
 import { DoctorDto } from './doctors.api';
 import { DepartmentsService } from '../admin/departments/departments.service';
@@ -85,6 +86,15 @@ export class DoctorsPage implements OnInit {
   });
 
   private readonly feedback = inject(FeedbackService);
+  private readonly auth = inject(AuthService);
+  /** New doctors and deactivation: managers. Profile and schedule: also reception, and a doctor's own. */
+  readonly canManage = this.auth.hasAnyRole('HospitalAdmin', 'Manager');
+  private readonly editsAll = this.auth.hasAnyRole('HospitalAdmin', 'Manager', 'Reception');
+  private myStaffId: number | null = null;
+
+  canEdit(d: DoctorDto): boolean {
+    return this.editsAll || d.staffMemberId === this.myStaffId;
+  }
 
   constructor(
     private readonly doctorsService: DoctorsService,
@@ -94,12 +104,13 @@ export class DoctorsPage implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    if (!this.editsAll) this.doctorsService.getMe().subscribe({ next: (me) => (this.myStaffId = me.staffMemberId), error: () => {} });
     this.loadLookups();
     this.load();
   }
 
   loadLookups(): void {
-    this.facilitiesService
+    if (this.canManage) this.facilitiesService
       .getFacilities({
         pageNumber: 1,
         pageSize: 500,

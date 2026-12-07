@@ -39,9 +39,9 @@
               <td>{{ p.address || '–' }}</td>
               <td class="text-end text-nowrap">
                 <a class="hms-act" [routerLink]="['/patients', p.id, 'card']" [title]="'ui.patientCard' | t" [attr.aria-label]="'ui.patientCard' | t"><i class="ri-user-heart-line"></i></a>
-                <a class="hms-act" [routerLink]="['/patients', p.id, 'billing']" [title]="'ui.patientBilling' | t" [attr.aria-label]="'ui.patientBilling' | t"><i class="ri-bill-line"></i></a>
+                @if (canBill) { <a class="hms-act" [routerLink]="['/patients', p.id, 'billing']" [title]="'ui.patientBilling' | t" [attr.aria-label]="'ui.patientBilling' | t"><i class="ri-bill-line"></i></a> }
                 <button type="button" class="hms-act" (click)="openEdit(p)" [title]="'ui.edit' | t" [attr.aria-label]="'ui.edit' | t"><i class="ri-edit-2-line"></i></button>
-                <button type="button" class="hms-act hms-act--danger" (click)="delete(p)" [title]="'common.delete' | t" [attr.aria-label]="'common.delete' | t"><i class="ri-delete-bin-line"></i></button>
+                @if (canDelete) { <button type="button" class="hms-act hms-act--danger" (click)="delete(p)" [title]="'common.delete' | t" [attr.aria-label]="'common.delete' | t"><i class="ri-delete-bin-line"></i></button> }
               </td>
             </tr>
           } @empty { <tr><td colspan="6" class="text-center text-muted py-5">{{ (loading ? 'ui.loading' : 'ui.noPatientsFound') | t }}</td></tr> }
